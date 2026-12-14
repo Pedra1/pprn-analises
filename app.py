@@ -1,96 +1,108 @@
 """
 ==============================================================================
-PORTAL DE RESULTADOS • CONCURSO POLICIAL PENAL RN (PPRN 2026)
+PORTAL DE RESULTADOS & CENTRAL PSICOTÉCNICO • CONCURSO POLICIAL PENAL RN (PPRN)
 Aplicação Web Interativa em Python e Streamlit
+Roteamento modular via query param:
+  - Padrão / ?modulo=resultados  -> Painel Oficial de Resultados, TAF & Simuladores
+  - ?modulo=psicotecnico         -> Central Dedicada de Treinamento Psicotécnico PPRN
 ==============================================================================
 """
 
 import os
 import streamlit as st
 
-# 1. Configuração da Página
+# 1. Configuração da Página (sempre o primeiro comando Streamlit)
 st.set_page_config(
-    page_title="PPRN - Republicação do TAF (Nova Data: 19 e 20/12) & Retificação do Edital",
+    page_title="PPRN • Portal de Resultados, TAF & Central Psicotécnico",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-# 2. Carregamento do Design System CSS (4.2: Proteção Dark Mode e Mobile-First)
+
+# 2. Carregamento do Design System CSS (Proteção Dark Mode e Mobile-First)
 def carregar_estilos():
     css_path = os.path.join(os.path.dirname(__file__), "assets", "styles.css")
     if os.path.exists(css_path):
         with open(css_path, "r", encoding="utf-8") as f:
             st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
 
+
 carregar_estilos()
 
-# 3. Importação dos Módulos da Aplicação
-from src.components.meta_tags import render_meta_tags
-from src.components.header import render_header
-from src.components.dialogs import modal_aviso_legal
-from src.components.footer import render_footer
-from src.data_loader import carregar_dados, get_mapa_inscricoes
-from src.tabs.tab_boletim import render_tab_boletim
-from src.tabs.tab_simulador import render_tab_simulador
-from src.tabs.tab_listas import render_tab_listas
-from src.tabs.tab_regras import render_tab_regras
-from src.tabs.tab_subjudice import render_tab_subjudice
-from src.tabs.tab_cronograma import render_tab_cronograma
-from src.tabs.tab_sobre import render_tab_sobre
+# 3. Roteamento Modular ("Site à Parte" para o Psicotécnico sem carregar Parquets pesados)
+modulo_ativo = str(st.query_params.get("modulo", "resultados")).strip().lower()
 
-# 4. Meta Tags Open Graph para Redes Sociais e WhatsApp (4.1)
-render_meta_tags()
+if modulo_ativo in ("psicotecnico", "psico"):
+    from src.psicotecnico.portal import render_portal_psicotecnico
 
-# 5. Carga de Dados e Índices de Busca
-df_base = carregar_dados()
+    render_portal_psicotecnico()
+else:
+    # 4. Importação dos Módulos do Painel de Resultados
+    from src.components.meta_tags import render_meta_tags
+    from src.components.header import render_header
+    from src.components.dialogs import modal_aviso_legal
+    from src.components.footer import render_footer
+    from src.data_loader import carregar_dados, get_mapa_inscricoes
+    from src.tabs.tab_boletim import render_tab_boletim
+    from src.tabs.tab_simulador import render_tab_simulador
+    from src.tabs.tab_listas import render_tab_listas
+    from src.tabs.tab_regras import render_tab_regras
+    from src.tabs.tab_subjudice import render_tab_subjudice
+    from src.tabs.tab_cronograma import render_tab_cronograma
+    from src.tabs.tab_sobre import render_tab_sobre
 
-if df_base is None:
-    st.error("⚠️ Dados não carregados.")
-    st.stop()
+    # 5. Meta Tags Open Graph para Redes Sociais e WhatsApp
+    render_meta_tags()
 
-mapa_inscricoes = get_mapa_inscricoes(df_base)
+    # 6. Carga de Dados e Índices de Busca
+    df_base = carregar_dados()
 
-# 6. Aviso Inicial / Disclaimer da Banca (Apenas na primeira visita da sessão)
-if "disclaimer_visto" not in st.session_state:
-    st.session_state["disclaimer_visto"] = True
-    modal_aviso_legal()
+    if df_base is None:
+        st.error("⚠️ Dados não carregados.")
+        st.stop()
 
-# 7. Cabeçalho Hero e Métricas Oficiais
-render_header()
+    mapa_inscricoes = get_mapa_inscricoes(df_base)
 
-# 8. Navegação Principal em Abas Enxutas e Otimizadas para Mobile (1.3)
-tab_busca, tab_simuladores, tab_listas, tab_regras, tab_subjudice, tab_cronograma, tab_sobre = st.tabs([
-    "🔍 Meu Boletim",
-    "🔮 Simuladores",
-    "📋 Listas Oficiais",
-    "🎯 Regras & Cortes",
-    "⚖️ Painel Sub Judice",
-    "📅 Cronograma",
-    "ℹ️ Sobre o Portal"
-])
+    # 7. Aviso Inicial / Disclaimer da Banca (Apenas na primeira visita da sessão)
+    if "disclaimer_visto" not in st.session_state:
+        st.session_state["disclaimer_visto"] = True
+        modal_aviso_legal()
 
-# 8. Renderização das Seções
-with tab_busca:
-    render_tab_boletim(df_base, mapa_inscricoes)
+    # 8. Cabeçalho Hero, Acesso ao Psicotécnico e Métricas Oficiais
+    render_header()
 
-with tab_simuladores:
-    render_tab_simulador(df_base, mapa_inscricoes)
+    # 9. Navegação Principal em Abas Enxutas e Otimizadas para Mobile
+    tab_busca, tab_simuladores, tab_listas, tab_regras, tab_subjudice, tab_cronograma, tab_sobre = st.tabs([
+        "🔍 Meu Boletim",
+        "🔮 Simuladores",
+        "📋 Listas Oficiais",
+        "🎯 Regras & Cortes",
+        "⚖️ Painel Sub Judice",
+        "📅 Cronograma",
+        "ℹ️ Sobre o Portal",
+    ])
 
-with tab_listas:
-    render_tab_listas(df_base)
+    with tab_busca:
+        render_tab_boletim(df_base, mapa_inscricoes)
 
-with tab_regras:
-    render_tab_regras()
+    with tab_simuladores:
+        render_tab_simulador(df_base, mapa_inscricoes)
 
-with tab_subjudice:
-    render_tab_subjudice(df_base)
+    with tab_listas:
+        render_tab_listas(df_base)
 
-with tab_cronograma:
-    render_tab_cronograma()
+    with tab_regras:
+        render_tab_regras()
 
-with tab_sobre:
-    render_tab_sobre(df_base)
+    with tab_subjudice:
+        render_tab_subjudice(df_base)
 
-# 9. Rodapé Institucional
-render_footer()
+    with tab_cronograma:
+        render_tab_cronograma()
+
+    with tab_sobre:
+        render_tab_sobre(df_base)
+
+    # 10. Rodapé Institucional
+    render_footer()

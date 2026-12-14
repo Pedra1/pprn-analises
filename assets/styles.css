@@ -376,6 +376,36 @@ div[data-testid="stDialog"] div[role="dialog"] {
     margin-bottom: 0.5rem;
 }
 
+.badge-pill-purple {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background-color: #f3f0ff;
+    color: #5f3dc4;
+    border: 1px solid #d0bfff;
+    padding: 0.35em 0.75em;
+    border-radius: 50rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.5rem;
+}
+
+.psico-hero {
+    border-top: 4px solid #6f42c1 !important;
+    background: linear-gradient(180deg, #faf8ff 0%, #ffffff 100%) !important;
+}
+
+.psico-cta-banner {
+    background: linear-gradient(90deg, #f3f0ff 0%, #eef7ff 100%);
+    border: 1px solid #d0bfff;
+    border-left: 5px solid #6f42c1;
+    border-radius: 0.5rem;
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1rem;
+}
+
 /* Stat Cards */
 .stat-card {
     background: #ffffff !important;
