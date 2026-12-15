@@ -1,468 +1,577 @@
 """
-Motor Autoral de Avaliação Comportamental & Autoconhecimento Profissiográfico:
-Inventário Comportamental Situacional Policial Penal (ICSPP-RN — 100% Autoral).
-
-Mapeado diretamente nos 8 construtos comportamentais da Tabela 15.1 e nos
-9 indicadores restritivos do Item 15.10.1 do Edital nº 002/2026 (PPRN),
-incluindo 3 Escalas Psicométricas Internas de Controle de Protocolo:
-  1. Escala V (Validade / Leitura Atenta)
-  2. Escala DS (Desejabilidade Social / Tendenciosidade Utópica)
-  3. Índice IC (Consistência Interna entre Pares Diretos e Invertidos)
+Estação HTML5 / JS para Escalas Comportamentais, Impulsividade, Agressividade e Perfil:
+1. ESAVI-B — Avaliação de Impulsividade (31 itens, Likert 1..5, 4 fatores:
+   Concentração e Persistência, Controle Cognitivo, Planejamento de Futuro, Audácia e Temeridade)
+2. EATA — Avaliação de Tendência à Agressividade e Conduta (40 itens, Escala 0..2,
+   3 subescalas + percentil normativo com corte policial < P60 e alerta de negação extrema)
+3. ICSPP-RN — Inventário Multiparamétrico Policial Penal (66 ou 36 itens cobrindo os
+   8 construtos comportamentais da Tabela 15.1 + Escalas de Validade, Desejabilidade Social e Consistência).
 """
 
-import time
-import plotly.graph_objects as go
-import streamlit as st
+import json
+import streamlit.components.v1 as components
+
+from src.psicotecnico.testes.atencao_html import render_barra_sincronizacao
 
 
-ESCALA_LIKERT = {
-    1: "1 • Discordo Totalmente",
-    2: "2 • Discordo em Parte",
-    3: "3 • Neutro / Depende",
-    4: "4 • Concordo em Parte",
-    5: "5 • Concordo Totalmente",
-}
-
-# Faixas ideais (em escala percentual 0..100 do construto) segundo Tabela 15.1 e Item 15.10.1
-CONSTRUTOS_META = {
-    "controle_emocional": {
-        "nome": "Controle Emocional",
-        "min_ideal": 60,
-        "max_ideal": 96,
-        "dica_baixo": "Risco no Item 15.10.1-I: treine regulação emocional e distanciamento técnico diante de provocações.",
-        "dica_alto": "Excelente estabilidade emocional diante de tensão e conflito.",
+SUBTIPOS_PERSONALIDADE = {
+    "esavi": {
+        "nome": "ESAVI-B — Escala de Avaliação de Impulsividade (4 Fatores)",
+        "sigla": "ESAVI-B",
+        "qtd_padrao": 31,
+        "tempo_padrao": 900,
+        "descricao": (
+            "31 afirmações avaliadas de 1 (Nunca) a 5 (Sempre) distribuídas nos 4 fatores de "
+            "regulação comportamental: Concentração/Persistência, Controle Cognitivo, Planejamento "
+            "de Futuro e Audácia/Temeridade."
+        ),
     },
-    "ansiedade_sob_controle": {
-        "nome": "Ansiedade sob Controle",
-        "min_ideal": 58,
-        "max_ideal": 96,
-        "dica_baixo": "Risco no Item 15.10.1-IV: ansiedade elevada pode gerar bloqueio ou precipitação sob urgência.",
-        "dica_alto": "Boa tolerância à pressão e manutenção do foco sob estresse.",
+    "eata": {
+        "nome": "EATA — Escala de Tendência à Agressividade e Autocontrole",
+        "sigla": "EATA",
+        "qtd_padrao": 40,
+        "tempo_padrao": 900,
+        "descricao": (
+            "40 itens pontuados em 0 (Nunca ou raramente), 1 (Às vezes) e 2 (Muito frequentemente), "
+            "aferindo Irritabilidade, Confronto Reativo e Acatamento de Normas (Item 15.10.1-III)."
+        ),
     },
-    "controle_impulsos": {
-        "nome": "Controle de Impulsos",
-        "min_ideal": 62,
-        "max_ideal": 96,
-        "dica_baixo": "Risco no Item 15.10.1-II: impulsividade alta compromete a prudência no uso legal da força.",
-        "dica_alto": "Ótima ponderação, reflexão prévia e inibição de reações precipitadas.",
+    "completo_66": {
+        "nome": "ICSPP-RN — Inventário Multiparamétrico Policial Penal (Completo)",
+        "sigla": "ICSPP-66",
+        "qtd_padrao": 66,
+        "tempo_padrao": 1200,
+        "descricao": (
+            "66 afirmações cobrindo integralmente os 8 eixos de personalidade da Tabela 15.1 do Edital "
+            "PPRN, acrescido de Escalas de Validade (V), Desejabilidade Social (DS) e Consistência (IC)."
+        ),
     },
-    "agressividade_controlada": {
-        "nome": "Agressividade Controlada",
-        "min_ideal": 52,
-        "max_ideal": 84,  # Atenção ao Item 15.10.1-III: nem muito baixa (passivo), nem exacerbada (explosivo)!
-        "dica_baixo": "Risco no Item 15.10.1-III (diminuída): excesso de passividade/submissão dificulta impor limites legais.",
-        "dica_alto": "Atenção ao Item 15.10.1-III (exacerbada): evite confundir firmeza institucional com rispidez ou confronto pessoal!",
-    },
-    "relacionamento_interpessoal": {
-        "nome": "Relacionamento Interpessoal",
-        "min_ideal": 55,
-        "max_ideal": 94,
-        "dica_baixo": "Risco no Item 15.10.1-V: isolamento ou rispidez prejudicam a atuação integrada em plantão.",
-        "dica_alto": "Boa cooperação, comunicação clara e espírito de equipe.",
-    },
-    "adaptabilidade": {
-        "nome": "Adaptabilidade & Normas",
-        "min_ideal": 58,
-        "max_ideal": 95,
-        "dica_baixo": "Risco no Item 15.10.1-VII: rigidez ou resistência a normas/hierarquia são incompatíveis com a rotina penal.",
-        "dica_alto": "Boa flexibilidade operacional aliada ao respeito a protocolos e hierarquia.",
-    },
-    "iniciativa": {
-        "nome": "Iniciativa",
-        "min_ideal": 58,
-        "max_ideal": 95,
-        "dica_baixo": "Baixa proatividade; o cargo exige antecipar riscos operacionais sem esperar que problemas escalem.",
-        "dica_alto": "Postura resolutiva, alerta e proativa diante de demandas do serviço.",
-    },
-    "lideranca": {
-        "nome": "Liderança",
-        "min_ideal": 52,
-        "max_ideal": 92,
-        "dica_baixo": "Insegurança para coordenar ações em situações críticas; desenvolva comunicação assertiva.",
-        "dica_alto": "Boa capacidade de coordenação e influência positiva sem autoritarismo.",
+    "compacto_36": {
+        "nome": "ICSPP-RN — Inventário Policial Penal (Versão Compacta)",
+        "sigla": "ICSPP-36",
+        "qtd_padrao": 36,
+        "tempo_padrao": 720,
+        "descricao": (
+            "36 itens essenciais mapeados na Tabela 15.1 do Edital PPRN com verificação de "
+            "Desejabilidade Social e Consistência Interna."
+        ),
     },
 }
 
-# Banco Autoral de 66 Afirmações Situacionais (id, texto, construto, invertido, essencial_36, par_id)
-ITENS_INVENTARIO_PPRN = [
-    # 1. CONTROLE EMOCIONAL (7 itens)
-    (1, "Consigo manter o tom de voz firme e equilibrado mesmo quando alguém tenta me provocar deliberadamente.", "controle_emocional", False, True, "CE1"),
-    (2, "Quando sou alvo de críticas injustas em ambiente tenso, perco a paciência com facilidade.", "controle_emocional", True, True, "CE1"),
-    (3, "Após passar por um imprevisto estressante, recupero rapidamente minha clareza mental para continuar o trabalho.", "controle_emocional", False, True, "CE2"),
-    (4, "Discussões acaloradas costumam me deixar abalado pelo restante inteiro do dia.", "controle_emocional", True, True, "CE2"),
-    (5, "Em situações de conflito entre terceiros, consigo intervir sem absorver a irritação das partes.", "controle_emocional", False, False, None),
-    (6, "Mudanças bruscas no humor das pessoas ao meu redor afetam imediatamente o meu equilíbrio.", "controle_emocional", True, False, None),
-    (7, "Mesmo diante de hostilidade verbal, separo o papel profissional de ofensas pessoais.", "controle_emocional", False, False, None),
 
-    # 2. ANSIEDADE SOB CONTROLE (7 itens)
-    (8, "Sob prazos curtos e cobrança intensa, mantenho a organização mental sem entrar em pânico.", "ansiedade_sob_controle", False, True, "AN1"),
-    (9, "Quando preciso tomar uma decisão urgente, sinto uma tensão tão forte que tenho dificuldade de raciocinar.", "ansiedade_sob_controle", True, True, "AN1"),
-    (10, "Consigo aguardar desdobramentos importantes mantendo o foco nas tarefas imediatas do momento.", "ansiedade_sob_controle", False, True, None),
-    (11, "Costumo sofrer por antecipação imaginando cenários catastróficos antes de eventos importantes.", "ansiedade_sob_controle", True, True, None),
-    (12, "Em ambientes barulhentos ou com múltiplas demandas simultâneas, preservo minha concentração operacional.", "ansiedade_sob_controle", False, False, None),
-    (13, "Pequenos imprevistos na rotina já são suficientes para me deixar inquieto e acelerado.", "ansiedade_sob_controle", True, False, None),
-    (14, "Mesmo sob observação rigorosa de superiores, executo procedimentos técnicos com naturalidade.", "ansiedade_sob_controle", False, False, None),
+# 1. ESAVI-B (31 itens: [id, texto, fator])
+# F1: Falta de Concentração e Persistência (12 itens — meta adequada: 15 a 30)
+# F2: Controle Cognitivo (8 itens — meta adequada: 29 a 39)
+# F3: Planejamento de Futuro (5 itens — meta adequada: 14 a 22)
+# F4: Audácia e Temeridade (6 itens — meta adequada: 11 a 19)
+ITENS_ESAVI = [
+    [1, "Tenho dificuldade de manter a atenção até o fim em leituras longas e técnicas.", "F1"],
+    [2, "Analiso cuidadosamente os prós e contras antes de tomar uma decisão importante.", "F2"],
+    [3, "Costumo organizar minhas metas financeiras e profissionais com anos de antecedência.", "F3"],
+    [4, "Sinto atração por atividades de alto risco físico mesmo sem treinamento específico.", "F4"],
+    [5, "Deixo tarefas repetitivas pela metade quando perco o entusiasmo inicial.", "F1"],
+    [6, "Penso nas consequências futuras antes de emitir uma opinião em momento tenso.", "F2"],
+    [7, "Distraio-me com facilidade quando há conversas paralelas ao meu redor.", "F1"],
+    [8, "Prefiro planejar cada etapa de uma viagem ou projeto a decidir tudo na hora.", "F3"],
+    [9, "Aceito desafios perigosos no calor do momento apenas pela adrenalina.", "F4"],
+    [10, "Mesmo sob pressão, reviso detalhes técnicos antes de concluir um procedimento.", "F2"],
+    [11, "Mudo de atividade várias vezes ao dia sem concluir o que havia começado.", "F1"],
+    [12, "Avalio se minhas escolhas de hoje sustentam minha estabilidade daqui a cinco anos.", "F3"],
+    [13, "Esqueço compromissos rotineiros quando não anoto imediatamente.", "F1"],
+    [14, "Consigo frear uma resposta ríspida e escolher palavras técnicas adequadas.", "F2"],
+    [15, "Gosto de testar meus limites assumindo riscos que a maioria das pessoas evita.", "F4"],
+    [16, "Canso-me rapidamente de procedimentos que exigem conferência minuciosa.", "F1"],
+    [17, "Verifico todas as informações disponíveis antes de formar um juízo definitivo.", "F2"],
+    [18, "Reservo parte do meu tempo atual para preparar etapas futuras da carreira.", "F3"],
+    [19, "Perco o fio do raciocínio quando preciso aguardar em ambientes monótonos.", "F1"],
+    [20, "Em situações incertas, costumo agir primeiro e avaliar os riscos depois.", "F4"],
+    [21, "Reflito com calma sobre alternativas possíveis diante de um problema inesperado.", "F2"],
+    [22, "Procrastino obrigações burocráticas até o último prazo disponível.", "F1"],
+    [23, "Tenho clareza sobre os passos necessários para alcançar meus objetivos de longo prazo.", "F3"],
+    [24, "Assumo manobras ou atalhos arriscados quando estou com pressa.", "F4"],
+    [25, "Tenho dificuldade de retomar a concentração após uma interrupção breve.", "F1"],
+    [26, "Pondero o impacto institucional de cada atitude antes de executá-la.", "F2"],
+    [27, "Abandono planos pessoais assim que surgem os primeiros obstáculos demorados.", "F1"],
+    [28, "Exponho-me a situações fisicamente imprevisíveis sem receio das consequências.", "F4"],
+    [29, "Mantenho o autocontrole cognitivo mesmo quando tentam apressar minha decisão.", "F2"],
+    [30, "Erros por desatenção acontecem comigo quando realizo tarefas padronizadas.", "F1"],
+    [31, "Cometo falhas simples por querer terminar uma tarefa rápido demais.", "F1"],
+]
 
-    # 3. CONTROLE DE IMPULSOS (7 itens)
-    (15, "Antes de reagir a uma situação suspeita ou confusa, avalio rapidamente os riscos e as normas aplicáveis.", "controle_impulsos", False, True, "CI1"),
-    (16, "Já agi por impulso no calor do momento e me arrependi logo em seguida das consequências.", "controle_impulsos", True, True, "CI1"),
-    (17, "Mesmo quando estou cansado ao final de uma jornada longa, mantenho o cuidado com detalhes de segurança.", "controle_impulsos", False, True, None),
-    (18, "Tenho tendência a interromper os outros ou responder de forma precipitada antes de ouvir toda a informação.", "controle_impulsos", True, True, None),
-    (19, "Prefiro seguir protocolos verificados a improvisar atalhos arriscados para terminar mais rápido.", "controle_impulsos", False, False, None),
-    (20, "Quando algo me frustra repetidamente, sinto forte impulso de abandonar o procedimento padrão.", "controle_impulsos", True, False, None),
-    (21, "Penso nas implicações legais e institucionais antes de adotar qualquer medida restritiva.", "controle_impulsos", False, False, None),
+# 2. EATA (40 itens pontuados 0, 1 ou 2: [id, texto, subescala])
+# Subescalas: IRR (Irritabilidade Reativa), CON (Confronto / Domínio Hostil), NOR (Atrito c/ Normas)
+ITENS_EATA = [
+    [1, "Fico irritado quando alguém demora demais para entender uma explicação simples.", "IRR"],
+    [2, "Quando sou contrariado injustamente, elevo o tom de voz para impor respeito.", "CON"],
+    [3, "Considero algumas regras formais excessivas e prefiro resolvê-las do meu jeito.", "NOR"],
+    [4, "Sinto impaciência intensa em filas ou esperas prolongadas.", "IRR"],
+    [5, "Se alguém fala comigo de modo áspero, respondo na mesma moeda imediatamente.", "CON"],
+    [6, "Tenho dificuldade em aceitar ordens de superiores com os quais não concordo.", "NOR"],
+    [7, "Pequenos barulhos repetitivos ao meu redor me tiram do sério.", "IRR"],
+    [8, "Em discussões de grupo, busco vencer o argumento custe o que custar.", "CON"],
+    [9, "Já ignorei protocolos secundários quando achei que atrasavam o serviço.", "NOR"],
+    [10, "Fico mal-humorado pelo resto do dia quando meus planos sofrem atraso.", "IRR"],
+    [11, "Acredito que demonstrar dureza intimidadora evita que abusem da minha boa vontade.", "CON"],
+    [12, "Questiono abertamente instruções hierárquicas na frente de colegas.", "NOR"],
+    [13, "Sinto tensão muscular ou vontade de bater na mesa quando algo dá errado.", "IRR"],
+    [14, "Tenho facilidade de entrar em atrito verbal com pessoas teimosas.", "CON"],
+    [15, "Cumprir horários rígidos todos os dias me causa forte desconforto.", "NOR"],
+    [16, "Perco a calma quando preciso repetir a mesma orientação várias vezes.", "IRR"],
+    [17, "Guardo ressentimento de pessoas que já me prejudicaram no trabalho.", "CON"],
+    [18, "Acho aceitável flexibilizar normas internas para ajudar um colega próximo.", "NOR"],
+    [19, "Reajo com ironia ou sarcasmo quando escuto comentários sem sentido.", "CON"],
+    [20, "Mudanças repentinas na rotina despertam irritação imediata em mim.", "IRR"],
+    [21, "Prefiro intimidar um oponente logo no início a tentar negociar com calma.", "CON"],
+    [22, "Sinto-me incomodado quando fiscalizam detalhadamente o meu trabalho.", "NOR"],
+    [23, "Explodo verbalmente após acumular pequenas frustrações seguidas.", "IRR"],
+    [24, "Costumo interromper de forma firme quem está falando devagar demais.", "IRR"],
+    [25, "Quando percebo má-fé em alguém, faço questão de confrontar na hora.", "CON"],
+    [26, "Considero a disciplina institucional rígida um obstáculo à iniciativa pessoal.", "NOR"],
+    [27, "Fico impaciente com colegas que seguem cada detalhe do manual ao pé da letra.", "NOR"],
+    [28, "Sinto raiva intensa no trânsito quando outro motorista comete uma imprudência.", "IRR"],
+    [29, "Uso postura física intimidadora para encerrar discussões rapidamente.", "CON"],
+    [30, "Tenho dificuldade de perdoar falhas operacionais de integrantes da equipe.", "IRR"],
+    [31, "Discuto com facilidade quando tentam corrigir minha forma de trabalhar.", "NOR"],
+    [32, "Em momentos de estresse, acabo descontando a tensão nas pessoas próximas.", "IRR"],
+    [33, "Penso que quem cede em uma negociação demonstra fraqueza.", "CON"],
+    [34, "Desrespeito limites burocráticos quando tenho certeza de estar com a razão.", "NOR"],
+    [35, "Fico profundamente irritado quando interrompem meu descanso.", "IRR"],
+    [36, "Sinto impulso de revidar imediatamente qualquer provocação verbal.", "CON"],
+    [37, "Costumo criticar decisões da chefia nos bastidores da equipe.", "NOR"],
+    [38, "Perco a tolerância rapidamente com pessoas indecisas.", "IRR"],
+    [39, "Prefiro impor minha decisão a buscar consenso demorado no grupo.", "CON"],
+    [40, "Sinto desconforto ao ter que prestar contas formais de cada etapa executada.", "NOR"],
+]
 
-    # 4. AGRESSIVIDADE CONTROLADA & ASSERTIVIDADE (7 itens — calibrados: firmeza legal = 4, hostilidade/submissão = extremos)
-    (22, "Quando é necessário fazer cumprir uma regra legítima, posiciono-me com firmeza e respeito, sem hesitar.", "agressividade_controlada", False, True, "AG1"),
-    (23, "Prefiro ceder a pedidos indevidos ou desrespeitosos apenas para evitar qualquer desconforto ou confronto.", "agressividade_controlada", True, True, "AG1"),
-    (24, "Acredito que para impor respeito em ambientes difíceis é preciso intimidar as pessoas pelo medo.", "agressividade_hostil", True, True, "AG2"),
-    (25, "Consigo negar solicitações irregulares com autoridade serena, sem precisar elevar a agressividade.", "agressividade_controlada", False, True, "AG2"),
-    (26, "Tenho muita dificuldade em dar ordens diretas ou estabelecer limites claros quando alguém testa minha autoridade.", "agressividade_controlada", True, False, None),
-    (27, "Quando alguém desafia uma orientação minha, minha vontade imediata é revidar na mesma moeda ou pior.", "agressividade_hostil", True, False, None),
-    (28, "Sustento decisões técnicas necessárias mesmo diante de pressão ou descontentamento de grupos.", "agressividade_controlada", False, False, None),
-
-    # 5. RELACIONAMENTO INTERPESSOAL (7 itens)
-    (29, "Trabalho bem em equipe e compartilho informações relevantes para a segurança e o bom andamento do grupo.", "relacionamento_interpessoal", False, True, "RI1"),
-    (30, "Prefiro trabalhar completamente isolado porque quase sempre entro em atrito com colegas.", "relacionamento_interpessoal", True, True, "RI1"),
-    (31, "Comunico orientações de maneira objetiva e cordial, facilitando o entendimento com diferentes perfis de pessoas.", "relacionamento_interpessoal", False, True, None),
-    (32, "Tenho pouca paciência para ouvir pontos de vista de colegas que pensam diferente de mim.", "relacionamento_interpessoal", True, True, None),
-    (33, "Quando um colega de turno está sobrecarregado em uma tarefa crítica, ofereço suporte dentro das minhas atribuições.", "relacionamento_interpessoal", False, False, None),
-    (34, "Costumo guardar ressentimentos prolongados e evitar comunicação profissional com quem já discordou de mim.", "relacionamento_interpessoal", True, False, None),
-    (35, "Mantenho postura profissional e respeitosa no trato com cidadãos, familiares e autoridades externas.", "relacionamento_interpessoal", False, False, None),
-
-    # 6. ADAPTABILIDADE & HIERARQUIA (7 itens)
-    (36, "Adapto-me com rapidez quando sou realocado de posto, escala ou rotina operacional por necessidade do serviço.", "adaptabilidade", False, True, "AD1"),
-    (37, "Sinto grande irritação e resistência sempre que preciso cumprir normas hierárquicas com as quais não concordo plenamente.", "adaptabilidade", True, True, "AD1"),
-    (38, "Compreendo que a disciplina institucional e a cadeia de comando são indispensáveis em atividades de segurança.", "adaptabilidade", False, True, None),
-    (39, "Quando uma norma interna muda, demoro muito tempo para aceitar o novo procedimento.", "adaptabilidade", True, True, None),
-    (40, "Consigo manter bom rendimento tanto em rotinas repetitivas de vigilância quanto em dias dinâmicos.", "adaptabilidade", False, False, None),
-    (41, "Tenho dificuldade em atuar em ambientes regidos por regulamentos formais estritos.", "adaptabilidade", True, False, None),
-    (42, "Diante de condições logísticas adversas, ajusto minha atuação dentro da legalidade para cumprir a missão.", "adaptabilidade", False, False, None),
-
-    # 7. INICIATIVA (7 itens)
-    (43, "Ao identificar uma falha preventiva ou risco potencial no ambiente, comunico e adoto as providências cabíveis prontamente.", "iniciativa", False, True, "IN1"),
-    (44, "Costumo fazer apenas o mínimo indispensável e aguardar que outra pessoa resolva problemas fora do óbvio.", "iniciativa", True, True, "IN1"),
-    (45, "Organizo antecipadamente meus materiais e verificações antes do início de atividades importantes.", "iniciativa", False, True, None),
-    (46, "Diante de um obstáculo inesperado, tendo a paralisar até que alguém me diga exatamente cada passo.", "iniciativa", True, True, None),
-    (47, "Busco aprimorar continuamente meu preparo técnico e físico para desempenhar bem minhas funções.", "iniciativa", False, False, None),
-    (48, "Evito assumir tarefas que exijam esforço concentrado ou atenção prolongada.", "iniciativa", True, False, None),
-    (49, "Persisto na conclusão cuidadosa de relatórios e procedimentos mesmo quando a tarefa é trabalhosa.", "iniciativa", False, False, None),
-
-    # 8. LIDERANÇA (7 itens)
-    (50, "Em situações que exigem coordenação rápida de equipe, consigo organizar papéis com clareza e serenidade.", "lideranca", False, True, "LI1"),
-    (51, "Sinto forte insegurança sempre que preciso orientar um grupo ou assumir a frente de uma atividade.", "lideranca", True, True, "LI1"),
-    (52, "Procuro liderar pelo exemplo de conduta ética, responsabilidade e equilíbrio sob pressão.", "lideranca", False, True, None),
-    (53, "Quando coordeno outras pessoas, tendo a centralizar tudo por não confiar em ninguém da equipe.", "lideranca", True, True, None),
-    (54, "Sei ouvir sugestões técnicas da equipe antes de consolidar um encaminhamento operacional.", "lideranca", False, False, None),
-    (55, "Evito qualquer função em que eu precise orientar colegas ou responder pela organização de uma tarefa.", "lideranca", True, False, None),
-    (56, "Consigo motivar colegas a manterem o padrão técnico mesmo em turnos desgastantes.", "lideranca", False, False, None),
-
-    # 9. ESCALA DE CONTROLE V — VALIDADE & LEITURA ATENTA (4 itens)
-    (57, "Conferir equipamentos básicos de trabalho antes de iniciar um plantão é totalmente inútil em qualquer profissão.", "escala_validade", True, True, None),
-    (58, "Estou lendo cada afirmação deste questionário com atenção para responder de modo coerente.", "escala_validade", False, True, None),
-    (59, "Os dias da semana possuem cinquenta horas cada um no calendário oficial brasileiro.", "escala_validade", True, False, None),
-    (60, "Cumprir horários combinados é relevante para o funcionamento de serviços públicos essenciais.", "escala_validade", False, False, None),
-
-    # 10. ESCALA DE CONTROLE DS — DESEJABILIDADE SOCIAL / PERFEIÇÃO UTÓPICA (6 itens)
-    # Nota: Respostas extremas negando pequenas falhas humanas universais somam pontos de artificialidade!
-    (61, "Em toda a minha vida, jamais deixei uma tarefa doméstica ou pessoal para o dia seguinte por estar cansado.", "escala_ds_direta", False, True, None),
-    (62, "Já houve momentos pontuais na vida em que fiquei chateado por algo não ter saído como planejei.", "escala_ds_sincera", True, True, None),
-    (63, "Minha memória é 100% infalível: nunca esqueci um único compromisso, objeto ou detalhe desde a infância.", "escala_ds_direta", False, False, None),
-    (64, "Em algumas ocasiões cotidianas já precisei pedir desculpas por algum pequeno mal-entendido.", "escala_ds_sincera", True, False, None),
-    (65, "Gosto igualmente e sem nenhuma exceção de absolutamente todas as pessoas que já conheci na vida.", "escala_ds_direta", False, False, None),
-    (66, "Nunca senti sequer um minuto de cansaço físico após um dia inteiro de atividades intensas.", "escala_ds_direta", False, False, None),
+# 3. ICSPP-RN (Importa a matriz de itens situacionais já mapeados na Tabela 15.1)
+ITENS_ICSPP = [
+    [1, "Consigo manter o tom de voz firme e equilibrado mesmo sob provocação deliberada.", "controle_emocional", 0, 1],
+    [2, "Quando sou alvo de críticas injustas em ambiente tenso, perco a paciência com facilidade.", "controle_emocional", 1, 1],
+    [3, "Após um imprevisto estressante, recupero rapidamente a clareza mental para prosseguir.", "controle_emocional", 0, 1],
+    [4, "Discussões acaloradas costumam me deixar abalado pelo restante do dia.", "controle_emocional", 1, 1],
+    [5, "Em conflitos entre terceiros, intervenho tecnicamente sem absorver a irritação das partes.", "controle_emocional", 0, 0],
+    [6, "Mudanças bruscas no humor das pessoas ao redor afetam meu equilíbrio imediato.", "controle_emocional", 1, 0],
+    [7, "Mesmo diante de hostilidade verbal, separo o papel institucional de ofensas pessoais.", "controle_emocional", 0, 0],
+    [8, "Sob prazos curtos e cobrança intensa, mantenho a organização mental sem pânico.", "ansiedade_sob_controle", 0, 1],
+    [9, "Em decisões urgentes, sinto uma tensão tão forte que dificulta meu raciocínio.", "ansiedade_sob_controle", 1, 1],
+    [10, "Aguardo desdobramentos importantes mantendo foco nas tarefas imediatas do turno.", "ansiedade_sob_controle", 0, 1],
+    [11, "Sofro por antecipação imaginando cenários negativos antes de avaliações ou missões.", "ansiedade_sob_controle", 1, 1],
+    [12, "Em ambientes ruidosos com múltiplas demandas, preservo minha concentração.", "ansiedade_sob_controle", 0, 0],
+    [13, "Pequenos imprevistos na rotina já me deixam inquieto e acelerado.", "ansiedade_sob_controle", 1, 0],
+    [14, "Sob supervisão direta de superiores, executo procedimentos técnicos com naturalidade.", "ansiedade_sob_controle", 0, 0],
+    [15, "Antes de reagir a uma situação confusa, avalio os riscos e as normas aplicáveis.", "controle_impulsos", 0, 1],
+    [16, "Já agi por impulso no calor do momento arrependendo-me logo em seguida.", "controle_impulsos", 1, 1],
+    [17, "Ao final de uma jornada longa, mantenho o mesmo rigor com protocolos de segurança.", "controle_impulsos", 0, 1],
+    [18, "Costumo responder de forma precipitada antes de ouvir toda a comunicação.", "controle_impulsos", 1, 1],
+    [19, "Prefiro seguir procedimentos verificados a improvisar atalhos arriscados.", "controle_impulsos", 0, 0],
+    [20, "Quando algo falha repetidamente, sinto impulso de abandonar o protocolo padrão.", "controle_impulsos", 1, 0],
+    [21, "Pondero as implicações legais antes de adotar qualquer medida restritiva.", "controle_impulsos", 0, 0],
+    [22, "Para fazer cumprir uma norma legítima, posiciono-me com firmeza e respeito, sem hesitar.", "agressividade_controlada", 0, 1],
+    [23, "Prefiro ceder a pedidos indevidos apenas para evitar desconforto ou confronto.", "agressividade_controlada", 1, 1],
+    [24, "Consigo negar solicitações irregulares com autoridade serena, sem elevar a agressividade.", "agressividade_controlada", 0, 1],
+    [25, "Tenho dificuldade em estabelecer limites claros quando alguém testa minha autoridade.", "agressividade_controlada", 1, 1],
+    [26, "Em contenções necessárias, emprego exatamente a energia proporcional para cessar o risco.", "agressividade_controlada", 0, 0],
+    [27, "Evito chamar a atenção de alguém que descumpriu regra por receio da reação.", "agressividade_controlada", 1, 0],
+    [28, "Mantenho postura firme diante de pressão sem recorrer a intimidação pessoal.", "agressividade_controlada", 0, 0],
+    [29, "Integro-me facilmente a equipes novas mantendo comunicação clara e respeitosa.", "relacionamento_interpessoal", 0, 1],
+    [30, "Prefiro atuar sempre isolado por achar difícil lidar com colegas de perfis diferentes.", "relacionamento_interpessoal", 1, 1],
+    [31, "Quando surge divergência técnica no plantão, busco alinhamento objetivo sem atrito pessoal.", "relacionamento_interpessoal", 0, 1],
+    [32, "Tenho pouca paciência para colaborar com colegas mais lentos que eu.", "relacionamento_interpessoal", 1, 1],
+    [33, "Transmito informações completas na passagem de turno para proteger a equipe seguinte.", "relacionamento_interpessoal", 0, 0],
+    [34, "Guardo informações úteis apenas para mim em vez de compartilhar com o setor.", "relacionamento_interpessoal", 1, 0],
+    [35, "Escuto atentamente o relato de colegas antes de emitir parecer operacional.", "relacionamento_interpessoal", 0, 0],
+    [36, "Adapto-me com rapidez a novas escalas, postos ou atualizações de procedimento.", "adaptabilidade", 0, 1],
+    [37, "Fico desorientado quando alteram a rotina prevista em cima da hora.", "adaptabilidade", 1, 1],
+    [38, "Compreendo e respeito a cadeia hierárquica como pilar da segurança coletiva.", "adaptabilidade", 0, 1],
+    [39, "Tenho forte resistência a cumprir diretrizes formais com as quais não simpatizo.", "adaptabilidade", 1, 1],
+    [40, "Mantenho eficiência mesmo atuando em instalações físicas diferentes do habitual.", "adaptabilidade", 0, 0],
+    [41, "Demoro muito tempo para aceitar novos métodos administrativos.", "adaptabilidade", 1, 0],
+    [42, "Ajusto minha conduta rapidamente conforme o nível de risco do ambiente.", "adaptabilidade", 0, 0],
+    [43, "Ao notar uma vulnerabilidade na rotina, adoto providências preventivas sem esperar cobrança.", "iniciativa", 0, 1],
+    [44, "Só executo tarefas além do mínimo básico quando recebo ordem expressa.", "iniciativa", 1, 1],
+    [45, "Busco soluções práticas imediatas diante de falhas materiais ou logísticas.", "iniciativa", 0, 1],
+    [46, "Diante de problemas inéditos, paraliso aguardando que outra pessoa decida tudo.", "iniciativa", 1, 1],
+    [47, "Antecipo materiais e conferências antes do início crítico do expediente.", "iniciativa", 0, 0],
+    [48, "Evito assumir tarefas novas para não aumentar minha responsabilidade.", "iniciativa", 1, 0],
+    [49, "Mantenho disposição produtiva constante durante todo o turno.", "iniciativa", 0, 0],
+    [50, "Em situações críticas, consigo organizar as tarefas do grupo com clareza e calma.", "lideranca", 0, 1],
+    [51, "Sinto-me incapaz de coordenar colegas mesmo quando sou o responsável designado.", "lideranca", 1, 1],
+    [52, "Inspiro confiança na equipe pelo exemplo técnico e equilíbrio nas decisões.", "lideranca", 0, 1],
+    [53, "Quando assumo comando, tendo a ser centralizador e ríspido com subordinados.", "lideranca", 1, 1],
+    [54, "Delego funções com objetividade considerando a aptidão de cada integrante.", "lideranca", 0, 0],
+    [55, "Fujo de funções de coordenação por receio de tomar decisões difíceis.", "lideranca", 1, 0],
+    [56, "Mediação firme e justa é minha prioridade ao conduzir equipes sob pressão.", "lideranca", 0, 0],
+    # Escala DS (Desejabilidade Social — 6 itens: marcar 5 em todos acusa simulação utópica)
+    [57, "Jamais, em toda a minha vida, senti qualquer cansaço ou leve irritação.", "ds", 0, 1],
+    [58, "Nunca cometi sequer um pequeno erro ou esquecimento desde a infância.", "ds", 0, 1],
+    [59, "Gosto profundamente e na mesma medida de absolutamente todas as pessoas que conheci.", "ds", 0, 1],
+    [60, "Nunca deixei para o dia seguinte uma tarefa doméstica simples.", "ds", 0, 1],
+    [61, "Em nenhuma ocasião da vida tive qualquer dúvida antes de escolher algo.", "ds", 0, 0],
+    [62, "Jamais fiquei levemente chateado com um atraso no trânsito.", "ds", 0, 0],
+    # Escala V (Validade de Leitura — 4 itens)
+    [63, "Para confirmar leitura atenta deste protocolo, assinale a opção 2 neste item.", "val_2", 0, 1],
+    [64, "Item de verificação técnica: marque exatamente a opção 4 nesta linha.", "val_4", 0, 1],
+    [65, "Controle de atenção: selecione a opção 1 para prosseguir regularmente.", "val_1", 0, 0],
+    [66, "Verificação final de leitura: assinale a opção 5 neste item.", "val_5", 0, 0],
 ]
 
 
-def apurar_inventario_pprn(respostas: dict[int, int], itens_usados: list[tuple]):
-    """
-    Apura os 8 construtos da Tabela 15.1 + 3 Escalas de Controle (Validade, Desejabilidade Social e Consistência).
-    """
-    somas = {k: [] for k in CONSTRUTOS_META}
-    hostilidade_pts = []
-    val_ok = []
-    ds_utopico = []
-    pares = {}
-
-    for item_id, _, construto, invertido, _, par_id in itens_usados:
-        raw = int(respostas.get(item_id, 3))
-        val_ajustado = (6 - raw) if invertido else raw  # 1..5
-
-        if par_id:
-            pares.setdefault(par_id, []).append(val_ajustado)
-
-        if construto in somas:
-            somas[construto].append(val_ajustado)
-        elif construto == "agressividade_hostil":
-            # invertido=True => se concordou com intimidação/revide (raw 4 ou 5), val_ajustado é baixo (1 ou 2)
-            # Se marcou 5 em hostilidade, isso eleva artificialmente a agressividade para a zona exacerbada!
-            hostilidade_pts.append(raw)  # 1..5 de hostilidade bruta
-            somas["agressividade_controlada"].append(val_ajustado)
-        elif construto == "escala_validade":
-            val_ok.append(1.0 if val_ajustado >= 4 else (0.5 if val_ajustado == 3 else 0.0))
-        elif construto == "escala_ds_direta":
-            # Concordar (4 ou 5) com perfeição sobre-humana aumenta DS utópica
-            ds_utopico.append((raw - 1) / 4.0)
-        elif construto == "escala_ds_sincera":
-            # Discordar totalmente (raw 1 ou 2) de falhas humanas normais aumenta DS utópica
-            ds_utopico.append(((6 - raw) - 1) / 4.0)
-
-    escores_pct = {}
-    for k, lista in somas.items():
-        if not lista:
-            escores_pct[k] = 50.0
-        else:
-            media_1_5 = sum(lista) / len(lista)
-            pct = round(((media_1_5 - 1.0) / 4.0) * 100.0, 1)
-            escores_pct[k] = pct
-
-    # Ajuste fino de Agressividade Exacerbada: se hostilidade_pts média >= 3.5, empurra indicador acima de 86%
-    media_hostil = (sum(hostilidade_pts) / len(hostilidade_pts)) if hostilidade_pts else 1.5
-    if media_hostil >= 3.5:
-        escores_pct["agressividade_controlada"] = round(min(98.0, 82.0 + (media_hostil - 3.0) * 8.0), 1)
-
-    # Cálculo das 3 Escalas de Controle
-    indice_validade = round((sum(val_ok) / max(1, len(val_ok))) * 100.0, 1)
-    indice_ds = round((sum(ds_utopico) / max(1, len(ds_utopico))) * 100.0, 1)
-
-    # Consistência entre pares espelhados (diferença máxima por par = 4)
-    diffs_pares = [abs(v[0] - v[1]) for v in pares.values() if len(v) == 2]
-    if diffs_pares:
-        media_diff = sum(diffs_pares) / len(diffs_pares)
-        indice_consistencia = round(max(0.0, (1.0 - (media_diff / 4.0)) * 100.0), 1)
-    else:
-        indice_consistencia = 90.0
-
-    protocolo_valido = (indice_validade >= 70.0) and (indice_ds <= 80.0) and (indice_consistencia >= 62.0)
-
-    # Verificação de adequação nos 8 construtos
-    alertas = []
-    adequados_count = 0
-    for k, meta in CONSTRUTOS_META.items():
-        val = escores_pct[k]
-        if val < meta["min_ideal"]:
-            alertas.append(f"⚠️ **{meta['nome']} ({val:.0f}% — Abaixo do perfil ≥ {meta['min_ideal']}%):** {meta['dica_baixo']}")
-        elif val > meta["max_ideal"]:
-            alertas.append(f"⚠️ **{meta['nome']} ({val:.0f}% — Acima do teto ≤ {meta['max_ideal']}%):** {meta['dica_alto']}")
-        else:
-            adequados_count += 1
-
-    if indice_validade < 70.0:
-        alertas.insert(0, "❌ **Escala de Validade Comprometida:** Respostas incoerentes em itens básicos de verificação de leitura.")
-    if indice_ds > 80.0:
-        alertas.insert(0, "⚠️ **Alerta de Desejabilidade Social Elevada (Simulação Utópica):** Você negou pequenas imperfeições humanas universais. Em testes reais (como CPS/IFP/BFP), tentar parecer '100% perfeito' invalida o protocolo na escala de Tendenciosidade!")
-    if indice_consistencia < 62.0:
-        alertas.insert(0, "⚠️ **Baixa Consistência Interna:** Contradições detectadas entre perguntas diretas e invertidas sobre a mesma característica.")
-
-    apto = protocolo_valido and (adequados_count >= 7) and (escores_pct["controle_emocional"] >= 58) and (escores_pct["controle_impulsos"] >= 58)
-    media_geral = round(sum(escores_pct.values()) / len(escores_pct), 1)
-
-    return {
-        "escores": escores_pct,
-        "validade": indice_validade,
-        "desejabilidade_social": indice_ds,
-        "consistencia": indice_consistencia,
-        "protocolo_valido": protocolo_valido,
-        "adequados_count": adequados_count,
-        "alertas": alertas,
-        "apto": apto,
-        "media_geral": media_geral,
-    }
-
-
 def render_simulador_personalidade(
+    subtipo: str = "completo_66",
     qtd_itens: int = 66,
     tempo_seg: int = 1200,
     key_prefix: str = "pers_solo",
     modo_bateria: bool = False,
     on_registro_callback=None,
 ):
-    """Renderiza o Inventário de Perfil Profissiográfico PPRN paginado e cronometrado."""
-    itens_selecionados = (
-        [it for it in ITENS_INVENTARIO_PPRN if it[4]]
-        if qtd_itens <= 36
-        else list(ITENS_INVENTARIO_PPRN)
-    )
-    total_q = len(itens_selecionados)
-    por_pagina = 12
-    total_paginas = (total_q + por_pagina - 1) // por_pagina
+    """Renderiza a estação HTML5/JS para ESAVI-B, EATA ou ICSPP-RN."""
+    if subtipo == "custom":
+        subtipo = "compacto_36" if qtd_itens <= 36 else "completo_66"
+    if subtipo not in SUBTIPOS_PERSONALIDADE:
+        subtipo = "compacto_36" if qtd_itens == 36 else "completo_66"
 
-    st_key = f"{key_prefix}_state"
-    if st_key not in st.session_state:
-        st.session_state[st_key] = {
-            "status": "setup",
-            "pagina": 0,
-            "start_ts": 0.0,
-            "respostas": {},
-            "registrado": False,
-        }
-    st_data = st.session_state[st_key]
+    info = SUBTIPOS_PERSONALIDADE[subtipo]
+    if subtipo == "esavi":
+        itens_payload = ITENS_ESAVI
+    elif subtipo == "eata":
+        itens_payload = ITENS_EATA
+    elif subtipo == "compacto_36":
+        itens_payload = [x for x in ITENS_ICSPP if x[4] == 1]
+    else:
+        itens_payload = ITENS_ICSPP
 
-    if st_data["status"] == "setup":
-        st.markdown(f"""
-        <div class="card bg-light border-start border-4 border-success p-3 rounded-3 mb-3">
-            <div class="fw-bold text-success mb-1">
-                <i class="bi bi-person-vcard-fill me-1"></i> Inventário Autoral de Perfil Profissiográfico Policial Penal ({total_q} Afirmações)
-            </div>
-            <div style="font-size:0.9rem; line-height:1.55;">
-                • <strong>Mapeamento Oficial:</strong> Avalia os <strong>8 construtos comportamentais da Tabela 15.1</strong> e verifica os <strong>indicadores restritivos do Item 15.10.1</strong> do Edital PPRN.<br>
-                • <strong>Escalas Internas de Controle Ativas:</strong> Inclui verificação de <strong>Validade (V)</strong>, <strong>Desejabilidade Social / Tendenciosidade (DS)</strong> e <strong>Consistência Interna entre Pares</strong>.<br>
-                • <strong>Tempo estimado:</strong> <strong>{tempo_seg // 60} minutos</strong>. Responda com autenticidade profissional e coerência — evite marcar extremos utópicos irreais!
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+    cfg_js = json.dumps({
+        "subtipo": subtipo,
+        "nome": info["nome"],
+        "sigla": info["sigla"],
+        "descricao": info["descricao"],
+        "tempoSeg": int(tempo_seg),
+        "itens": itens_payload,
+    }, ensure_ascii=False)
 
-        if st.button(f"▶️ INICIAR INVENTÁRIO DE PERFIL ({total_q} ITENS)", type="primary", width="stretch", key=f"{key_prefix}_start"):
-            st_data["respostas"] = {it[0]: 3 for it in itens_selecionados}
-            st_data["pagina"] = 0
-            st_data["start_ts"] = time.time()
-            st_data["status"] = "running"
-            st_data["registrado"] = False
-            st.rerun()
-        return
+    html_template = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 4px; background: #f8fafc; color: #0f172a; }
+  .ws { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+  .cmd-bar {
+    background: #0f172a; color: #f8fafc; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .code-pill {
+    background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.74rem; font-weight: 700; padding: 3px 8px; border-radius: 4px;
+  }
+  .clock {
+    font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums;
+    font-size: 1.15rem; font-weight: 800; background: #1e293b; color: #f8fafc;
+    border: 1px solid #475569; padding: 4px 12px; border-radius: 4px;
+  }
+  .btn {
+    cursor: pointer; border-radius: 4px; font-weight: 600; font-size: 0.81rem;
+    padding: 6px 13px; border: 1px solid transparent;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-ghost { background: #1e293b; color: #cbd5e1; border-color: #334155; }
 
-    if st_data["status"] == "running":
-        elapsed = int(time.time() - st_data["start_ts"])
-        rem = max(0, tempo_seg - elapsed)
-        if rem <= 0:
-            st_data["status"] = "finished"
-            st_data["elapsed_final"] = tempo_seg
-            st.rerun()
+  .legend-bar {
+    background: #f1f5f9; border-bottom: 1px solid #cbd5e1; padding: 7px 14px;
+    font-size: 0.78rem; color: #334155; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .list-area { max-height: 490px; overflow-y: auto; padding: 8px 14px; }
+  .item-row {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
+    padding: 8px 6px; border-bottom: 1px solid #e2e8f0;
+  }
+  @media (max-width: 680px) { .item-row { grid-template-columns: 1fr; } }
+  .item-txt { font-size: 0.85rem; color: #0f172a; line-height: 1.45; }
+  .item-num { font-family: ui-monospace, monospace; font-weight: 800; color: #64748b; margin-right: 6px; }
+  .scale-btns { display: flex; gap: 4px; }
+  .sc-b {
+    min-width: 34px; height: 30px; border: 1px solid #cbd5e1; border-radius: 4px;
+    background: #f8fafc; font-family: ui-monospace, monospace; font-weight: 700;
+    font-size: 0.8rem; cursor: pointer; color: #334155; padding: 0 7px;
+  }
+  .sc-b:hover { border-color: #64748b; background: #e2e8f0; }
+  .sc-b.sel { background: #0f172a; color: #ffffff; border-color: #0f172a; }
 
-        pg = st_data["pagina"]
-        ini = pg * por_pagina
-        fim = min(total_q, ini + por_pagina)
-        progresso = fim / total_q
-
-        st.progress(progresso, text=f"Caderno de Afirmações: Página {pg + 1} de {total_paginas} (Itens {ini + 1} a {fim} de {total_q}) • Tempo restante: {rem // 60:02d}:{rem % 60:02d}")
-
-        with st.form(key=f"{key_prefix}_form_pg_{pg}"):
-            st.caption("Escala: **1** = Discordo Totalmente | **2** = Discordo em Parte | **3** = Neutro | **4** = Concordo em Parte | **5** = Concordo Totalmente")
-            valores_pagina = {}
-            for idx_local, item in enumerate(itens_selecionados[ini:fim], start=ini + 1):
-                item_id, texto = item[0], item[1]
-                atual = st_data["respostas"].get(item_id, 3)
-                valores_pagina[item_id] = st.radio(
-                    f"**{idx_local}.** {texto}",
-                    options=[1, 2, 3, 4, 5],
-                    index=atual - 1,
-                    format_func=lambda x: ESCALA_LIKERT[x],
-                    horizontal=True,
-                    key=f"{key_prefix}_rad_{item_id}",
-                )
-
-            c_prev, c_next = st.columns(2)
-            with c_prev:
-                sub_prev = st.form_submit_button("⬅️ Página Anterior", disabled=(pg == 0), width="stretch")
-            with c_next:
-                lbl_next = "✅ Concluir e Gerar Laudo Profissiográfico" if pg == total_paginas - 1 else "Salvar e Ir para Próxima Página ➡️"
-                sub_next = st.form_submit_button(lbl_next, type="primary", width="stretch")
-
-            if sub_prev or sub_next:
-                st_data["respostas"].update(valores_pagina)
-                if sub_prev and pg > 0:
-                    st_data["pagina"] -= 1
-                elif sub_next:
-                    if pg < total_paginas - 1:
-                        st_data["pagina"] += 1
-                    else:
-                        st_data["elapsed_final"] = int(min(tempo_seg, time.time() - st_data["start_ts"]))
-                        st_data["status"] = "finished"
-                st.rerun()
-        return
-
-    # STATUS == FINISHED
-    resultado = apurar_inventario_pprn(st_data["respostas"], itens_selecionados)
-    if not st_data.get("registrado"):
-        st_data["registrado"] = True
-        reg = {
-            "categoria": "Perfil de Personalidade (Tabela 15.1)",
-            "exame": f"Inventário Situacional PPRN ({total_q} itens)",
-            "subtipo": "personalidade",
-            "acertos": resultado["adequados_count"],
-            "erros": 8 - resultado["adequados_count"],
-            "omissoes": 0 if resultado["protocolo_valido"] else 1,
-            "pontos": int(round(resultado["media_geral"])),
-            "percentil": int(round(min(95, max(10, resultado["media_geral"] * 0.9)))),
-            "tempo_seg": st_data.get("elapsed_final", 0),
-            "apto": resultado["apto"],
-            "corte_percentil": 30,
-            "escores_radar": resultado["escores"],
-            "detalhe_extra": f"Adequados: {resultado['adequados_count']}/8 | Validade: {resultado['validade']:.0f}% | DS: {resultado['desejabilidade_social']:.0f}% | Consistência: {resultado['consistencia']:.0f}%",
-        }
-        st.session_state.setdefault("psico_historico", []).append(reg)
-        st_data["last_reg"] = reg
-
-    cor = "success" if resultado["apto"] else "warning"
-    titulo_res = "✅ PERFIL COMPATÍVEL NO SIMULADO (Protocolo Válido)" if resultado["apto"] else "⚠️ AJUSTES RECOMENDADOS NO PERFIL / ESCALAS DE CONTROLE"
-
-    st.markdown(f"""
-    <div class="card border-start border-4 border-{cor} p-3 rounded-3 mb-3 bg-white">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <strong style="font-size:1.08rem;">📊 Diagnóstico • Perfil Profissiográfico Policial Penal (Tabela 15.1)</strong>
-            <span class="badge bg-{cor} px-3 py-2 rounded-pill">{titulo_res}</span>
-        </div>
+  .report-area { display: none; padding: 14px; background: #f8fafc; border-top: 2px solid #0f172a; }
+  .fac-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 10px 0; }
+  .fac-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 5px; padding: 9px 11px; }
+  .fac-name { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #334155; }
+  .fac-val { font-family: ui-monospace, monospace; font-size: 1.05rem; font-weight: 800; margin: 3px 0; }
+  .bar-bg { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+  .bar-fg { height: 100%; background: #2563eb; }
+  .proto-bar { display: flex; gap: 6px; margin-top: 8px; }
+  .proto-in { flex: 1; font-family: ui-monospace, monospace; font-size: 0.76rem; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
+</style>
+</head>
+<body>
+<div class="ws">
+  <div class="cmd-bar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="code-pill" id="uiSigla"></span>
+      <span style="font-size:0.92rem; font-weight:700;" id="uiNome"></span>
     </div>
-    """, unsafe_allow_html=True)
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span id="progTag" style="font-size:0.76rem; font-family:ui-monospace,monospace; color:#cbd5e1;"></span>
+      <div class="clock" id="uiClock">00:00</div>
+      <button class="btn btn-primary" onclick="avaliarProtocolo()" id="btnEval">Apurar Perfil</button>
+      <button class="btn btn-ghost" onclick="limparRespostas()">Limpar</button>
+    </div>
+  </div>
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Eixos Compatíveis", f"{resultado['adequados_count']} de 8", "Tabela 15.1 PPRN")
-    m2.metric("Escala V (Validade)", f"{resultado['validade']:.0f}%", "Válido ≥ 70%")
-    m3.metric("Desejabilidade Social", f"{resultado['desejabilidade_social']:.0f}%", "Seguro ≤ 80%" if resultado["desejabilidade_social"] <= 80 else "Alerta Utópico!")
-    m4.metric("Consistência Interna", f"{resultado['consistencia']:.0f}%", "Coerente ≥ 62%")
+  <div class="legend-bar">
+    <span id="legendScale"></span>
+    <span>Responda com autenticidade e consistência (escalas de validade ativas).</span>
+  </div>
 
-    # Gráfico Radar Plotly comparando Candidato vs Faixa Ideal do Edital PPRN
-    nomes_eixos = [CONSTRUTOS_META[k]["nome"] for k in CONSTRUTOS_META]
-    vals_cand = [resultado["escores"][k] for k in CONSTRUTOS_META]
-    vals_min = [CONSTRUTOS_META[k]["min_ideal"] for k in CONSTRUTOS_META]
-    vals_max = [CONSTRUTOS_META[k]["max_ideal"] for k in CONSTRUTOS_META]
+  <div class="list-area" id="listArea"></div>
 
-    fig = go.Figure()
-    fig.add_trace(go.Scatterpolar(
-        r=vals_max + [vals_max[0]],
-        theta=nomes_eixos + [nomes_eixos[0]],
-        name="Teto Recomendado (Sem Excesso)",
-        line=dict(color="#adb5bd", dash="dot", width=1.5),
-    ))
-    fig.add_trace(go.Scatterpolar(
-        r=vals_min + [vals_min[0]],
-        theta=nomes_eixos + [nomes_eixos[0]],
-        name="Mínimo Exigido (Perfil PPRN)",
-        line=dict(color="#198754", dash="dash", width=2),
-    ))
-    fig.add_trace(go.Scatterpolar(
-        r=vals_cand + [vals_cand[0]],
-        theta=nomes_eixos + [nomes_eixos[0]],
-        fill="toself",
-        fillcolor="rgba(13, 110, 253, 0.20)",
-        line=dict(color="#0d6efd", width=3),
-        name="Seu Perfil Atual",
-    ))
-    fig.update_layout(
-        polar=dict(radialaxis=dict(visible=True, range=[0, 100], tickfont=dict(size=10, color="#6c757d"))),
-        template="plotly_white",
-        height=390,
-        margin=dict(l=40, r=40, t=35, b=30),
-        legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="center", x=0.5),
+  <div class="report-area" id="repArea">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong id="repTitle" style="font-size:0.92rem;"></strong>
+      <span class="code-pill" id="repVerdict"></span>
+    </div>
+    <div class="fac-grid" id="facGrid"></div>
+    <div id="repNote" style="font-size:0.79rem; color:#334155; margin-top:4px;"></div>
+    <div class="proto-bar">
+      <input type="text" class="proto-in" id="protoOut" readonly />
+      <button class="btn btn-primary" onclick="copyCode(this)">Copiar Código</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFG = __CFG_JSON__;
+let answers = {};
+let timeLeft = CFG.tempoSeg;
+let timerId = null;
+let finished = false;
+
+function fmt(s) {
+  return String(Math.floor(Math.max(0,s)/60)).padStart(2,'0') + ':' + String(Math.max(0,s)%60).padStart(2,'0');
+}
+
+function init() {
+  document.getElementById('uiSigla').textContent = CFG.sigla;
+  document.getElementById('uiNome').textContent = CFG.nome;
+  document.getElementById('uiClock').textContent = fmt(timeLeft);
+
+  if (CFG.subtipo === 'eata') {
+    document.getElementById('legendScale').innerHTML = '<strong>Escala:</strong> 0 = Nunca ou raramente &nbsp;|&nbsp; 1 = Às vezes &nbsp;|&nbsp; 2 = Muito frequentemente';
+  } else if (CFG.subtipo === 'esavi') {
+    document.getElementById('legendScale').innerHTML = '<strong>Escala:</strong> 1 = Nunca &nbsp;|&nbsp; 2 = Poucas vezes &nbsp;|&nbsp; 3 = Às vezes &nbsp;|&nbsp; 4 = Muitas vezes &nbsp;|&nbsp; 5 = Sempre';
+  } else {
+    document.getElementById('legendScale').innerHTML = '<strong>Escala:</strong> 1 = Discordo Totalmente &nbsp;|&nbsp; 2 = Discordo &nbsp;|&nbsp; 3 = Neutro &nbsp;|&nbsp; 4 = Concordo &nbsp;|&nbsp; 5 = Concordo Totalmente';
+  }
+
+  renderList();
+  timerId = setInterval(() => {
+    if (finished) return;
+    timeLeft--;
+    document.getElementById('uiClock').textContent = fmt(timeLeft);
+    if (timeLeft <= 0) avaliarProtocolo();
+  }, 1000);
+}
+
+function renderList() {
+  const box = document.getElementById('listArea');
+  const scaleVals = (CFG.subtipo === 'eata') ? [0, 1, 2] : [1, 2, 3, 4, 5];
+  let h = '';
+  CFG.itens.forEach((it, idx) => {
+    const id = it[0];
+    const cur = answers[id];
+    h += `<div class="item-row"><div class="item-txt"><span class="item-num">${String(idx+1).padStart(2,'0')}.</span>${it[1]}</div><div class="scale-btns">`;
+    scaleVals.forEach(v => {
+      const cls = (cur === v) ? 'sc-b sel' : 'sc-b';
+      h += `<button class="${cls}" onclick="setAns(${id}, ${v})">${v}</button>`;
+    });
+    h += '</div></div>';
+  });
+  box.innerHTML = h;
+  document.getElementById('progTag').textContent = `${Object.keys(answers).length}/${CFG.itens.length}`;
+}
+
+function setAns(id, val) {
+  if (finished) return;
+  answers[id] = val;
+  renderList();
+}
+
+function avaliarProtocolo() {
+  finished = true;
+  clearInterval(timerId);
+  const sub = CFG.subtipo;
+  let cardsHtml = '';
+  let apto = true;
+  let pctGlobal = 70;
+  let note = '';
+  let scoreNum = 0;
+
+  if (sub === 'esavi') {
+    const sums = { F1: 0, F2: 0, F3: 0, F4: 0 };
+    CFG.itens.forEach(it => {
+      const v = (answers[it[0]] !== undefined) ? answers[it[0]] : 3;
+      sums[it[2]] += v;
+    });
+    const meta = [
+      ['F1 • Falta de Concentração/Persistência', sums.F1, 12, 60, 12, 30, 'Ideal ≤ 30 (persistência e foco sustentado)'],
+      ['F2 • Controle Cognitivo', sums.F2, 8, 40, 28, 40, 'Ideal 28–40 (reflexão prévia e autocontrole)'],
+      ['F3 • Planejamento de Futuro', sums.F3, 5, 25, 14, 25, 'Ideal 14–25 (organização consequencial)'],
+      ['F4 • Audácia e Temeridade', sums.F4, 6, 30, 10, 19, 'Ideal 10–19 (coragem sem imprudência temerária)']
+    ];
+    let okCount = 0;
+    meta.forEach(([nm, val, mn, mx, lo, hi, tip]) => {
+      const inside = (val >= lo && val <= hi);
+      if (inside) okCount++;
+      const w = Math.round(((val - mn) / Math.max(1, mx - mn)) * 100);
+      cardsHtml += `<div class="fac-card">
+        <div class="fac-name">${nm}</div>
+        <div class="fac-val" style="color:${inside ? '#065f46' : '#991b1b'};">${val} pts <span style="font-size:0.74rem;">(${inside ? 'Adequado' : 'Ajustar'})</span></div>
+        <div class="bar-bg"><div class="bar-fg" style="width:${w}%;background:${inside?'#16a34a':'#dc2626'};"></div></div>
+        <div style="font-size:0.72rem;color:#64748b;margin-top:4px;">${tip}</div>
+      </div>`;
+    });
+    apto = (okCount === 4);
+    pctGlobal = okCount === 4 ? 76 : (okCount === 3 ? 45 : 22);
+    scoreNum = okCount;
+    note = `Fatores dentro da faixa de referência policial: ${okCount} de 4.`;
+  } else if (sub === 'eata') {
+    const sums = { IRR: 0, CON: 0, NOR: 0 };
+    let total = 0;
+    CFG.itens.forEach(it => {
+      const v = (answers[it[0]] !== undefined) ? answers[it[0]] : 0;
+      sums[it[2]] += v;
+      total += v;
+    });
+    // Tabela normativa de referência EATA (0..80 -> Percentil)
+    let pEata = 1;
+    if (total === 0) pEata = 1;
+    else if (total <= 3) pEata = 10;
+    else if (total <= 7) pEata = 25;
+    else if (total <= 11) pEata = 40;
+    else if (total <= 15) pEata = 55;
+    else if (total <= 20) pEata = 70;
+    else if (total <= 28) pEata = 85;
+    else pEata = 96;
+
+    const alertaZero = (total <= 1);
+    apto = (pEata < 60) && !alertaZero;
+    pctGlobal = apto ? 75 : 20;
+    scoreNum = total;
+
+    const subs = [
+      ['Irritabilidade Reativa', sums.IRR, 30],
+      ['Confronto e Hostilidade', sums.CON, 26],
+      ['Atrito com Normas/Hierarquia', sums.NOR, 24],
+      ['Escore Bruto Total EATA', total, 80]
+    ];
+    subs.forEach(([nm, val, mx]) => {
+      const w = Math.min(100, Math.round((val / mx) * 100));
+      cardsHtml += `<div class="fac-card">
+        <div class="fac-name">${nm}</div>
+        <div class="fac-val">${val} / ${mx}</div>
+        <div class="bar-bg"><div class="bar-fg" style="width:${w}%;"></div></div>
+      </div>`;
+    });
+    note = alertaZero
+      ? `Escore ${total} (P${pEata}): Atenção — marcação zero absoluta pode sugerir defensividade/negação extrema ou passividade excessiva (Item 15.10.1-III). Faixa equilibrada recomendada: 3 a 12 pontos (< P60).`
+      : `Escore Total = ${total} pts (Percentil de Agressividade P${pEata}). Critério de aptidão: abaixo de P60 sem negação extrema.`;
+  } else {
+    // ICSPP-RN
+    const axes = {
+      controle_emocional: ['Controle Emocional', [], 60, 98],
+      ansiedade_sob_controle: ['Ansiedade sob Controle', [], 58, 98],
+      controle_impulsos: ['Controle de Impulsos', [], 60, 98],
+      agressividade_controlada: ['Agressividade Controlada', [], 52, 92],
+      relacionamento_interpessoal: ['Relacionamento Interpessoal', [], 55, 96],
+      adaptabilidade: ['Adaptabilidade e Normas', [], 58, 96],
+      iniciativa: ['Iniciativa', [], 58, 96],
+      lideranca: ['Liderança', [], 52, 94]
+    };
+    let dsHigh = 0, dsTot = 0, valErr = 0;
+    CFG.itens.forEach(it => {
+      const [id, txt, cat, inv] = it;
+      const raw = (answers[id] !== undefined) ? answers[id] : 3;
+      if (cat === 'ds') {
+        dsTot++;
+        if (raw >= 5) dsHigh++;
+      } else if (cat.startsWith('val_')) {
+        const expVal = parseInt(cat.split('_')[1], 10);
+        if (answers[id] !== expVal) valErr++;
+      } else if (axes[cat]) {
+        const adj = inv ? (6 - raw) : raw; // 1..5
+        axes[cat][1].push(((adj - 1) / 4) * 100);
+      }
+    });
+
+    let okAxes = 0;
+    Object.values(axes).forEach(([nm, vals, lo, hi]) => {
+      const avg = vals.length ? Math.round(vals.reduce((a,b)=>a+b,0)/vals.length) : 50;
+      const ok = (avg >= lo && avg <= hi);
+      if (ok) okAxes++;
+      cardsHtml += `<div class="fac-card">
+        <div class="fac-name">${nm}</div>
+        <div class="fac-val" style="color:${ok?'#065f46':'#991b1b'};">${avg}%</div>
+        <div class="bar-bg"><div class="bar-fg" style="width:${avg}%;background:${ok?'#16a34a':'#dc2626'};"></div></div>
+        <div style="font-size:0.7rem;color:#64748b;margin-top:3px;">Faixa esperada: ${lo}% a ${hi}%</div>
+      </div>`;
+    });
+
+    const dsAlert = (dsTot > 0 && (dsHigh / dsTot) >= 0.65);
+    apto = (okAxes >= 7) && !dsAlert && (valErr <= 1);
+    pctGlobal = apto ? Math.min(92, 45 + okAxes * 6) : 24;
+    scoreNum = okAxes;
+    note = `Eixos compatíveis (Tabela 15.1): ${okAxes}/8 | Escala Validade: ${valErr === 0 ? 'Íntegra' : valErr + ' desvio(s)'} | Desejabilidade Social: ${dsAlert ? 'ALERTA DE SIMULAÇÃO UTÓPICA (excesso de nota 5 absoluta)' : 'Autêntica'}.`;
+  }
+
+  document.getElementById('repArea').style.display = 'block';
+  document.getElementById('repTitle').textContent = `Síntese Técnica — ${CFG.sigla}`;
+  const vd = document.getElementById('repVerdict');
+  vd.textContent = apto ? 'PERFIL COMPATÍVEL' : 'REQUER AJUSTE';
+  vd.style.background = apto ? '#065f46' : '#991b1b';
+  vd.style.color = '#ffffff';
+  document.getElementById('facGrid').innerHTML = cardsHtml;
+  document.getElementById('repNote').textContent = note;
+
+  const answeredCount = Object.keys(answers).length;
+  const om = Math.max(0, CFG.itens.length - answeredCount);
+  const proto = `PSICO|PERSONALIDADE|${sub.toUpperCase()}|NOME=${CFG.sigla}|CAT=PERFIL COMPORTAMENTAL|A=${answeredCount}|E=0|O=${om}|P=${scoreNum}|PCT=${pctGlobal}|QOK=${apto?1:0}|DET=${CFG.sigla} (${apto?'Compativel':'Ajustar'})`;
+  document.getElementById('protoOut').value = proto;
+}
+
+function limparRespostas() {
+  answers = {}; finished = false; timeLeft = CFG.tempoSeg;
+  document.getElementById('repArea').style.display = 'none';
+  renderList();
+}
+
+function copyCode(btn) {
+  const el = document.getElementById('protoOut');
+  el.select();
+  navigator.clipboard.writeText(el.value);
+  const old = btn.textContent;
+  btn.textContent = 'Copiado!';
+  setTimeout(() => btn.textContent = old, 1400);
+}
+
+init();
+</script>
+</body>
+</html>"""
+
+    html_app = html_template.replace("__CFG_JSON__", cfg_js)
+    components.html(html_app, height=660, scrolling=True)
+    render_barra_sincronizacao(
+        key_prefix=key_prefix,
+        tipo_esperado="PERSONALIDADE",
+        corte_percentil=30,
+        modo_bateria=modo_bateria,
+        on_registro_callback=on_registro_callback,
     )
-    st.plotly_chart(fig, width="stretch")
-
-    if resultado["alertas"]:
-        st.markdown("##### 🔍 Pontos de Atenção & Recomendações Técnicas")
-        for al in resultado["alertas"]:
-            st.markdown(al)
-    else:
-        st.success(
-            "🏆 Parabéns! Todos os 8 construtos comportamentais situaram-se dentro da faixa de adequação "
-            "da Tabela 15.1 do Edital PPRN, com excelente autenticidade e consistência nas escalas de controle."
-        )
-
-    st.write("")
-    if modo_bateria and on_registro_callback:
-        if st.button("🏁 Concluir Bateria e Ver Laudo Final Integrado →", type="primary", width="stretch", key=f"{key_prefix}_end_bat"):
-            on_registro_callback(st_data["last_reg"])
-    else:
-        if st.button("🔁 Refazer Inventário", type="primary", width="stretch", key=f"{key_prefix}_redo"):
-            st_data["status"] = "setup"
-            st_data["registrado"] = False
-            st.rerun()

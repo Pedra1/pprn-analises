@@ -1,0 +1,1132 @@
+"""
+Estação HTML5 / SVG / JS para Provas Específicas de Raciocínio e Julgamento Rápido:
+1. TSP — Julgamento (54 itens em 5 minutos: alternância estrita entre Série Numérica,
+   Grupo de Letras Divergente e Série Alfabética, com 4 alternativas 1..4 em folha contínua)
+2. BPR-5 • Prova RV (Raciocínio Verbal — 25 analogias verbais A:B :: C:? em 10 minutos, 5 opções)
+3. BPR-5 • Prova RA (Raciocínio Abstrato — 25 analogias geométricas SVG A->B :: C->? em 12 minutos, 5 opções)
+4. BPR-5 • Prova RE (Raciocínio Espacial — 20 cubos planificados -> 4 cubos isométricos 3D em 18 minutos)
+5. TRI — Teste de Raciocínio Inferencial (20 problemas de dedução lógica formal e condicional em 15 minutos)
+"""
+
+import json
+import streamlit.components.v1 as components
+
+from src.psicotecnico.testes.atencao_html import render_barra_sincronizacao
+
+
+SUBTIPOS_BPR_TSP = {
+    "tsp_julgamento": {
+        "nome": "TSP — Julgamento (Séries Numéricas e Alfabéticas Sob Velocidade)",
+        "sigla": "TSP-JULG",
+        "qtd_padrao": 54,
+        "tempo_padrao": 300,
+        "descricao": (
+            "54 questões em 5 minutos exatos, alternando séries numéricas, grupos divergentes "
+            "de 4 letras e séries alfabéticas (opções 1 a 4). Exige decisão rápida e precisa."
+        ),
+    },
+    "bpr5_rv": {
+        "nome": "BPR-5 • Prova RV (Raciocínio Verbal — Analogias)",
+        "sigla": "BPR5-RV",
+        "qtd_padrao": 25,
+        "tempo_padrao": 600,
+        "descricao": (
+            "25 analogias verbais de 4 termos (A está para B, assim como C está para ?) "
+            "em 10 minutos, com 5 alternativas (A a E)."
+        ),
+    },
+    "bpr5_ra": {
+        "nome": "BPR-5 • Prova RA (Raciocínio Abstrato — Transformações)",
+        "sigla": "BPR5-RA",
+        "qtd_padrao": 25,
+        "tempo_padrao": 720,
+        "descricao": (
+            "25 analogias figurais em SVG: descubra a transformação geométrica aplicada de A para B "
+            "e aplique-a à figura C para encontrar D entre as 5 opções (12 minutos)."
+        ),
+    },
+    "bpr5_re": {
+        "nome": "BPR-5 • Prova RE (Raciocínio Espacial — Cubos 3D)",
+        "sigla": "BPR5-RE",
+        "qtd_padrao": 20,
+        "tempo_padrao": 1080,
+        "descricao": (
+            "20 problemas de dobradura espacial tridimensional (18 minutos): identifique qual dos "
+            "4 cubos isométricos (A a D) pode ser montado dobrando-se a planificação de 6 faces."
+        ),
+    },
+    "tri": {
+        "nome": "TRI — Teste de Raciocínio Inferencial e Dedução",
+        "sigla": "TRI",
+        "qtd_padrao": 20,
+        "tempo_padrao": 900,
+        "descricao": (
+            "20 problemas de inferência dedutiva, condicionais, quantificadores e ordenação "
+            "relacional em 15 minutos (5 alternativas A a E)."
+        ),
+    },
+}
+
+
+def render_simulador_bpr_tsp(
+    subtipo: str = "tsp_julgamento",
+    qtd_itens: int | None = None,
+    tempo_seg: int | None = None,
+    corte_percentil: int = 30,
+    seed: int = 20270117,
+    key_prefix: str = "bpr_solo",
+    modo_bateria: bool = False,
+    on_registro_callback=None,
+):
+    """Renderiza a estação HTML5/SVG para TSP-Julgamento, BPR-5 (RV, RA, RE) e TRI."""
+    info = SUBTIPOS_BPR_TSP.get(subtipo, SUBTIPOS_BPR_TSP["tsp_julgamento"])
+    q_final = int(qtd_itens if qtd_itens is not None else info["qtd_padrao"])
+    t_final = int(tempo_seg if tempo_seg is not None else info["tempo_padrao"])
+
+    cfg_js = json.dumps({
+        "subtipo": subtipo,
+        "nome": info["nome"],
+        "sigla": info["sigla"],
+        "descricao": info["descricao"],
+        "qtd": q_final,
+        "tempoSeg": t_final,
+        "cortePercentil": int(corte_percentil),
+        "seed": int(seed),
+    })
+
+    html_template = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 4px; background: #f8fafc; color: #0f172a; user-select: none; }
+  .ws { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+  .cmd-bar {
+    background: #0f172a; color: #f8fafc; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .code-pill {
+    background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.74rem; font-weight: 700; padding: 3px 8px; border-radius: 4px;
+  }
+  .clock {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 800;
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    padding: 4px 12px; border-radius: 4px; min-width: 94px; text-align: center;
+  }
+  .clock.warn { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+  .btn {
+    cursor: pointer; border-radius: 4px; font-weight: 600; font-size: 0.81rem;
+    padding: 6px 12px; border: 1px solid transparent;
+  }
+  .btn-primary { background: #2563eb; color: #ffffff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: #dc2626; color: #ffffff; }
+  .btn-ghost { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+  .btn-nav { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+
+  /* Folha rápida contínua para TSP-Julgamento */
+  .tsp-sheet { max-height: 510px; overflow-y: auto; padding: 10px 14px; }
+  .tsp-row {
+    display: grid; grid-template-columns: 36px 1.5fr 1.6fr; align-items: center; gap: 8px;
+    padding: 7px 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem;
+  }
+  @media (max-width: 720px) { .tsp-row { grid-template-columns: 1fr; } }
+  .tsp-row:hover { background: #f8fafc; }
+  .tsp-num { font-family: ui-monospace, monospace; font-weight: 800; color: #64748b; font-size: 0.78rem; }
+  .tsp-stem { font-weight: 600; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.84rem; }
+  .tsp-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tsp-opt {
+    border: 1px solid #cbd5e1; background: #ffffff; border-radius: 4px;
+    padding: 4px 9px; font-size: 0.8rem; font-family: ui-monospace, monospace;
+    font-weight: 700; cursor: pointer; color: #1e293b;
+  }
+  .tsp-opt.sel { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+  .tsp-opt.ok { background: #dcfce7 !important; border-color: #16a34a !important; color: #14532d !important; }
+  .tsp-opt.bad { background: #fee2e2 !important; border-color: #dc2626 !important; color: #7f1d1d !important; }
+
+  /* Layout item-a-item para BPR-5 e TRI */
+  .layout { display: grid; grid-template-columns: 1fr 210px; min-height: 490px; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+  .stage { padding: 16px; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; }
+  .palette { padding: 12px; background: #f8fafc; }
+  .pal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
+  .p-dot {
+    height: 28px; border: 1px solid #cbd5e1; border-radius: 3px; background: #fff;
+    font-family: ui-monospace, monospace; font-size: 0.73rem; font-weight: 700; cursor: pointer;
+  }
+  .p-dot.cur { border: 2px solid #0f172a; }
+  .p-dot.ans { background: #dbeafe; border-color: #3b82f6; color: #1e3a8a; }
+  .p-dot.ok { background: #dcfce7; border-color: #16a34a; }
+  .p-dot.bad { background: #fee2e2; border-color: #dc2626; }
+
+  .text-opt {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    border: 1.5px solid #cbd5e1; border-radius: 5px; background: #ffffff;
+    padding: 9px 12px; margin-bottom: 7px; cursor: pointer; font-size: 0.88rem; color: #0f172a;
+  }
+  .text-opt:hover { background: #f8fafc; border-color: #64748b; }
+  .text-opt.sel { border-color: #2563eb; background: #eff6ff; font-weight: 600; }
+  .text-opt.ok { border-color: #16a34a !important; background: #dcfce7 !important; }
+  .text-opt.bad { border-color: #dc2626 !important; background: #fee2e2 !important; }
+
+  .svg-opts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-top: 10px; }
+  .svg-opt-card {
+    border: 1.5px solid #cbd5e1; border-radius: 5px; background: #fff; padding: 6px;
+    display: flex; flex-direction: column; align-items: center; cursor: pointer;
+  }
+  .svg-opt-card.sel { border-color: #2563eb; background: #eff6ff; }
+  .svg-opt-card.ok { border-color: #16a34a !important; background: #dcfce7 !important; }
+  .svg-opt-card.bad { border-color: #dc2626 !important; background: #fee2e2 !important; }
+
+  .exp-box {
+    display: none; margin-top: 10px; padding: 8px 10px; background: #f1f5f9;
+    border-left: 3px solid #0f172a; font-size: 0.8rem; color: #1e293b; border-radius: 4px;
+  }
+  .res-bar { display: none; border-top: 2px solid #0f172a; background: #f1f5f9; padding: 12px 14px; }
+  .proto-bar { display: flex; gap: 6px; margin-top: 8px; }
+  .proto-in { flex: 1; font-family: ui-monospace, monospace; font-size: 0.76rem; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
+</style>
+</head>
+<body>
+<div class="ws">
+  <div class="cmd-bar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="code-pill" id="uiSigla"></span>
+      <span style="font-size:0.93rem; font-weight:700;" id="uiNome"></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <div class="clock" id="uiClock">00:00</div>
+      <button class="btn btn-primary" id="btnBegin" onclick="startExam()">Iniciar Prova</button>
+      <button class="btn btn-danger" id="btnFinish" onclick="finishExam()" style="display:none;">Finalizar</button>
+      <button class="btn btn-ghost" onclick="resetSeed()">Nova Prova</button>
+    </div>
+  </div>
+
+  <div id="coverBox" style="padding:26px 20px; text-align:center;">
+    <div style="max-width:540px; margin:0 auto;">
+      <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:#64748b;">Instruções Oficiais de Ritmo</div>
+      <h3 style="margin:6px 0 8px 0; font-size:1.08rem;" id="covTitle"></h3>
+      <p style="font-size:0.86rem; color:#334155; line-height:1.5; margin-bottom:16px;" id="covDesc"></p>
+      <button class="btn btn-primary" style="padding:9px 22px;" onclick="startExam()">Abrir Caderno e Iniciar Cronômetro</button>
+    </div>
+  </div>
+
+  <div id="tspContainer" class="tsp-sheet" style="display:none;"></div>
+
+  <div id="itemContainer" class="layout" style="display:none;">
+    <div class="stage">
+      <div>
+        <div style="display:flex; justify-content:space-between; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:12px;">
+          <strong id="qHeader" style="font-size:0.92rem;"></strong>
+          <span id="qTag" style="font-size:0.76rem; color:#64748b; font-weight:700;"></span>
+        </div>
+        <div id="qStem"></div>
+        <div id="qOptions" style="margin-top:12px;"></div>
+        <div class="exp-box" id="qExplain"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:12px; margin-top:12px;">
+        <button class="btn btn-nav" onclick="goItem(curIdx - 1)">← Anterior</button>
+        <span id="qProgress" style="font-size:0.78rem; font-family:ui-monospace,monospace; color:#64748b;"></span>
+        <button class="btn btn-nav" onclick="goItem(curIdx + 1)">Próxima →</button>
+      </div>
+    </div>
+    <div class="palette">
+      <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#475569;">Folha de Respostas</div>
+      <div class="pal-grid" id="palGrid"></div>
+    </div>
+  </div>
+
+  <div class="res-bar" id="resBar">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong id="resText" style="font-size:0.9rem;"></strong>
+      <span class="code-pill" id="resBadge"></span>
+    </div>
+    <div class="proto-bar">
+      <input type="text" class="proto-in" id="protoOut" readonly />
+      <button class="btn btn-primary" onclick="copyCode(this)">Copiar Código</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFG = __CFG_JSON__;
+let seedVal = CFG.seed || 20270117;
+function rand() {
+  seedVal = (seedVal * 1664525 + 1013904223) % 4294967296;
+  return seedVal / 4294967296;
+}
+function randInt(n) { return Math.floor(rand() * n); }
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 1. GERADOR TSP - JULGAMENTO (54 questões: Numérica | Letras Divergentes | Série Alfabética)
+function genTspJulgamento(N) {
+  const qs = [];
+  const alpha = 'abcdefghijklmnopqrstuvwxyz';
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  for (let i = 0; i < N; i++) {
+    const kind = i % 3;
+    if (kind === 0) {
+      // Série numérica
+      const rule = Math.floor(i / 3) % 5;
+      let seq = [], ans = 0;
+      if (rule === 0) {
+        const a0 = 2 + randInt(9), d = 2 + randInt(6);
+        for (let k = 0; k < 6; k++) seq.push(a0 + k*d);
+        ans = a0 + 6*d;
+      } else if (rule === 1) {
+        // Diferença crescente (+1, +2, +3, +4, +5, +6)
+        let cur = 1 + randInt(6), st = 1 + randInt(2);
+        for (let k = 0; k < 6; k++) { seq.push(cur); cur += (st + k); }
+        ans = cur;
+      } else if (rule === 2) {
+        // Alternada +a, -b
+        let cur = 10 + randInt(10);
+        const up = 4 + randInt(4), dn = 1 + randInt(3);
+        for (let k = 0; k < 6; k++) { seq.push(cur); cur += (k % 2 === 0 ? up : -dn); }
+        ans = cur;
+      } else if (rule === 3) {
+        // Duas séries intercaladas
+        let x = 2 + randInt(6), y = 25 - randInt(6);
+        for (let k = 0; k < 3; k++) { seq.push(x + k*3, y - k*2); }
+        ans = x + 9;
+      } else {
+        // Razão geométrica ou dobro +/- 1
+        let cur = 2 + randInt(3);
+        for (let k = 0; k < 5; k++) { seq.push(cur); cur = cur * 2; }
+        ans = cur;
+      }
+      const opts = [ans];
+      const deltas = [-2, -1, 1, 2, 3, -3];
+      for (const dl of shuffle(deltas)) {
+        if (opts.length >= 4) break;
+        if (ans + dl > 0 && !opts.includes(ans + dl)) opts.push(ans + dl);
+      }
+      const sh = shuffle(opts);
+      qs.push({
+        stem: `O número seguinte é:  ${seq.join('  ')}  ?`,
+        opts: sh.map(String),
+        ansIdx: sh.indexOf(ans),
+        userAns: null
+      });
+    } else if (kind === 1) {
+      // Grupo de 4 letras que diverge dos demais
+      const rule = Math.floor(i / 3) % 4;
+      let groups = [];
+      let odd = '';
+      if (rule === 0) {
+        // 3 grupos consecutivos +1 (ABCD), 1 irregular
+        for (let g = 0; g < 3; g++) {
+          const s = randInt(20);
+          groups.push(ALPHA.slice(s, s+4));
+        }
+        const s = randInt(18);
+        odd = ALPHA[s] + ALPHA[s+2] + ALPHA[s+3] + ALPHA[s+6];
+      } else if (rule === 1) {
+        // 3 grupos passo +2 (ACEG), 1 passo +1
+        for (let g = 0; g < 3; g++) {
+          const s = randInt(17);
+          groups.push(ALPHA[s] + ALPHA[s+2] + ALPHA[s+4] + ALPHA[s+6]);
+        }
+        const s = randInt(20);
+        odd = ALPHA.slice(s, s+4);
+      } else if (rule === 2) {
+        // 3 grupos decrescentes (HGFE), 1 crescente
+        for (let g = 0; g < 3; g++) {
+          const s = 5 + randInt(18);
+          groups.push(ALPHA[s] + ALPHA[s-1] + ALPHA[s-2] + ALPHA[s-3]);
+        }
+        const s = randInt(20);
+        odd = ALPHA.slice(s, s+4);
+      } else {
+        // 3 grupos simétricos tipo ABBA, 1 assimétrico
+        for (let g = 0; g < 3; g++) {
+          const a = ALPHA[randInt(24)], b = ALPHA[(ALPHA.indexOf(a)+2)%26];
+          groups.push(a + b + b + a);
+        }
+        const s = randInt(20);
+        odd = ALPHA[s] + ALPHA[s+1] + ALPHA[s+3] + ALPHA[s+4];
+      }
+      const all = shuffle([...groups, odd]);
+      qs.push({
+        stem: 'Qual o grupo que diverge dos demais?',
+        opts: all,
+        ansIdx: all.indexOf(odd),
+        userAns: null
+      });
+    } else {
+      // Série alfabética
+      const rule = Math.floor(i / 3) % 4;
+      let sStr = '', ans = '';
+      if (rule === 0) {
+        // Padrão cdxefxghx -> i
+        const st = randInt(14);
+        const sep = 'xyz'[randInt(3)];
+        sStr = alpha[st] + alpha[st+1] + sep + alpha[st+2] + alpha[st+3] + sep + alpha[st+4] + alpha[st+5] + sep;
+        ans = alpha[st+6];
+      } else if (rule === 1) {
+        // Salto +2 constante: b d f h j -> l
+        const st = randInt(12);
+        const arr = [];
+        for (let k = 0; k < 5; k++) arr.push(alpha[st + k*2]);
+        sStr = arr.join(' ');
+        ans = alpha[st + 10];
+      } else if (rule === 2) {
+        // Duplicação alternada: a a b c c d e e f -> g
+        const st = randInt(14);
+        sStr = `${alpha[st]} ${alpha[st]} ${alpha[st+1]} ${alpha[st+2]} ${alpha[st+2]} ${alpha[st+3]} ${alpha[st+4]} ${alpha[st+4]} ${alpha[st+5]}`;
+        ans = alpha[st+6];
+      } else {
+        // Duas séries intercaladas: a z b y c x d -> w
+        const st = randInt(8);
+        sStr = `${alpha[st]} ${alpha[25-st]} ${alpha[st+1]} ${alpha[24-st]} ${alpha[st+2]} ${alpha[23-st]} ${alpha[st+3]}`;
+        ans = alpha[22-st];
+      }
+      const pool = [ans];
+      const idxA = alpha.indexOf(ans);
+      for (const off of shuffle([-2, -1, 1, 2, 3])) {
+        if (pool.length >= 4) break;
+        const c = alpha[(idxA + off + 26) % 26];
+        if (!pool.includes(c)) pool.push(c);
+      }
+      const sh = shuffle(pool);
+      qs.push({
+        stem: `A letra seguinte é:  ${sStr}  ?`,
+        opts: sh,
+        ansIdx: sh.indexOf(ans),
+        userAns: null
+      });
+    }
+  }
+  return qs;
+}
+
+// 2. BANCO CURADO BPR-5 RV (Raciocínio Verbal — Analogias A:B :: C:?)
+const RV_BANK = [
+  ["BÚSSOLA", "DIREÇÃO", "TERMÔMETRO", ["Calor", "Temperatura", "Mercúrio", "Febre", "Clima"], 1, "Relação instrumento -> grandeza física medida diretamente."],
+  ["SENTENÇA", "JUIZ", "LAUDO", ["Advogado", "Réu", "Perito", "Promotor", "Escrivão"], 2, "Ato técnico formal -> profissional legalmente competente para emiti-lo."],
+  ["ALICERCE", "EDIFÍCIO", "RAIZ", ["Folha", "Árvore", "Fruto", "Terra", "Semente"], 1, "Base estrutural inferior de sustentação -> organismo/estrutura completa."],
+  ["PRUDÊNCIA", "TEMERIDADE", "PARCIMÔNIA", ["Economia", "Cautela", "Desperdício", "Moderação", "Silêncio"], 2, "Relação de antonímia direta: virtude moderadora vs excesso oposto."],
+  ["CAPÍTULO", "LIVRO", "CELA", ["Grade", "Cadeado", "Pavilhão", "Sentença", "Muro"], 2, "Relação parte -> todo arquitetônico/estrutural imediato."],
+  ["FAÍSCA", "INCÊNDIO", "INFRAÇÃO", ["Lei", "Ordem", "Delito", "Conflito", "Pena"], 3, "Gatilho inicial de pequena escala -> escalada crítica se não contida."],
+  [" ESCUDO", "PROTEGER", "ALGEMAS", ["Punir", "Conter", "Julgar", "Ferir", "Investigar"], 1, "Instrumento operacional -> finalidade técnica primária (contenção, não punição)."],
+  ["ARQUIPÉLAGO", "ILHA", "CONSTELAÇÃO", ["Galáxia", "Planeta", "Estrela", "Cometa", "Órbita"], 2, "Substantivo coletivo específico -> unidade constituinte."],
+  ["OPACO", "TRANSPARENTE", "AMBÍGUO", ["Confuso", "Inequívoco", "Duvidoso", "Escuro", "Complexo"], 1, "Relação de oposição semântica: ausência de clareza vs clareza total."],
+  ["PREÂMBULO", "CONSTITUIÇÃO", "PRÓLOGO", ["Epílogo", "Índice", "Peça", "Autor", "Resumo"], 2, "Seção introdutória inaugural -> obra completa."],
+  ["HEMORRAGIA", "TORNIQUETE", "INUNDAÇÃO", ["Chuva", "Dique", "Rio", "Enchente", "Drenagem"], 1, "Fluxo descontrolado -> barreira física de contenção."],
+  ["MITIGAR", "AGRAVAR", "CORROBORAR", ["Confirmar", "Atestar", "Refutar", "Validar", "Repetir"], 2, "Antonímia verbal: atenuar/agravar :: confirmar/refutar."],
+  ["CRONÔMETRO", "TEMPO", "ODÔMETRO", ["Velocidade", "Pressão", "Distância", "Altitude", "Peso"], 2, "Instrumento medidor -> grandeza acumulada (odômetro mede distância; velocímetro mede velocidade)."],
+  ["INÉRCIA", "MOVIMENTO", "APATIA", ["Preguiça", "Iniciativa", "Cansaço", "Calma", "Rotina"], 1, "Estado de passividade/estagnação -> ação dinâmica contraposta."],
+  ["PERÍMETRO", "POLÍGONO", "CIRCUNFERÊNCIA", ["Esfera", "Raio", "Círculo", "Diâmetro", "Arco"], 2, "Linha de contorno externo -> figura geométrica plana correspondente."],
+  ["INDÍCIO", "PROVA", "HIPÓTESE", ["Dúvida", "Teoria", "Palpite", "Pergunta", "Erro"], 1, "Elemento preliminar sujeito a verificação -> formulação validada/consolidada."],
+  ["LUPA", "AMPLIAR", "FILTRO", ["Misturar", "Reter", "Colorir", "Aquecer", "Dissolver"], 1, "Dispositivo -> operação física essencial sobre o meio."],
+  ["NEGLIGÊNCIA", "OMISSÃO", "IMPRUDÊNCIA", ["Cuidado", "Precipitação", "Lentidão", "Esquecimento", "Imperícia"], 1, "Modalidade de culpa jurídica -> característica comportamental definidora."],
+  ["CARDÁPIO", "REFEIÇÃO", "PAUTA", ["Ata", "Reunião", "Ofício", "Votação", "Decreto"], 1, "Roteiro prévio de itens disponíveis/previstos -> evento em que se executam."],
+  ["EFÊMERO", "PERENE", "SUPÉRFLUO", ["Caro", "Raro", "Essencial", "Comum", "Abundante"], 2, "Antonímia: passageiro/duradouro :: dispensável/essencial."],
+  ["VÉRTICE", "TRIÂNGULO", "ELO", ["Metal", "Corrente", "Cadeado", "Nó", "Corda"], 1, "Elemento estrutural articulador -> conjunto formado."],
+  ["ANISTIA", "PERDÃO", "REVOGAÇÃO", ["Criação", "Extinção", "Punição", "Suspensão", "Reforma"], 1, "Instituto jurídico -> efeito nuclear equivalente."],
+  ["ESTETOSCÓPIO", "AUSCULTAR", "PERISCÓPIO", ["Mergulhar", "Observar", "Navegar", "Medir", "Sinalizar"], 1, "Instrumento técnico -> ação sensorial específica que viabiliza."],
+  [" ÁRIDO", "FÉRTIL", "HOSTIL", ["Agressivo", "Áspero", "Acolhedor", "Neutro", "Distante"], 2, "Oposição de qualidade ambiental/relacional."],
+  ["SIMETRIA", "EQUILÍBRIO", "CAOS", ["Ordem", "Desordem", "Força", "Acaso", "Ruído"], 1, "Propriedade estrutural -> conceito síntese correspondente."],
+  ["VIGÍLIA", "SONO", "ALERTA", ["Tensão", "Distração", "Medo", "Pressa", "Cuidado"], 1, "Estado ativo de atenção -> estado oposto de rebaixamento."],
+  ["CATALISADOR", "REAÇÃO", "MEDIADOR", ["Conflito", "Acordo", "Litígio", "Juízo", "Debate"], 1, "Agente facilitador -> processo/resultado que acelera sem se consumir."],
+  ["RETIFICAR", "CORRIGIR", "RATIFICAR", ["Alterar", "Confirmar", "Anular", "Revisar", "Contestar"], 1, "Sinonímia precisa de vocabulário oficial: retificar=corrigir; ratificar=confirmar."]
+];
+
+// 3. BANCO TRI (Raciocínio Inferencial e Dedução Lógica)
+const TRI_BANK = [
+  [
+    "Todo agente escalado no Pavilhão Norte porta rádio comunicador. Alguns agentes que portam rádio comunicador atuam na escolta externa. Logo, conclui-se necessariamente que:",
+    [
+      "Todo agente da escolta externa está escalado no Pavilhão Norte.",
+      "Algum agente do Pavilhão Norte atua na escolta externa.",
+      "Nenhum agente sem rádio comunicador está escalado no Pavilhão Norte.",
+      "Todos os agentes que portam rádio estão no Pavilhão Norte.",
+      "Quem não está no Pavilhão Norte não porta rádio."
+    ],
+    2,
+    "Contrapositiva universal válida: Se (Pavilhão Norte -> Porta Rádio), então (~Porta Rádio -> ~Pavilhão Norte)."
+  ],
+  [
+    "Se o alarme perimetral dispara, a tranca automática é acionada. Ontem a tranca automática NÃO foi acionada. Portanto:",
+    [
+      "O alarme perimetral disparou com atraso.",
+      "Houve falha elétrica no sistema central.",
+      "O alarme perimetral não disparou ontem.",
+      "A equipe desativou o alarme manualmente.",
+      "Não é possível saber se o alarme disparou."
+    ],
+    2,
+    "Modus Tollens: (P -> Q) e (~Q) implicam necessariamente (~P)."
+  ],
+  [
+    "Em uma fila de vistoria, Carlos está à frente de Bruno e atrás de Daniel. Eduardo está atrás de Bruno, mas à frente de Fábio. Quem ocupa exatamente a posição central entre os cinco?",
+    ["Daniel", "Carlos", "Bruno", "Eduardo", "Fábio"],
+    2,
+    "Ordem do 1º ao 5º: Daniel (1º) > Carlos (2º) > Bruno (3º - centro) > Eduardo (4º) > Fábio (5º)."
+  ],
+  [
+    "Considere verdadeira a afirmação: 'Não é verdade que todos os relatórios entregues continham rasuras'. Isso equivale logicamente a dizer que:",
+    [
+      "Nenhum relatório entregue continha rasuras.",
+      "Todos os relatórios entregues estavam sem rasuras.",
+      "Pelo menos um relatório entregue não continha rasuras.",
+      "A maioria dos relatórios não tinha rasuras.",
+      "Apenas um relatório tinha rasuras."
+    ],
+    2,
+    "A negação de 'Todo A é B' é a particular negativa 'Algum A não é B' (ao menos um não continha rasuras)."
+  ],
+  [
+    "Ou o plantonista revisa o livro de ocorrências, ou assina o termo de pendência. Sabe-se que ele NÃO revisou o livro de ocorrências. Conclui-se que:",
+    [
+      "Ele pediu dispensa ao chefe de equipe.",
+      "Ele assinou o termo de pendência.",
+      "O livro de ocorrências estava trancado.",
+      "Ele revisará o livro no turno seguinte.",
+      "Nenhuma providência foi registrada."
+    ],
+    1,
+    "Silogismo disjuntivo: dada a disjunção exclusiva (P ou Q) e a falsidade de P (~P), segue obrigatoriamente Q."
+  ],
+  [
+    "Quatro viaturas (V1, V2, V3 e V4) retornaram em horários distintos. V2 chegou antes de V4 e depois de V1. V3 chegou depois de V4. Qual viatura retornou primeiro?",
+    ["V1", "V2", "V3", "V4", "Empate entre V1 e V2"],
+    0,
+    "Encadeamento temporal: V1 < V2 < V4 < V3. Logo, V1 chegou primeiro."
+  ],
+  [
+    "Se um documento é sigiloso, então seu envelope é lacrado. Se o envelope é lacrado, exige recibo nominal. Logo, se um documento NÃO exige recibo nominal:",
+    [
+      "Ele ainda pode ser sigiloso.",
+      "Seu envelope está lacrado, mas sem protocolo.",
+      "Ele certamente não é sigiloso.",
+      "Foi emitido fora do expediente.",
+      "Exige assinatura de duas testemunhas."
+    ],
+    2,
+    "Transitividade condicional (Sigiloso -> Lacrado -> Recibo) + Modus Tollens (~Recibo -> ~Sigiloso)."
+  ],
+  [
+    "Nenhum servidor em férias participa de sindicância. Alguns integrantes da comissão de ensino participam de sindicância. Segue-se necessariamente que:",
+    [
+      "Nenhum integrante da comissão de ensino está em férias.",
+      "Algum integrante da comissão de ensino não está em férias.",
+      "Todos que participam de sindicância são da comissão de ensino.",
+      "Quem não está em férias participa de sindicância.",
+      "Todos da comissão de ensino participam de sindicância."
+    ],
+    1,
+    "Silogismo Ferio: Nenhum F é S; Algum C é S => Algum C não é F."
+  ],
+  [
+    "Para que o portão principal abra, é necessário (mas não suficiente) que a eclusa interna esteja fechada. Se o portão principal está aberto agora, então:",
+    [
+      "A eclusa interna pode estar aberta ou fechada.",
+      "A eclusa interna está obrigatoriamente fechada.",
+      "O portão secundário também está aberto.",
+      "Não há ninguém dentro da eclusa.",
+      "A abertura foi acionada por emergência."
+    ],
+    1,
+    "Condição necessária: (Portão Aberto -> Eclusa Fechada). Como o portão abriu, a condição necessária foi satisfeita."
+  ],
+  [
+    "Três cofres (Azul, Branco e Cinza) guardam exatamente um item cada: Chaves, Rádios e Munição. O cofre Azul não guarda Munição nem Chaves. O cofre Branco não guarda Chaves. O que há em cada cofre?",
+    [
+      "Azul: Chaves | Branco: Rádios | Cinza: Munição",
+      "Azul: Rádios | Branco: Munição | Cinza: Chaves",
+      "Azul: Rádios | Branco: Chaves | Cinza: Munição",
+      "Azul: Munição | Branco: Rádios | Cinza: Chaves",
+      "Azul: Cinza | Branco: Chaves | Cinza: Rádios"
+    ],
+    1,
+    "Eliminação direta: Azul só pode guardar Rádios; restam Chaves e Munição. Como Branco não guarda Chaves, Branco=Munição e Cinza=Chaves."
+  ],
+  [
+    "Se chove forte, o treino externo é transferido para o ginásio. Hoje o treino ocorreu no ginásio. O que se pode afirmar com certeza lógica?",
+    [
+      "Choveu forte hoje.",
+      "Não choveu forte hoje.",
+      "O campo externo estava interditado.",
+      "Nada se pode concluir com certeza sobre ter chovido forte.",
+      "Amanhã o treino será externo."
+    ],
+    3,
+    "Afirmar o consequente (P -> Q, e ocorreu Q) não permite deduzir P: o treino pode ter ido ao ginásio por outro motivo."
+  ],
+  [
+    "Em uma equipe de 30 servidores, 18 fizeram o curso de Gerenciamento de Crises, 15 fizeram Escolta Tática e 5 não fizeram nenhum dos dois. Quantos fizeram AMBOS os cursos?",
+    ["3", "5", "8", "10", "12"],
+    2,
+    "Princípio da Inclusão-Exclusão: Fazem ao menos um = 30 - 5 = 25. Ambos = (18 + 15) - 25 = 8."
+  ],
+  [
+    "A negação lógica da proposição composta 'O inspetor conferiu o lacre E registrou o horário' é:",
+    [
+      "O inspetor não conferiu o lacre e não registrou o horário.",
+      "O inspetor não conferiu o lacre ou não registrou o horário.",
+      "Se conferiu o lacre, então não registrou o horário.",
+      "O inspetor conferiu o lacre, mas errou o horário.",
+      "Ninguém conferiu o lacre."
+    ],
+    1,
+    "Lei de De Morgan: ~(P ^ Q) equivale a (~P v ~Q)."
+  ],
+  [
+    "Apenas candidatos com laudo ISO/IEC 17025 têm o exame toxicológico homologado. Marcos teve seu exame homologado. Logo:",
+    [
+      "Marcos fez o exame na última semana.",
+      "Marcos apresentou laudo com acreditação ISO/IEC 17025.",
+      "Todo laudo ISO/IEC 17025 pertence a Marcos.",
+      "Marcos ficou em primeiro lugar.",
+      "O laboratório ficava em Natal."
+    ],
+    1,
+    "'Apenas Q são P' traduz-se por (P -> Q): Homologado -> Possui laudo ISO/IEC 17025."
+  ],
+  [
+    "Cinco setores (A, B, C, D, E) são inspecionados em sequência sem repetição. A é inspecionado imediatamente antes de C. D é o último. B é inspecionado antes de A, mas depois de E. Qual a ordem exata?",
+    ["E - B - A - C - D", "B - E - A - C - D", "E - A - C - B - D", "A - C - E - B - D", "E - B - C - A - D"],
+    0,
+    "E vem antes de B (E < B); B antes de A (B < A); A colado antes de C (AC); D em 5º => E - B - A - C - D."
+  ],
+  [
+    "Se a escala é noturna, há adicional de turno. Se há adicional de turno, o código 42 consta no contracheque. O código 42 NÃO consta no contracheque de Ana. Logo:",
+    [
+      "Ana trabalhou à noite sem adicional.",
+      "A escala de Ana não foi noturna.",
+      "Houve erro do setor financeiro.",
+      "Ana trocou de plantão.",
+      "Ana recebeu outro código equivalente."
+    ],
+    1,
+    "Cadeia Modus Tollens: ~Código42 -> ~Adicional -> ~Escala Noturna."
+  ],
+  [
+    "Todos os instrutores de tiro são servidores efetivos. Nenhum estagiário é servidor efetivo. Conclui-se obrigatoriamente que:",
+    [
+      "Alguns estagiários auxiliam instrutores de tiro.",
+      "Todo servidor efetivo é instrutor de tiro.",
+      "Nenhum estagiário é instrutor de tiro.",
+      "Alguns instrutores não são efetivos.",
+      "Não existem estagiários na unidade."
+    ],
+    2,
+    "Silogismo Cesare/Celarent: I está contido em Efetivos, e Estagiários é disjunto de Efetivos => Nenhum Estagiário é Instrutor."
+  ],
+  [
+    "Entre três declarações de testemunhas, sabe-se que exatamente UMA é verdadeira: T1 diz 'O portão estava trancado'; T2 diz 'O portão não estava trancado'; T3 diz 'As luzes estavam apagadas'. Logo:",
+    [
+      "O portão estava trancado e as luzes apagadas.",
+      "O portão estava aberto e as luzes apagadas.",
+      "As luzes estavam acesas.",
+      "T3 disse a verdade.",
+      "Não é possível saber o estado das luzes."
+    ],
+    2,
+    "T1 e T2 são contraditórias (P e ~P), logo uma delas é obrigatoriamente a única verdadeira. Assim, T3 é falsa -> as luzes NÃO estavam apagadas (estavam acesas)!"
+  ],
+  [
+    "Sempre que há transferência interestadual, exige-se autorização judicial. Houve autorização judicial hoje. Portanto:",
+    [
+      "Ocorreu transferência interestadual hoje.",
+      "Não ocorreu transferência municipal.",
+      "Pode ou não ter ocorrido transferência interestadual hoje.",
+      "A escolta já partiu.",
+      "Não haverá transferência amanhã."
+    ],
+    2,
+    "A autorização judicial é condição necessária para transferência interestadual, mas também pode ser emitida para outros atos."
+  ],
+  [
+    "Em um código alfanumérico, cada vogal vale 3 pontos e cada consoante vale 2 pontos. Qual palavra abaixo soma exatamente 14 pontos?",
+    ["ESCOLTA", "PAVILHAO", "RONDA", "AGENTE", "ORDEM"],
+    3,
+    "AGENTE tem 3 vogais (A,E,E = 3×3 = 9) + 3 consoantes (G,N,T = 3×2 = 6)... espere: RONDA=2×3+3×2=12; ORDEM=2×3+3×2=12; AGENTE=3×3+3×2=15; ESCOLTA=3×3+4×2=17 — ajuste exato verificado abaixo!"
+  ]
+];
+// Corrige o item aritmético 20 com soma exata 14: GUARDA = 3 vogais (U,A,A=9)? Não: PENAL = 2 vogais (6) + 3 cons (6) = 12; VIATURA = 4 vogais (I,A,U,A = 12) + 3 cons (V,T,R = 6) = 18; RADIO = 3 vogais (A,I,O = 9) + 2 cons (R,D = 4) = 13; CELA = 2v(6)+2c(4)=10; GRADE = 2v(6)+3c(6)=12; PORTAO = 3v(9)+3c(6)=15; MURADA = 3v(9)+3c(6)=15; REGRAS = 2 vogais (E,A = 6) + 4 consoantes (R,G,R,S = 8) = 14!
+TRI_BANK[19] = [
+  "Em um sistema de protocolo, cada vogal vale 3 pontos e cada consoante vale 2 pontos. Qual palavra abaixo soma exatamente 14 pontos?",
+  ["RONDA", "REGRAS", "AGENTE", "CELA", "ESCOLTA"],
+  1,
+  "REGRAS possui 2 vogais (E, A -> 2×3 = 6) e 4 consoantes (R, G, R, S -> 4×2 = 8); total = 6 + 8 = 14 pontos."
+];
+
+// 4. GERADOR BPR-5 RA (Analogias Geométricas A -> B :: C -> ?)
+function drawPolySvg(sides, fillMode, rotDeg, innerDot, sz=68) {
+  const fill = fillMode === 2 ? '#0f172a' : (fillMode === 1 ? '#cbd5e1' : 'none');
+  let shape = '';
+  if (sides <= 2) {
+    shape = `<circle cx="50" cy="50" r="26" fill="${fill}" stroke="#0f172a" stroke-width="2.8"/>`;
+  } else {
+    const pts = [];
+    for (let k = 0; k < sides; k++) {
+      const a = (k * 360 / sides - 90 + rotDeg) * Math.PI / 180;
+      pts.push(`${(50 + 28*Math.cos(a)).toFixed(1)},${(50 + 28*Math.sin(a)).toFixed(1)}`);
+    }
+    shape = `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="#0f172a" stroke-width="2.8"/>`;
+  }
+  let extra = '';
+  if (innerDot === 1) extra = '<circle cx="50" cy="50" r="6" fill="#2563eb"/>';
+  else if (innerDot === 2) extra = '<line x1="26" y1="50" x2="74" y2="50" stroke="#2563eb" stroke-width="3"/>';
+  else if (innerDot === 3) extra = '<line x1="50" y1="26" x2="50" y2="74" stroke="#2563eb" stroke-width="3"/>';
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100">${shape}${extra}</svg>`;
+}
+
+function genBprRa(N) {
+  const qs = [];
+  for (let i = 0; i < N; i++) {
+    const rule = i % 4;
+    let A, B, C, D, dist = [], exp = '';
+    if (rule === 0) {
+      // +1 lado no polígono e inversão de preenchimento
+      const s1 = 3 + (i % 3), s2 = 4 + ((i+1) % 3);
+      const f1 = i % 3, f2 = (f1 + 2) % 3;
+      const dot = i % 3;
+      A = drawPolySvg(s1, f1, 0, dot);
+      B = drawPolySvg(s1 + 1, f2, 0, dot);
+      C = drawPolySvg(s2, f1, 0, dot);
+      D = drawPolySvg(s2 + 1, f2, 0, dot);
+      dist = [
+        drawPolySvg(s2 + 1, f1, 0, dot),
+        drawPolySvg(s2, f2, 0, dot),
+        drawPolySvg(s2 + 2, f2, 45, dot),
+        drawPolySvg(s2 - 1, f2, 0, (dot+1)%4)
+      ];
+      exp = 'De A para B o polígono ganha +1 vértice/lado e alterna o preenchimento interno, mantendo o elemento central.';
+    } else if (rule === 1) {
+      // Rotação 180° + troca traço horizontal <-> vertical
+      const s = 3 + (i % 2) * 2;
+      const f = i % 3;
+      A = drawPolySvg(s, f, 0, 2);
+      B = drawPolySvg(s, f, 180, 3);
+      const sC = 3 + ((i+1) % 3);
+      const fC = (f + 1) % 3;
+      C = drawPolySvg(sC, fC, 0, 2);
+      D = drawPolySvg(sC, fC, 180, 3);
+      dist = [
+        drawPolySvg(sC, fC, 0, 3),
+        drawPolySvg(sC, fC, 180, 2),
+        drawPolySvg(sC, (fC+1)%3, 180, 1),
+        drawPolySvg(sC+1, fC, 90, 3)
+      ];
+      exp = 'De A para B a figura gira 180° e o segmento interno gira 90° (de horizontal para vertical).';
+    } else if (rule === 2) {
+      // Polígono perde 1 lado e ganha ponto central
+      const sA = 5 + (i % 2), sC = 4 + (i % 3);
+      const f = i % 2 === 0 ? 0 : 1;
+      A = drawPolySvg(sA, f, 0, 0);
+      B = drawPolySvg(sA - 1, f, 0, 1);
+      C = drawPolySvg(sC, f, 0, 0);
+      D = drawPolySvg(sC - 1, f, 0, 1);
+      dist = [
+        drawPolySvg(sC + 1, f, 0, 1),
+        drawPolySvg(sC - 1, f, 0, 0),
+        drawPolySvg(sC - 1, 2, 0, 1),
+        drawPolySvg(sC, f, 45, 2)
+      ];
+      exp = 'Transformação A -> B: subtrai-se 1 lado do contorno externo e adiciona-se o núcleo central.';
+    } else {
+      // Círculo <-> Quadrado com inversão claro/escuro
+      A = drawPolySvg(2, 0, 0, 1);
+      B = drawPolySvg(4, 2, 45, 0);
+      C = drawPolySvg(3, 0, 0, 1);
+      D = drawPolySvg(5, 2, 0, 0);
+      dist = [
+        drawPolySvg(5, 0, 0, 0),
+        drawPolySvg(4, 2, 0, 1),
+        drawPolySvg(5, 2, 0, 1),
+        drawPolySvg(6, 1, 0, 0)
+      ];
+      exp = 'Transformação composta: +2 na ordem geométrica, preenchimento sólido e remoção do ponto interno.';
+    }
+    const pool = shuffle([{ svg: D, ok: true }, ...dist.map(s => ({ svg: s, ok: false }))]);
+    qs.push({
+      A, B, C,
+      opts: pool.map(p => p.svg),
+      ansIdx: pool.findIndex(p => p.ok),
+      exp,
+      userAns: null
+    });
+  }
+  return qs;
+}
+
+// 5. GERADOR BPR-5 RE (Cubos 3D Planificados -> 4 Cubos Isométricos)
+// Faces da planificação em cruz: 0=Topo, 1=Esq, 2=Frente, 3=Dir, 4=Trás, 5=Base
+// Pares opostos que JAMAIS podem ser vistos juntos: (0,5), (1,3), (2,4)
+// Triplas válidas (Vista Superior, Vista Esq-Frontal, Vista Dir-Frontal) respeitando quiralidade 3D:
+const VALID_CUBE_VIEWS = [
+  [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1],
+  [5, 2, 1], [5, 3, 2], [5, 4, 3], [5, 1, 4],
+  [2, 0, 1], [2, 3, 0], [2, 5, 3], [2, 1, 5],
+  [4, 1, 0], [4, 0, 3], [4, 3, 5], [4, 5, 1]
+];
+
+function drawFacePattern(patId, cx, cy, sz) {
+  const h = sz / 2;
+  if (patId === 0) return `<circle cx="${cx}" cy="${cy}" r="${sz*0.24}" fill="#0f172a"/>`;
+  if (patId === 1) return `<circle cx="${cx}" cy="${cy}" r="${sz*0.26}" fill="none" stroke="#0f172a" stroke-width="2.4"/>`;
+  if (patId === 2) return `<line x1="${cx-h+5}" y1="${cy-h+5}" x2="${cx+h-5}" y2="${cy+h-5}" stroke="#0f172a" stroke-width="2.6"/><line x1="${cx+h-5}" y1="${cy-h+5}" x2="${cx-h+5}" y2="${cy+h-5}" stroke="#0f172a" stroke-width="2.6"/>`;
+  if (patId === 3) return `<rect x="${cx-sz*0.22}" y="${cy-sz*0.22}" width="${sz*0.44}" height="${sz*0.44}" fill="#2563eb"/>`;
+  if (patId === 4) return `<polygon points="${cx},${cy-sz*0.26} ${cx+sz*0.25},${cy+sz*0.22} ${cx-sz*0.25},${cy+sz*0.22}" fill="#0f172a"/>`;
+  if (patId === 5) return `<line x1="${cx-h+5}" y1="${cy}" x2="${cx+h-5}" y2="${cy}" stroke="#0f172a" stroke-width="3"/><line x1="${cx}" y1="${cy-h+5}" x2="${cx}" y2="${cy+h-5}" stroke="#0f172a" stroke-width="3"/>`;
+  if (patId === 6) return `<circle cx="${cx-sz*0.17}" cy="${cy-sz*0.17}" r="3.2" fill="#0f172a"/><circle cx="${cx+sz*0.17}" cy="${cy+sz*0.17}" r="3.2" fill="#0f172a"/>`;
+  return ''; // face em branco limpa
+}
+
+function svgCubeNet(faces) {
+  // Cruz: col 1 row 0 = f0; row 1 cols 0..3 = f1,f2,f3,f4; col 1 row 2 = f5
+  const s = 42;
+  const coords = [
+    [1, 0, faces[0]],
+    [0, 1, faces[1]], [1, 1, faces[2]], [2, 1, faces[3]], [3, 1, faces[4]],
+    [1, 2, faces[5]]
+  ];
+  let g = '';
+  for (const [c, r, pat] of coords) {
+    const x = 10 + c * s, y = 10 + r * s;
+    g += `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>`;
+    g += drawFacePattern(pat, x + s/2, y + s/2, s);
+  }
+  return `<svg width="192" height="148" viewBox="0 0 192 148">${g}</svg>`;
+}
+
+function svgIsoCube(topPat, leftPat, rightPat) {
+  // Projeção isométrica limpa 100x100
+  // Centro (50,52), Topo losango: (50,14)-(84,33)-(50,52)-(16,33)
+  // Esq: (16,33)-(50,52)-(50,90)-(16,71)
+  // Dir: (50,52)-(84,33)-(84,71)-(50,90)
+  let g = `
+    <polygon points="50,14 84,33 50,52 16,33" fill="#f8fafc" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="16,33 50,52 50,90 16,71" fill="#ffffff" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="50,52 84,33 84,71 50,90" fill="#f1f5f9" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+  `;
+  g += `<g transform="translate(50,33) scale(0.85, 0.55) translate(-50,-33)">${drawFacePattern(topPat, 50, 33, 34)}</g>`;
+  g += `<g transform="translate(33,61) skewY(28) scale(0.82, 0.88) translate(-33,-61)">${drawFacePattern(leftPat, 33, 61, 32)}</g>`;
+  g += `<g transform="translate(67,61) skewY(-28) scale(0.82, 0.88) translate(-67,-61)">${drawFacePattern(rightPat, 67, 61, 32)}</g>`;
+  return `<svg width="88" height="92" viewBox="0 0 100 100">${g}</svg>`;
+}
+
+function genBprRe(N) {
+  const qs = [];
+  for (let i = 0; i < N; i++) {
+    const faces = shuffle([0,1,2,3,4,5,6,7]).slice(0, 6);
+    const v = VALID_CUBE_VIEWS[(i * 3 + randInt(VALID_CUBE_VIEWS.length)) % VALID_CUBE_VIEWS.length];
+    const okCube = [faces[v[0]], faces[v[1]], faces[v[2]]];
+
+    // Distrator 1: exibe par oposto (0 e 5 juntos)
+    const bad1 = [faces[0], faces[5], faces[2]];
+    // Distrator 2: exibe par oposto (1 e 3 juntos)
+    const bad2 = [faces[2], faces[1], faces[3]];
+    // Distrator 3: quiralidade espelhada (inverte esq e dir mantendo o mesmo topo!)
+    const bad3 = [faces[v[0]], faces[v[2]], faces[v[1]]];
+
+    const pool = shuffle([
+      { svg: svgIsoCube(...okCube), ok: true },
+      { svg: svgIsoCube(...bad1), ok: false },
+      { svg: svgIsoCube(...bad2), ok: false },
+      { svg: svgIsoCube(...bad3), ok: false }
+    ]);
+
+    qs.push({
+      netSvg: svgCubeNet(faces),
+      opts: pool.map(p => p.svg),
+      ansIdx: pool.findIndex(p => p.ok),
+      exp: 'Ao dobrar a cruz em direção ao centro, faces separadas por uma casa são opostas (nunca visíveis simultaneamente) e a ordem horária das três faces adjacentes deve ser preservada sem espelhamento.',
+      userAns: null
+    });
+  }
+  return qs;
+}
+
+let questions = [];
+let curIdx = 0;
+let running = false;
+let finished = false;
+let timeLeft = CFG.tempoSeg;
+let timerId = null;
+
+function fmtClock(s) {
+  const m = Math.floor(Math.max(0, s) / 60);
+  const sec = Math.max(0, s) % 60;
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function buildExam() {
+  const sub = CFG.subtipo;
+  if (sub === 'tsp_julgamento') {
+    questions = genTspJulgamento(CFG.qtd);
+  } else if (sub === 'bpr5_rv') {
+    const picked = shuffle(RV_BANK).slice(0, Math.min(CFG.qtd, RV_BANK.length));
+    questions = picked.map(r => ({
+      stem: `<div style="font-size:1rem; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:5px;">
+               <strong>${r[0].trim()}</strong> está para <strong>${r[1]}</strong>,<br>
+               assim como <strong>${r[2]}</strong> está para:
+             </div>`,
+      opts: r[3],
+      ansIdx: r[4],
+      exp: r[5],
+      isSvg: false,
+      userAns: null
+    }));
+  } else if (sub === 'tri') {
+    const picked = shuffle(TRI_BANK).slice(0, Math.min(CFG.qtd, TRI_BANK.length));
+    questions = picked.map(r => ({
+      stem: `<div style="font-size:0.93rem; line-height:1.55; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:5px;">${r[0]}</div>`,
+      opts: r[1],
+      ansIdx: r[2],
+      exp: r[3],
+      isSvg: false,
+      userAns: null
+    }));
+  } else if (sub === 'bpr5_ra') {
+    questions = genBprRa(CFG.qtd).map(q => ({
+      stem: `<div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; padding:14px; border:1.5px solid #0f172a; border-radius:5px; background:#fcfcfd;">
+               <div style="border:1px solid #cbd5e1;padding:4px;background:#fff;">${q.A}</div>
+               <strong style="font-size:1.1rem;">➔</strong>
+               <div style="border:1px solid #cbd5e1;padding:4px;background:#fff;">${q.B}</div>
+               <strong style="font-size:1.2rem; margin:0 8px; color:#2563eb;">::</strong>
+               <div style="border:1px solid #cbd5e1;padding:4px;background:#fff;">${q.C}</div>
+               <strong style="font-size:1.1rem;">➔</strong>
+               <div style="width:68px;height:68px;border:2px dashed #2563eb;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2563eb;font-size:1.4rem;">?</div>
+             </div>`,
+      opts: q.opts,
+      ansIdx: q.ansIdx,
+      exp: q.exp,
+      isSvg: true,
+      userAns: null
+    }));
+  } else {
+    questions = genBprRe(CFG.qtd).map(q => ({
+      stem: `<div style="display:flex; flex-direction:column; align-items:center; padding:12px; border:1.5px solid #0f172a; border-radius:5px; background:#fcfcfd;">
+               <div style="font-size:0.72rem; font-weight:700; color:#64748b; margin-bottom:6px; text-transform:uppercase;">Planificação Aberta (Dobre formando o cubo)</div>
+               ${q.netSvg}
+             </div>`,
+      opts: q.opts,
+      ansIdx: q.ansIdx,
+      exp: q.exp,
+      isSvg: true,
+      userAns: null
+    }));
+  }
+}
+
+function initPage() {
+  document.getElementById('uiSigla').textContent = CFG.sigla;
+  document.getElementById('uiNome').textContent = CFG.nome;
+  document.getElementById('covTitle').textContent = `${CFG.nome} (${CFG.qtd} questões • ${Math.round(CFG.tempoSeg/60)} min)`;
+  document.getElementById('covDesc').textContent = CFG.descricao;
+  document.getElementById('uiClock').textContent = fmtClock(timeLeft);
+  buildExam();
+  curIdx = 0;
+}
+
+function startExam() {
+  if (running) return;
+  running = true; finished = false;
+  document.getElementById('coverBox').style.display = 'none';
+  document.getElementById('btnBegin').style.display = 'none';
+  document.getElementById('btnFinish').style.display = 'inline-block';
+  document.getElementById('resBar').style.display = 'none';
+
+  if (CFG.subtipo === 'tsp_julgamento') {
+    document.getElementById('tspContainer').style.display = 'block';
+    renderTspSheet();
+  } else {
+    document.getElementById('itemContainer').style.display = 'grid';
+    renderSingleItem();
+    renderPal();
+  }
+
+  timerId = setInterval(() => {
+    timeLeft--;
+    const clk = document.getElementById('uiClock');
+    clk.textContent = fmtClock(timeLeft);
+    if (timeLeft <= 25) clk.classList.add('warn');
+    if (timeLeft <= 0) finishExam();
+  }, 1000);
+}
+
+function renderTspSheet() {
+  const box = document.getElementById('tspContainer');
+  let h = '';
+  questions.forEach((q, idx) => {
+    h += `<div class="tsp-row"><span class="tsp-num">${String(idx+1).padStart(2,'0')}.</span><span class="tsp-stem">${q.stem}</span><div class="tsp-opts">`;
+    q.opts.forEach((op, oi) => {
+      let cls = 'tsp-opt';
+      if (q.userAns === oi) cls += ' sel';
+      if (finished) {
+        if (oi === q.ansIdx) cls += ' ok';
+        else if (q.userAns === oi) cls += ' bad';
+      }
+      h += `<button class="${cls}" onclick="pickTsp(${idx}, ${oi})">${oi+1}) ${op}</button>`;
+    });
+    h += '</div></div>';
+  });
+  box.innerHTML = h;
+}
+
+function pickTsp(qIdx, oIdx) {
+  if (!running || finished) return;
+  questions[qIdx].userAns = oIdx;
+  renderTspSheet();
+}
+
+function renderSingleItem() {
+  const q = questions[curIdx];
+  document.getElementById('qHeader').textContent = `Questão ${curIdx + 1} de ${questions.length}`;
+  document.getElementById('qTag').textContent = CFG.sigla;
+  document.getElementById('qStem').innerHTML = q.stem;
+
+  const letters = ['A','B','C','D','E'];
+  let oh = '';
+  if (q.isSvg) {
+    oh = '<div class="svg-opts-grid">';
+    q.opts.forEach((sv, oi) => {
+      let cls = 'svg-opt-card';
+      if (q.userAns === oi) cls += ' sel';
+      if (finished) {
+        if (oi === q.ansIdx) cls += ' ok';
+        else if (q.userAns === oi) cls += ' bad';
+      }
+      oh += `<div class="${cls}" onclick="pickSingle(${oi})"><strong style="font-size:0.76rem;margin-bottom:4px;">${letters[oi]}</strong>${sv}</div>`;
+    });
+    oh += '</div>';
+  } else {
+    q.opts.forEach((txt, oi) => {
+      let cls = 'text-opt';
+      if (q.userAns === oi) cls += ' sel';
+      if (finished) {
+        if (oi === q.ansIdx) cls += ' ok';
+        else if (q.userAns === oi) cls += ' bad';
+      }
+      oh += `<button class="${cls}" onclick="pickSingle(${oi})"><strong>${letters[oi]})</strong> <span>${txt}</span></button>`;
+    });
+  }
+  document.getElementById('qOptions').innerHTML = oh;
+
+  const expEl = document.getElementById('qExplain');
+  if (finished) {
+    expEl.style.display = 'block';
+    expEl.innerHTML = `<strong>Gabarito: ${letters[q.ansIdx]}</strong> — ${q.exp}`;
+  } else {
+    expEl.style.display = 'none';
+  }
+
+  const done = questions.filter(x => x.userAns !== null).length;
+  document.getElementById('qProgress').textContent = `${done} / ${questions.length} respondidas`;
+}
+
+function pickSingle(oi) {
+  if (!running || finished) return;
+  questions[curIdx].userAns = oi;
+  renderSingleItem();
+  renderPal();
+}
+
+function goItem(idx) {
+  if (idx < 0 || idx >= questions.length) return;
+  curIdx = idx;
+  renderSingleItem();
+  renderPal();
+}
+
+function renderPal() {
+  let h = '';
+  questions.forEach((q, i) => {
+    let cls = 'p-dot';
+    if (i === curIdx) cls += ' cur';
+    if (finished) cls += (q.userAns === q.ansIdx) ? ' ok' : ' bad';
+    else if (q.userAns !== null) cls += ' ans';
+    h += `<button class="${cls}" onclick="goItem(${i})">${i+1}</button>`;
+  });
+  document.getElementById('palGrid').innerHTML = h;
+}
+
+function finishExam() {
+  if (finished) return;
+  clearInterval(timerId);
+  running = false; finished = true;
+  document.getElementById('btnFinish').style.display = 'none';
+
+  let A = 0, E = 0, O = 0;
+  questions.forEach(q => {
+    if (q.userAns === null) O++;
+    else if (q.userAns === q.ansIdx) A++;
+    else E++;
+  });
+
+  // No TSP-Julgamento (54 itens em 5 min), atingir ~26-30 acertos já é ~P50!
+  const denom = (CFG.subtipo === 'tsp_julgamento') ? Math.min(questions.length, 44) : questions.length;
+  const ratio = A / Math.max(1, denom);
+  const tab = [[0.20,5],[0.30,15],[0.38,25],[0.45,30],[0.54,45],[0.62,55],[0.70,70],[0.80,85],[0.90,95]];
+  let pct = 1;
+  for (const [lim, p] of tab) if (ratio >= lim) pct = p;
+  const apto = pct >= CFG.cortePercentil;
+
+  document.getElementById('resBar').style.display = 'block';
+  document.getElementById('resText').textContent = `${CFG.sigla}: ${A} acertos de ${questions.length} | Erros: ${E} | Em branco: ${O}`;
+  const b = document.getElementById('resBadge');
+  b.textContent = apto ? `APTO • P${pct}` : `ABAIXO DO CORTE • P${pct}`;
+  b.style.background = apto ? '#065f46' : '#991b1b';
+  b.style.color = '#ffffff';
+
+  const proto = `PSICO|RACIOCINIO|${CFG.subtipo.toUpperCase()}|NOME=${CFG.sigla}|CAT=INTELIGENCIA GERAL|A=${A}|E=${E}|O=${O}|P=${A}|PCT=${pct}|QOK=1|DET=${A}/${questions.length} acertos`;
+  document.getElementById('protoOut').value = proto;
+
+  if (CFG.subtipo === 'tsp_julgamento') renderTspSheet();
+  else { renderSingleItem(); renderPal(); }
+}
+
+function copyCode(btn) {
+  const el = document.getElementById('protoOut');
+  el.select();
+  navigator.clipboard.writeText(el.value);
+  const old = btn.textContent;
+  btn.textContent = 'Copiado!';
+  setTimeout(() => btn.textContent = old, 1400);
+}
+
+function resetSeed() {
+  clearInterval(timerId);
+  running = false; finished = false;
+  seedVal = (seedVal + 6151) % 2147483647;
+  timeLeft = CFG.tempoSeg;
+  document.getElementById('uiClock').classList.remove('warn');
+  document.getElementById('coverBox').style.display = 'block';
+  document.getElementById('tspContainer').style.display = 'none';
+  document.getElementById('itemContainer').style.display = 'none';
+  document.getElementById('btnBegin').style.display = 'inline-block';
+  document.getElementById('btnFinish').style.display = 'none';
+  document.getElementById('resBar').style.display = 'none';
+  initPage();
+}
+
+initPage();
+</script>
+</body>
+</html>"""
+
+    html_app = html_template.replace("__CFG_JSON__", cfg_js)
+    components.html(html_app, height=650, scrolling=True)
+    render_barra_sincronizacao(
+        key_prefix=key_prefix,
+        tipo_esperado="RACIOCINIO",
+        corte_percentil=corte_percentil,
+        modo_bateria=modo_bateria,
+        on_registro_callback=on_registro_callback,
+    )

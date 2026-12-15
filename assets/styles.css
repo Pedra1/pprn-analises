@@ -376,34 +376,271 @@ div[data-testid="stDialog"] div[role="dialog"] {
     margin-bottom: 0.5rem;
 }
 
-.badge-pill-purple {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background-color: #f3f0ff;
-    color: #5f3dc4;
-    border: 1px solid #d0bfff;
-    padding: 0.35em 0.75em;
-    border-radius: 50rem;
-    font-size: 0.76rem;
+/* ==============================================================================
+   NAVBAR LATERAL RETRÁTIL (SIDEBAR RAIL) & ESTAÇÃO PSICOTÉCNICA (WORKSTATION)
+   ============================================================================== */
+[data-testid="stSidebar"] {
+    background-color: #f1f5f9 !important;
+    border-right: 1px solid #cbd5e1 !important;
+    min-width: 256px !important;
+    max-width: 280px !important;
+}
+
+[data-testid="stSidebar"] > div:first-child {
+    background-color: #f1f5f9 !important;
+    padding-top: 0.75rem !important;
+}
+
+[data-testid="stSidebarUserContent"] {
+    padding: 0.5rem 0.9rem 1.25rem 0.9rem !important;
+}
+
+/* Botão nativo de retrair/expandir sidebar sempre visível e nítido */
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="stExpandSidebarButton"] button,
+[data-testid="collapsedControl"] button {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+}
+
+.sb-brand {
+    padding: 0.25rem 0.35rem 0.75rem 0.35rem;
+    border-bottom: 1px solid #cbd5e1;
+    margin-bottom: 0.75rem;
+}
+
+.sb-kicker {
+    font-size: 0.68rem;
     font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #475569 !important;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
-    margin-bottom: 0.5rem;
 }
 
-.psico-hero {
-    border-top: 4px solid #6f42c1 !important;
-    background: linear-gradient(180deg, #faf8ff 0%, #ffffff 100%) !important;
+.sb-title {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0f172a !important;
+    letter-spacing: -0.01em;
+    margin-top: 2px;
 }
 
-.psico-cta-banner {
-    background: linear-gradient(90deg, #f3f0ff 0%, #eef7ff 100%);
-    border: 1px solid #d0bfff;
-    border-left: 5px solid #6f42c1;
-    border-radius: 0.5rem;
-    padding: 0.9rem 1.2rem;
-    margin-bottom: 1rem;
+.sb-group-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #64748b !important;
+    text-transform: uppercase;
+    padding: 0.2rem 0.35rem 0.35rem 0.35rem;
+}
+
+.sb-divider {
+    height: 1px;
+    background-color: #cbd5e1;
+    margin: 0.65rem 0;
+}
+
+.sb-hint {
+    font-size: 0.78rem;
+    color: #475569 !important;
+    line-height: 1.45;
+    padding: 0 0.35rem 0.45rem 0.35rem;
+}
+
+.sb-meta-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.55rem 0.7rem;
+    margin-bottom: 0.55rem;
+}
+
+.sb-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.76rem;
+    padding: 2px 0;
+    color: #475569 !important;
+}
+
+.sb-meta-row strong {
+    color: #0f172a !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Itens de menu na Sidebar Lateral */
+[data-testid="stSidebar"] .stElementContainer,
+[data-testid="stSidebar"] div.stButton {
+    margin-bottom: 0.15rem !important;
+}
+
+[data-testid="stSidebar"] div.stButton > button {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 0.44rem 0.75rem !important;
+    font-size: 0.86rem !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+[data-testid="stSidebar"] div.stButton > button[kind="secondary"],
+[data-testid="stSidebar"] div.stButton > button[data-testid="stBaseButton-secondary"] {
+    background-color: transparent !important;
+    color: #334155 !important;
+    border: 1px solid transparent !important;
+    font-weight: 500 !important;
+}
+
+[data-testid="stSidebar"] div.stButton > button[kind="secondary"] p,
+[data-testid="stSidebar"] div.stButton > button[kind="secondary"] span,
+[data-testid="stSidebar"] div.stButton > button[data-testid="stBaseButton-secondary"] p,
+[data-testid="stSidebar"] div.stButton > button[data-testid="stBaseButton-secondary"] span {
+    color: #334155 !important;
+    font-weight: 500 !important;
+}
+
+[data-testid="stSidebar"] div.stButton > button[kind="secondary"]:hover,
+[data-testid="stSidebar"] div.stButton > button[data-testid="stBaseButton-secondary"]:hover {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+
+[data-testid="stSidebar"] div.stButton > button[kind="primary"],
+[data-testid="stSidebar"] div.stButton > button[data-testid="stBaseButton-primary"] {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    border: 1px solid #0f172a !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stSidebar"] div.stButton > button[kind="primary"] p,
+[data-testid="stSidebar"] div.stButton > button[kind="primary"] span,
+[data-testid="stSidebar"] div.stButton > button[data-testid="stBaseButton-primary"] p,
+[data-testid="stSidebar"] div.stButton > button[data-testid="stBaseButton-primary"] span {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+
+/* Estação Psicotécnica (Design Sobrio, Utilitário e Fluido) */
+.ws-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.65rem 1rem;
+    margin-bottom: 0.9rem;
+}
+
+.ws-topbar-left {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ws-topbar-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a !important;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+.ws-topbar-sub {
+    font-size: 0.8rem;
+    color: #64748b !important;
+}
+
+.ws-topbar-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ws-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ws-tag-dark {
+    background: #0f172a;
+    color: #ffffff !important;
+    border-color: #0f172a;
+}
+
+.ws-tag-alert {
+    background: #fef2f2;
+    color: #991b1b !important;
+    border-color: #fecaca;
+}
+
+.ws-panel {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 1rem 1.15rem;
+    margin-bottom: 0.85rem;
+}
+
+.ws-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.ws-panel-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #0f172a !important;
+    margin: 0;
+}
+
+.ws-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.73rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #0f172a !important;
+}
+
+.ws-footer {
+    border-top: 1px solid #cbd5e1;
+    margin-top: 1.5rem;
+    padding: 0.85rem 0 0.4rem 0;
+    font-size: 0.78rem;
+    color: #64748b !important;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 /* Stat Cards */

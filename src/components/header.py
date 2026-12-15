@@ -47,23 +47,6 @@ def render_header():
     </p>
     </div>""", unsafe_allow_html=True)
 
-    # Banner de Acesso Direto ao Novo Módulo Psicotécnico PPRN ("Site à Parte")
-    c_psico_txt, c_psico_btn = st.columns([3.4, 1.2])
-    with c_psico_txt:
-        st.markdown("""<div class="psico-cta-banner mb-2">
-            <div class="fw-bold" style="color:#5f3dc4; font-size:0.95rem;">
-                <i class="bi bi-cpu-fill me-1"></i> NOVO MÓDULO: Central de Treinamento Psicotécnico PPRN (Prova em 17/01/2027)
-            </div>
-            <div style="font-size:0.86rem; color:#343a40;">
-                Treine na <strong>Bateria Padrão Instituto Avalia</strong> ou personalize seus simulados cronometrados (Atenção, Memória, Matrizes Lógicas, Fiscal Sonoro Palográfico e Perfil Tabela 15.1). Link direto: <code>?modulo=psicotecnico</code>
-            </div>
-        </div>""", unsafe_allow_html=True)
-    with c_psico_btn:
-        st.write("")
-        if st.button("🧠 Abrir Central Psicotécnico →", type="primary", width="stretch", key="btn_ir_psicotecnico"):
-            st.query_params["modulo"] = "psicotecnico"
-            st.rerun()
-
     # 4 Métricas Principais Bootstrap
     m1, m2, m3, m4 = st.columns(4)
 

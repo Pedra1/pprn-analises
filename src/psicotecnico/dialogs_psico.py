@@ -1,39 +1,45 @@
 """
-Modal Oficial de Autenticidade, Direitos Autorais e Conformidade Ética (CFP / SATEPSI)
-do Módulo Psicotécnico PPRN.
+Nota Técnica sobre Metodologia Psicométrica, Direitos Autorais (Lei nº 9.610/1998)
+e Diretrizes do Conselho Federal de Psicologia (SATEPSI/CFP).
 """
 
 import streamlit as st
 
 
-@st.dialog("⚖️ Termo de Autenticidade, Propriedade Intelectual & Normas CFP/SATEPSI", width="large")
+@st.dialog("Nota Técnica • Paradigmas Psicométricos e Direitos Autorais", width="large")
 def modal_aviso_psicotecnico():
-    """Exibe o termo jurídico e ético de transparência na entrada do Portal Psicotécnico."""
-    st.session_state["psico_disclaimer_visto"] = True
+    """Exibe nota técnica clara e objetiva sobre a natureza jurídica e metodológica da plataforma."""
+    st.markdown(
+        """
+        #### 1. Base Legal da Execução de Paradigmas Cognitivos (Lei nº 9.610/1998)
+        Esta plataforma é **100% gratuita, aberta e sem qualquer finalidade comercial**. Sua construção
+        observa a distinção jurídica estabelecida pelo **Art. 8º, incisos I e II, da Lei Federal nº 9.610/1998
+        (Lei de Direitos Autorais)**:
 
-    st.markdown("""
-    ### 🛡️ 1. Compromisso com a Legalidade, Direitos Autorais e Ética Profissional
-    Em estrita observância à **Lei Federal nº 4.119/1962**, à **Lei de Direitos Autorais (Lei nº 9.610/1998)** e às Resoluções do **Conselho Federal de Psicologia (CFP nº 09/2018 e nº 08/2025 — SATEPSI)**:
+        - **Métodos, regras lógicas e protocolos não são objeto de monopólio autoral:** Procedimentos de avaliação
+          cognitiva (como aritmética de dominós em base 7, progressão angular de ponteiros de relógio, dobradura
+          isométrica de cubos planificados, cancelamento em rota serpenteada, matrizes booleanas `2×2` e `3×3`,
+          associação fisionômica rosto-nome, cadência rítmica de traços em 5 intervalos de 1 minuto e escalas
+          psicométricas Likert) constituem **métodos, conceitos matemáticos e sistemas de aferição** de domínio
+          científico público.
+        - **Ausência de reprodução reprográfica de cadernos comerciais:** Nenhum PDF digitalizado, prancha impressa
+          comercial ou gabarito fechado pertencente a editoras restritas (Vetor, Pearson, Hogrefe, Edites, NilaPress)
+          é distribuído ou hospedado neste repositório. Todos os estímulos visuais são **renderizados dinamicamente em
+          SVG/HTML5 por algoritmos próprios**, preservando a fidelidade estrutural ao formato proposto na literatura
+          sem infringir direitos editoriais.
+        - **Atividades externas públicas (Wordwall):** Os links externos listados na seção *Prática Wordwall* apontam
+          exclusivamente para recursos públicos hospedados na própria plataforma de origem (`wordwall.net`).
 
-    - **Não Reprodução de Testes Restritos:** Instrumentos psicológicos comerciais homologados no SATEPSI (como *BPA-2, TEACO-2, AC, TEPIC-M-2, TEM-R, R-1, G-36, Matrizes de Raven, BFP, IFP-II, CPS, IHS, STAXI-2, Palográfico, Zulliger e Rorschach*) são protegidos por **direitos autorais/patentes de suas respectivas editoras** (Vetor Editora, Pearson/Casa do Psicólogo, Hogrefe, etc.) e têm comercialização e aplicação restritas a psicólogos inscritos no CRP. **Nenhum caderno, prancha oficial, folha comercial ou gabarito protegido é reproduzido ou distribuído neste site.**
-    - **Simuladores Cognitivos e Situacionais 100% Autorais (Algorítmicos):** Todos os exercícios práticos desta central utilizam **geração algorítmica dinâmica própria** (vetores geométricos originais, matrizes inéditas em SVG, cenas operacionais próprias e itens situacionais autorais), fundamentados na literatura científica pública da psicometria cognitiva para treinar legitimamente suas capacidades de **atenção, memória, raciocínio lógico, constância rítmica e autoconhecimento**.
+        ---
 
-    ---
+        #### 2. Finalidade Pedagógica e Normas CFP / SATEPSI
+        - Os escores líquidos, percentis estimados, índice `NOR` e faixas comportamentais apresentados ao final de
+          cada exercício destinam-se exclusivamente ao **treino de familiarização, gestão de tempo e autoconhecimento**
+          para a etapa de **17/01/2027** do concurso da Polícia Penal do RN.
+        - Os resultados simulados **não configuram laudo, parecer ou diagnóstico psicológico** (ato privativo de
+          psicólogo habilitado no CRP nos termos da Lei nº 4.119/1962 e Resoluções CFP nº 09/2018 e nº 08/2025).
+        """
+    )
 
-    ### 📋 2. Separação Transparente de Fontes (Selo de Autenticidade)
-    Para sua total segurança durante a preparação, todo o conteúdo do portal é identificado por selos claros:
-    - 🏛️ **FONTE OFICIAL DO EDITAL:** Regras, datas (aplicação em **17/01/2027** + entrega conjunta do Exame Toxicológico), materiais exigidos (**caneta transparente + lápis preto nº 2**), as **11 características da Tabela 15.1** e os **9 indicadores restritivos do Item 15.10.1** extraídos fielmente do **Edital nº 002/2026 e 1º Termo de Retificação (SEAD/SEAP-RN • Instituto Avalia)**.
-    - 📚 **REFERÊNCIA CIENTÍFICA / SATEPSI:** Fichas técnicas meramente informativas sobre o que cada família de testes avalia na literatura psicológica, citando devidamente seus autores e editoras originais.
-    - 🧠 **SIMULADO PREPARATÓRIO AUTORAL:** Baterias cronometradas inéditas desenvolvidas exclusivamente para treino de desempenho sob pressão de tempo.
-
-    ---
-
-    ### ⚠️ 3. Caráter Estritamente Pedagógico
-    - Os indicadores de desempenho (*Apto Simulado*, *Percentil Estimado*, *NOR* e *Gráfico Radar*) possuem **caráter exclusivamente educativo e de treino**, **não constituindo diagnóstico, laudo ou avaliação psicológica clínica/pericial**, nem garantindo resultado oficial perante a banca examinadora.
-    - Este módulo é independente e não possui vínculo institucional com o Instituto Avalia, com o CFP/CRP ou com o Governo do RN.
-    """)
-
-    st.write("")
-    if st.button("✅ Li, Compreendi e Desejo Iniciar Meu Treinamento", type="primary", width="stretch"):
-        st.session_state["psico_disclaimer_visto"] = True
+    if st.button("Fechar", type="primary", width="stretch"):
         st.rerun()

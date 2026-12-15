@@ -1,10 +1,10 @@
 """
 ==============================================================================
-PORTAL DE RESULTADOS & CENTRAL PSICOTÉCNICO • CONCURSO POLICIAL PENAL RN (PPRN)
+PORTAL DE RESULTADOS & ESTAÇÃO PSICOTÉCNICA • CONCURSO POLICIAL PENAL RN (PPRN)
 Aplicação Web Interativa em Python e Streamlit
-Roteamento modular via query param:
+Roteamento modular via barra lateral retrátil e query param:
   - Padrão / ?modulo=resultados  -> Painel Oficial de Resultados, TAF & Simuladores
-  - ?modulo=psicotecnico         -> Central Dedicada de Treinamento Psicotécnico PPRN
+  - ?modulo=psicotecnico         -> Estação de Simulados da Avaliação Psicológica
 ==============================================================================
 """
 
@@ -13,10 +13,10 @@ import streamlit as st
 
 # 1. Configuração da Página (sempre o primeiro comando Streamlit)
 st.set_page_config(
-    page_title="PPRN • Portal de Resultados, TAF & Central Psicotécnico",
+    page_title="PPRN • Resultados, TAF e Avaliação Psicológica",
     page_icon="🛡️",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 
@@ -30,13 +30,17 @@ def carregar_estilos():
 
 carregar_estilos()
 
-# 3. Roteamento Modular ("Site à Parte" para o Psicotécnico sem carregar Parquets pesados)
+# 3. Roteamento Modular e Navbar Lateral Retrátil
 modulo_ativo = str(st.query_params.get("modulo", "resultados")).strip().lower()
+
+from src.components.sidebar_nav import render_sidebar_nav
+
+secao_psico = render_sidebar_nav(modulo_ativo)
 
 if modulo_ativo in ("psicotecnico", "psico"):
     from src.psicotecnico.portal import render_portal_psicotecnico
 
-    render_portal_psicotecnico()
+    render_portal_psicotecnico(secao_ativa=secao_psico)
 else:
     # 4. Importação dos Módulos do Painel de Resultados
     from src.components.meta_tags import render_meta_tags
@@ -59,7 +63,7 @@ else:
     df_base = carregar_dados()
 
     if df_base is None:
-        st.error("⚠️ Dados não carregados.")
+        st.error("Dados não carregados.")
         st.stop()
 
     mapa_inscricoes = get_mapa_inscricoes(df_base)
@@ -69,7 +73,7 @@ else:
         st.session_state["disclaimer_visto"] = True
         modal_aviso_legal()
 
-    # 8. Cabeçalho Hero, Acesso ao Psicotécnico e Métricas Oficiais
+    # 8. Cabeçalho Hero e Métricas Oficiais
     render_header()
 
     # 9. Navegação Principal em Abas Enxutas e Otimizadas para Mobile

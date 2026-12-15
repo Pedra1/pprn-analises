@@ -1,505 +1,1066 @@
 """
-Motor Autoral de Inteligência Geral & Raciocínio Não-Verbal (Tabela 15.1 — INTELIGÊNCIA GERAL).
-Gera algoritmicamente 36 Matrizes Lógicas Visuais 3×3 inéditas em SVG vetorial nítido,
-organizadas em 3 Séries de complexidade progressiva (mecânica inspirada na literatura
-clássica de matrizes progressivas não-verbais, G-36, R-1 e lógica espacial, 100% original):
-- Série A (Itens 1 a 12): Progressão Quantitativa, Rotação Angular e Continuidade Espacial
-- Série B (Itens 13 a 24): Permutação Matricial ( Quadrado Latino Visual) e Simetria Composta
-- Série C (Itens 25 a 36): Álgebra Visual Booleana (Soma, Subtração e XOR de Traços Geométricos)
+Estação HTML5 / SVG / JS de Baixa Latência para Testes Não-Verbais de Inteligência,
+Matrizes, Tríades Figurais, Dominós e Relógios:
 
-Inclui cronômetro regressivo em tempo real, bloqueio por esgotamento de tempo,
-navegador de Folha de Respostas e Gabarito Comentado passo a passo!
+1. G-36 / G-38 (Paradigma Boccalandro — Quadro com lacuna tracejada '(   )' e 6 opções 1..6)
+2. RAVEN (Paradigma Matrizes Progressivas — Peça chanfrada em 5 séries A–E, 6/8 opções)
+3. WMT-2 (Wiener Matrizen-Test 2 — 18 matrizes 3x3 de alta abstração, 8 opções, 25 min)
+4. BETA-III Matricial (25 matrizes rápidas 2x2 em 5 minutos, 5 opções)
+5. MIG (Medida de Inteligência Geral — 28 itens progressivos em 15 minutos, 5 opções)
+6. R-1 Forma B (40 itens de completamento de padrões a matrizes compostas, 30 min, 6 opções)
+7. TIG-NV (30 itens de classificação conceitual e invariância em tríades figurais, 20 min, 6 opções)
+8. D-70 Dominós (44 itens em 25 min — aritmética base 7 [0..6] em grade, espiral e estrela radial,
+   com entrada fiel das metades Superior [0..6] e Inferior [0..6])
+9. Relógios Forma C (35 itens em 20 min — relógios analógicos SVG com regras independentes
+   para ponteiro das horas e dos minutos, 4 alternativas analógicas A..D)
 """
 
-import random
-import time
-import streamlit as st
+import json
 import streamlit.components.v1 as components
 
-
-def _svg_cell_box(inner_svg: str, size: int = 84, is_missing: bool = False, bg: str = "#ffffff") -> str:
-    if is_missing:
-        return (
-            f'<svg width="{size}" height="{size}" viewBox="0 0 100 100">'
-            f'<rect x="3" y="3" width="94" height="94" rx="10" fill="#eef4ff" stroke="#0d6efd" stroke-width="3" stroke-dasharray="7,5"/>'
-            f'<text x="50" y="61" text-anchor="middle" font-size="36" font-weight="800" fill="#0d6efd">?</text>'
-            f'</svg>'
-        )
-    return (
-        f'<svg width="{size}" height="{size}" viewBox="0 0 100 100">'
-        f'<rect x="3" y="3" width="94" height="94" rx="8" fill="{bg}" stroke="#adb5bd" stroke-width="2"/>'
-        f'{inner_svg}</svg>'
-    )
+from src.psicotecnico.testes.atencao_html import render_barra_sincronizacao
 
 
-def _draw_shape_primitive(shape: str, fill_mode: str, count: int = 1, rot: int = 0, extra_dot: bool = False) -> str:
-    """Desenha formas geométricas vetoriais limpas para compor células 3x3."""
-    color = "#181c20"
-    fill = color if fill_mode == "solid" else ("#ced4da" if fill_mode == "gray" else "none")
-    stroke_w = "3.2"
-
-    def single(cx, cy, r):
-        if shape == "circle":
-            s = f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" stroke="{color}" stroke-width="{stroke_w}"/>'
-        elif shape == "square":
-            s = f'<rect x="{cx-r}" y="{cy-r}" width="{2*r}" height="{2*r}" fill="{fill}" stroke="{color}" stroke-width="{stroke_w}"/>'
-        elif shape == "diamond":
-            s = f'<polygon points="{cx},{cy-r-2} {cx+r+2},{cy} {cx},{cy+r+2} {cx-r-2},{cy}" fill="{fill}" stroke="{color}" stroke-width="{stroke_w}"/>'
-        elif shape == "triangle":
-            s = f'<polygon points="{cx},{cy-r-2} {cx+r+2},{cy+r} {cx-r-2},{cy+r}" fill="{fill}" stroke="{color}" stroke-width="{stroke_w}"/>'
-        else:  # arrow
-            s = (
-                f'<line x1="{cx}" y1="{cy+r}" x2="{cx}" y2="{cy-r}" stroke="{color}" stroke-width="4" stroke-linecap="round"/>'
-                f'<polyline points="{cx-10},{cy-r+11} {cx},{cy-r} {cx+10},{cy-r+11}" fill="none" stroke="{color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
-            )
-        return s
-
-    positions = {
-        1: [(50, 50, 22)],
-        2: [(33, 50, 14), (67, 50, 14)],
-        3: [(50, 30, 12), (31, 66, 12), (69, 66, 12)],
-        4: [(33, 33, 12), (67, 33, 12), (33, 67, 12), (67, 67, 12)],
-        5: [(30, 30, 10), (70, 30, 10), (50, 50, 10), (30, 70, 10), (70, 70, 10)],
-    }
-    pts = positions.get(max(1, min(5, count)), positions[1])
-    svg = "".join(single(cx, cy, r) for cx, cy, r in pts)
-    if extra_dot:
-        svg += '<circle cx="82" cy="18" r="6" fill="#0d6efd"/>'
-    if rot != 0:
-        svg = f'<g transform="rotate({rot} 50 50)">{svg}</g>'
-    return svg
-
-
-def _draw_boolean_segments(mask: int) -> str:
-    """
-    Desenha um subconjunto de 8 segmentos geométricos (Álgebra Visual Booleana: União, Interseção e XOR).
-    Bits 0..7 controlam linhas/arcos independentes dentro da célula 100x100.
-    """
-    segs = [
-        '<line x1="20" y1="20" x2="80" y2="20" stroke="#181c20" stroke-width="4.5" stroke-linecap="round"/>',  # 1 topo
-        '<line x1="20" y1="80" x2="80" y2="80" stroke="#181c20" stroke-width="4.5" stroke-linecap="round"/>',  # 2 base
-        '<line x1="20" y1="20" x2="20" y2="80" stroke="#181c20" stroke-width="4.5" stroke-linecap="round"/>',  # 4 esq
-        '<line x1="80" y1="20" x2="80" y2="80" stroke="#181c20" stroke-width="4.5" stroke-linecap="round"/>',  # 8 dir
-        '<line x1="20" y1="20" x2="80" y2="80" stroke="#0d6efd" stroke-width="4" stroke-linecap="round"/>',    # 16 diag1
-        '<line x1="80" y1="20" x2="20" y2="80" stroke="#0d6efd" stroke-width="4" stroke-linecap="round"/>',    # 32 diag2
-        '<circle cx="50" cy="50" r="14" fill="none" stroke="#181c20" stroke-width="3.5"/>',                    # 64 anel central
-        '<circle cx="50" cy="50" r="5.5" fill="#dc3545"/>',                                                    # 128 núcleo
-    ]
-    out = []
-    for bit in range(8):
-        if mask & (1 << bit):
-            out.append(segs[bit])
-    if not out:
-        out.append('<circle cx="50" cy="50" r="2.5" fill="#adb5bd"/>')
-    return "".join(out)
-
-
-def gerar_banco_matrizes(qtd: int = 18, seed: int = 20270117) -> list[dict]:
-    """
-    Gera um caderno estruturado e determinístico (por seed) de `qtd` matrizes 3x3 inéditas,
-    distribuídas equilibradamente entre Série A (Progressão/Rotação), Série B (Permutação/Analogia)
-    e Série C (Lógica Booleana Visual XOR/Soma/Subtração), cada uma com 6 alternativas (A..F).
-    """
-    rng = random.Random(seed)
-    shapes_all = ["circle", "square", "triangle", "diamond", "arrow"]
-    fills_all = ["hollow", "gray", "solid"]
-    questoes = []
-
-    for idx in range(qtd):
-        frac = idx / max(1, qtd)
-        if frac < 0.34:
-            serie = "Série A • Progressão & Rotação"
-            regra_tipo = idx % 3
-            if regra_tipo == 0:
-                # Progressão aritmética de quantidade nas linhas e colunas
-                sh = shapes_all[idx % 4]
-                fl = fills_all[idx % 3]
-                cells = []
-                for r in range(3):
-                    for c in range(3):
-                        cnt = 1 + r + c  # 1..5
-                        cells.append(_draw_shape_primitive(sh, fl, count=cnt))
-                ans_svg = cells[8]
-                wrong_svgs = [
-                    _draw_shape_primitive(sh, fl, count=4),
-                    _draw_shape_primitive(sh, fl, count=3),
-                    _draw_shape_primitive(sh, fills_all[(idx + 1) % 3], count=5),
-                    _draw_shape_primitive(shapes_all[(idx + 1) % 4], fl, count=5),
-                    _draw_shape_primitive(sh, fl, count=2),
-                ]
-                explicacao = (
-                    "Progressão quantitativa bidimensional: a cada passo para a direita (+1) "
-                    "e para baixo (+1), o número de elementos aumenta em 1 unidade (Linha 3: 3 → 4 → 5 elementos)."
-                )
-            elif regra_tipo == 1:
-                # Rotação angular constante (+45° ou +90° por coluna e por linha)
-                step = 90 if idx % 2 == 0 else 45
-                base_rot = (idx * 45) % 360
-                fl = fills_all[idx % 3]
-                cells = []
-                for r in range(3):
-                    for c in range(3):
-                        ang = (base_rot + (r + c) * step) % 360
-                        cells.append(_draw_shape_primitive("arrow", fl, count=1, rot=ang))
-                ans_svg = cells[8]
-                ans_ang = (base_rot + 4 * step) % 360
-                wrong_svgs = [
-                    _draw_shape_primitive("arrow", fl, count=1, rot=(ans_ang + 90) % 360),
-                    _draw_shape_primitive("arrow", fl, count=1, rot=(ans_ang + 180) % 360),
-                    _draw_shape_primitive("arrow", fl, count=1, rot=(ans_ang + 270) % 360),
-                    _draw_shape_primitive("arrow", fl, count=1, rot=(ans_ang + 45) % 360, extra_dot=True),
-                    _draw_shape_primitive("arrow", fl, count=2, rot=ans_ang),
-                ]
-                explicacao = (
-                    f"Rotação vetorial progressiva: o vetor gira +{step}° no sentido horário a cada "
-                    f"coluna para a direita e +{step}° a cada linha para baixo."
-                )
-            else:
-                # Forma constante por linha + preenchimento constante por coluna
-                row_shapes = rng.sample(["circle", "square", "triangle", "diamond"], 3)
-                col_fills = rng.sample(fills_all, 3)
-                cnt = 1 + (idx % 3)
-                cells = []
-                for r in range(3):
-                    for c in range(3):
-                        cells.append(_draw_shape_primitive(row_shapes[r], col_fills[c], count=cnt))
-                ans_svg = cells[8]
-                wrong_svgs = [
-                    _draw_shape_primitive(row_shapes[2], col_fills[0], count=cnt),
-                    _draw_shape_primitive(row_shapes[2], col_fills[1], count=cnt),
-                    _draw_shape_primitive(row_shapes[1], col_fills[2], count=cnt),
-                    _draw_shape_primitive(row_shapes[0], col_fills[2], count=cnt),
-                    _draw_shape_primitive(row_shapes[2], col_fills[2], count=(cnt % 4) + 1),
-                ]
-                explicacao = (
-                    "Cruzamento de atributos linha × coluna: cada linha mantém a mesma figura geométrica "
-                    "e cada coluna mantém o mesmo padrão de preenchimento."
-                )
-
-        elif frac < 0.68:
-            serie = "Série B • Permutação & Quadrado Latino"
-            # Quadrado Latino 3x3 duplo (Forma + Preenchimento + Quantidade nunca se repetem na linha/coluna)
-            s3 = rng.sample(["circle", "square", "triangle", "diamond"], 3)
-            f3 = rng.sample(fills_all, 3)
-            c3 = rng.sample([1, 2, 3, 4], 3)
-            dual_count = (idx % 2 == 1)
-            cells = []
-            for r in range(3):
-                for c in range(3):
-                    sh = s3[(r + c) % 3]
-                    fl = f3[(r + 2 * c) % 3]
-                    cnt = c3[(2 * r + c) % 3] if dual_count else 1
-                    cells.append(_draw_shape_primitive(sh, fl, count=cnt))
-            ans_svg = cells[8]
-            ans_sh = s3[(2 + 2) % 3]
-            ans_fl = f3[(2 + 4) % 3]
-            ans_cnt = c3[(4 + 2) % 3] if dual_count else 1
-            wrong_svgs = [
-                _draw_shape_primitive(s3[0], ans_fl, count=ans_cnt),
-                _draw_shape_primitive(ans_sh, f3[1], count=ans_cnt),
-                _draw_shape_primitive(s3[2], f3[2], count=(ans_cnt % 3) + 1),
-                _draw_shape_primitive(s3[1], f3[0], count=ans_cnt),
-                _draw_shape_primitive(ans_sh, ans_fl, count=ans_cnt, extra_dot=True),
-            ]
-            explicacao = (
-                "Permutação em Quadrado Latino: em cada linha e em cada coluna aparecem exatamente "
-                "uma vez cada uma das 3 formas e cada um dos 3 preenchimentos"
-                + (" (além das 3 quantidades distintas)." if dual_count else ".")
-            )
-
-        else:
-            serie = "Série C • Álgebra Visual Booleana"
-            op_mode = idx % 3  # 0: União (OR), 1: Diferença Simétrica (XOR), 2: Interseção (AND)
-            cells = []
-            row_masks = []
-            for r in range(3):
-                m1 = rng.randint(5, 190)
-                m2 = rng.randint(5, 190)
-                if m1 == m2:
-                    m2 ^= 0b00110101
-                if op_mode == 0:
-                    m3 = m1 | m2
-                elif op_mode == 1:
-                    m3 = m1 ^ m2
-                    if m3 == 0:
-                        m2 ^= 0b01000100
-                        m3 = m1 ^ m2
-                else:
-                    m1 |= 0b00001111
-                    m2 |= 0b00000101
-                    m3 = m1 & m2
-                row_masks.append((m1, m2, m3))
-                for m in (m1, m2, m3):
-                    cells.append(_draw_boolean_segments(m))
-
-            ans_mask = row_masks[2][2]
-            ans_svg = cells[8]
-            cand_masks = []
-            for delta in [0b00010000, 0b00100000, 0b01000001, 0b10000010, 0b00001100, 0b00110001]:
-                cm = ans_mask ^ delta
-                if cm != ans_mask and cm not in cand_masks:
-                    cand_masks.append(cm)
-            wrong_svgs = [_draw_boolean_segments(cm) for cm in cand_masks[:5]]
-            nomes_op = {
-                0: "Superposição Aditiva (União OR): a 3ª coluna resulta da soma visual de todos os traços presentes na 1ª e na 2ª colunas.",
-                1: "Diferença Simétrica (Regra XOR): na 3ª coluna permanecem APENAS os traços que aparecem na 1ª OU na 2ª coluna, anulando-se os traços repetidos em ambas!",
-                2: "Filtro de Interseção (Regra AND): na 3ª coluna permanecem APENAS os traços comuns que aparecem simultaneamente na 1ª e na 2ª colunas.",
-            }
-            explicacao = nomes_op[op_mode]
-
-        # Garantir 6 alternativas únicas (1 correta + 5 distratores distintos)
-        unique_wrongs = []
-        for w in wrong_svgs:
-            if w != ans_svg and w not in unique_wrongs:
-                unique_wrongs.append(w)
-        while len(unique_wrongs) < 5:
-            extra = _draw_boolean_segments(rng.randint(1, 254))
-            if extra != ans_svg and extra not in unique_wrongs:
-                unique_wrongs.append(extra)
-
-        opcoes_raw = [(ans_svg, True)] + [(w, False) for w in unique_wrongs[:5]]
-        rng.shuffle(opcoes_raw)
-        letras = ["A", "B", "C", "D", "E", "F"]
-        gabarito_letra = "A"
-        opcoes_fmt = []
-        for l_idx, (svg_inner, is_ok) in enumerate(opcoes_raw):
-            if is_ok:
-                gabarito_letra = letras[l_idx]
-            opcoes_fmt.append({"letra": letras[l_idx], "svg": _svg_cell_box(svg_inner, size=74)})
-
-        matriz_html = (
-            '<div style="display:inline-grid; grid-template-columns:repeat(3, 86px); gap:6px; '
-            'padding:12px; background:#f8f9fa; border:2px solid #dee2e6; border-radius:10px;">'
-            + "".join(_svg_cell_box(cells[i], size=84, is_missing=(i == 8)) for i in range(9))
-            + "</div>"
-        )
-
-        questoes.append({
-            "num": idx + 1,
-            "serie": serie,
-            "matriz_html": matriz_html,
-            "opcoes": opcoes_fmt,
-            "gabarito": gabarito_letra,
-            "explicacao": explicacao,
-        })
-
-    return questoes
+SUBTIPOS_RACIOCINIO_NV = {
+    "g38": {
+        "nome": "G-38 / G-36 — Teste Não-Verbal de Inteligência",
+        "sigla": "G-38",
+        "qtd_padrao": 38,
+        "tempo_padrao": 1800,
+        "opcoes": 6,
+        "descricao": "38 itens progressivos (identidade, analogia 2×2, rotação posicional 3×3 e álgebra de traços) com lacuna '(   )' e 6 alternativas numeradas.",
+    },
+    "g36": {
+        "nome": "OG-36 (G-36) — Matrizes Não-Verbais",
+        "sigla": "G-36",
+        "qtd_padrao": 36,
+        "tempo_padrao": 1800,
+        "opcoes": 6,
+        "descricao": "36 problemas não-verbais em ordem crescente de complexidade com 6 alternativas numeradas (1 a 6).",
+    },
+    "raven": {
+        "nome": "Matrizes Progressivas (Séries A a E)",
+        "sigla": "RAVEN",
+        "qtd_padrao": 36,
+        "tempo_padrao": 1800,
+        "opcoes": 8,
+        "descricao": "Padrão matricial contínuo com recorte chanfrado inferior direito: Séries A–B (6 peças) e Séries C–E (8 peças).",
+    },
+    "wmt2": {
+        "nome": "WMT-2 — Matrizes de Viena (Forma Curta Superior)",
+        "sigla": "WMT-2",
+        "qtd_padrao": 18,
+        "tempo_padrao": 1500,
+        "opcoes": 8,
+        "descricao": "18 matrizes 3×3 de maior densidade lógica (permutação multi-atributo e lógica booleana visual) com 8 alternativas.",
+    },
+    "beta3": {
+        "nome": "BETA-III — Raciocínio Matricial Sob Velocidade",
+        "sigla": "BETA-3",
+        "qtd_padrao": 25,
+        "tempo_padrao": 300,
+        "opcoes": 5,
+        "descricao": "Subteste rápido de 5 minutos com 25 quadros matriciais 2×2 e 5 alternativas figurais.",
+    },
+    "mig": {
+        "nome": "MIG — Medida de Inteligência Geral",
+        "sigla": "MIG",
+        "qtd_padrao": 28,
+        "tempo_padrao": 900,
+        "opcoes": 5,
+        "descricao": "28 problemas visuais combinando séries geométricas e matrizes analógicas em 15 minutos (5 opções).",
+    },
+    "r1_b": {
+        "nome": "R-1 (Forma B) — Inteligência Não-Verbal",
+        "sigla": "R1-B",
+        "qtd_padrao": 40,
+        "tempo_padrao": 1800,
+        "opcoes": 6,
+        "descricao": "40 questões progredindo de completamento de texturas/simetrias simples até matrizes de dupla transformação.",
+    },
+    "tig_nv": {
+        "nome": "TIG-NV — Classificação e Tríades Não-Verbais",
+        "sigla": "TIG-NV",
+        "qtd_padrao": 30,
+        "tempo_padrao": 1200,
+        "opcoes": 6,
+        "descricao": "Identifique a regra estrutural comum às 3 figuras da tríade superior e escolha a única alternativa pertencente à mesma classe.",
+    },
+    "d70": {
+        "nome": "D-70 — Teste dos Dominós",
+        "sigla": "D-70",
+        "qtd_padrao": 44,
+        "tempo_padrao": 1500,
+        "opcoes": 0,
+        "descricao": "44 problemas de lógica em base 7 (0 a 6 pontos) dispostos em grades, espirais e estrelas. Indique o topo [0–6] e a base [0–6] da pedra tracejada.",
+    },
+    "relogios_c": {
+        "nome": "Relógios (Forma C — BGFM-4)",
+        "sigla": "REL-C",
+        "qtd_padrao": 35,
+        "tempo_padrao": 1200,
+        "opcoes": 4,
+        "descricao": "Analise a lei de movimento independente do ponteiro curto (horas) e do ponteiro longo (minutos) e assinale o próximo relógio (A a D).",
+    },
+}
 
 
 def render_simulador_raciocinio(
-    qtd_itens: int = 18,
-    tempo_seg: int = 900,
+    subtipo: str = "g38",
+    qtd_itens: int | None = None,
+    tempo_seg: int | None = None,
     corte_percentil: int = 30,
     seed: int = 20270117,
     key_prefix: str = "rac_solo",
     modo_bateria: bool = False,
     on_registro_callback=None,
 ):
-    """Renderiza o caderno cronometrado de Matrizes Lógicas Não-Verbais em SVG."""
-    state_key = f"{key_prefix}_state"
-    if state_key not in st.session_state:
-        st.session_state[state_key] = {
-            "status": "setup",  # setup | running | finished
-            "seed": seed,
-            "start_ts": 0.0,
-            "idx_atual": 0,
-            "respostas": {},
-            "questoes": [],
-        }
+    """Renderiza a estação interativa HTML5/SVG para qualquer teste não-verbal da suíte."""
+    if subtipo == "matrizes":
+        subtipo = "g38"
+    info = SUBTIPOS_RACIOCINIO_NV.get(subtipo, SUBTIPOS_RACIOCINIO_NV["g38"])
+    q_final = int(qtd_itens if qtd_itens is not None else info["qtd_padrao"])
+    t_final = int(tempo_seg if tempo_seg is not None else info["tempo_padrao"])
 
-    st_data = st.session_state[state_key]
+    cfg_js = json.dumps({
+        "subtipo": subtipo,
+        "nome": info["nome"],
+        "sigla": info["sigla"],
+        "descricao": info["descricao"],
+        "qtd": q_final,
+        "tempoSeg": t_final,
+        "cortePercentil": int(corte_percentil),
+        "seed": int(seed),
+    })
 
-    if st_data["status"] == "setup":
-        st.markdown(f"""
-        <div class="card bg-light border-start border-4 border-primary p-3 rounded-3 mb-3">
-            <div class="fw-bold text-primary mb-1">
-                <i class="bi bi-grid-3x3-gap-fill me-1"></i> Prova de Inteligência Geral & Raciocínio Não-Verbal ({qtd_itens} Matrizes Progressivas)
-            </div>
-            <div style="font-size:0.9rem; line-height:1.55;">
-                • <strong>O que avalia (Tabela 15.1 do Edital PPRN):</strong> Raciocínio lógico-abstrato, observação sistemática, dedução de padrões espaciais e álgebra visual.<br>
-                • <strong>Tempo rigoroso:</strong> <strong>{tempo_seg // 60} min {tempo_seg % 60:02d}s</strong> para resolver <strong>{qtd_itens} matrizes 3×3</strong> (Séries A, B e C em ordem crescente de dificuldade).<br>
-                • Não há desconto por erro em testes de raciocínio (diferente da atenção): se o tempo estiver acabando, não deixe questões em branco!
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+    html_app = f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+  * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
+  body {{ margin: 0; padding: 4px; background: #f8fafc; color: #0f172a; user-select: none; }}
+  .ws {{ background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }}
+  .cmd-bar {{
+    background: #0f172a; color: #f8fafc; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }}
+  .code-pill {{
+    background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.74rem; font-weight: 700; padding: 3px 8px; border-radius: 4px;
+  }}
+  .clock {{
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 800;
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    padding: 4px 12px; border-radius: 4px; min-width: 94px; text-align: center;
+  }}
+  .clock.warn {{ background: #7f1d1d; border-color: #ef4444; color: #fecaca; }}
+  .btn {{
+    cursor: pointer; border-radius: 4px; font-weight: 600; font-size: 0.81rem;
+    padding: 6px 12px; border: 1px solid transparent; transition: all 0.12s;
+  }}
+  .btn-primary {{ background: #2563eb; color: #ffffff; }}
+  .btn-primary:hover {{ background: #1d4ed8; }}
+  .btn-danger {{ background: #dc2626; color: #ffffff; }}
+  .btn-ghost {{ background: #1e293b; color: #cbd5e1; border-color: #334155; }}
+  .btn-ghost:hover {{ background: #334155; color: #ffffff; }}
+  .btn-nav {{ background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }}
+  .btn-nav:hover {{ background: #e2e8f0; }}
 
-        c1, c2 = st.columns([2, 1])
-        with c1:
-            if st.button("▶️ INICIAR CADERNO DE MATRIZES AGORA", type="primary", width="stretch", key=f"{key_prefix}_start"):
-                st_data["questoes"] = gerar_banco_matrizes(qtd=qtd_itens, seed=st_data["seed"])
-                st_data["respostas"] = {}
-                st_data["idx_atual"] = 0
-                st_data["start_ts"] = time.time()
-                st_data["status"] = "running"
-                st.rerun()
-        with c2:
-            if st.button("🔄 Gerar Matrizes Inéditas", width="stretch", key=f"{key_prefix}_reseed"):
-                st_data["seed"] = random.randint(100000, 9999999)
-                st.toast("Novo caderno inédito sorteado!")
-        return
+  .layout {{ display: grid; grid-template-columns: 1fr 220px; min-height: 500px; }}
+  @media (max-width: 760px) {{ .layout {{ grid-template-columns: 1fr; }} }}
 
-    if st_data["status"] == "running":
-        elapsed = time.time() - st_data["start_ts"]
-        rem_sec = int(max(0, tempo_seg - elapsed))
-        if rem_sec <= 0:
-            st_data["status"] = "finished"
-            st_data["elapsed_final"] = tempo_seg
-            st.rerun()
+  .stage {{ padding: 14px 16px; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; }}
+  .q-head {{
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px;
+  }}
+  .q-num {{ font-size: 0.92rem; font-weight: 800; color: #0f172a; }}
+  .q-serie {{ font-size: 0.76rem; color: #64748b; font-weight: 600; text-transform: uppercase; }}
 
-        # Cronômetro visual ao vivo no topo
-        components.html(f"""
-        <div style="display:flex; justify-content:space-between; align-items:center; background:#e7f1ff; border:2px solid #0d6efd; border-radius:8px; padding:8px 14px; font-family:system-ui,sans-serif;">
-          <span style="font-weight:800; color:#084298; font-size:0.9rem;">⏱️ CRONÔMETRO OFICIAL EM ANDAMENTO ({len(st_data['respostas'])}/{qtd_itens} respondidas)</span>
-          <span id="liveClk" style="font-weight:900; font-size:1.3rem; color:#084298; font-variant-numeric:tabular-nums;">--:--</span>
-        </div>
-        <script>
-          let r = {rem_sec};
-          const el = document.getElementById("liveClk");
-          function tick() {{
-            const m = String(Math.floor(r/60)).padStart(2,'0');
-            const s = String(r%60).padStart(2,'0');
-            el.textContent = m + ":" + s;
-            if (r <= 60) el.style.color = "#dc3545";
-            if (r > 0) r--;
-          }}
-          tick(); setInterval(tick, 1000);
-        </script>
-        """, height=58)
+  .stimulus-frame {{
+    background: #fcfcfd; border: 1.5px solid #0f172a; border-radius: 4px;
+    padding: 14px; margin: 0 auto 14px auto; display: flex; align-items: center;
+    justify-content: center; min-height: 235px; width: 100%; max-width: 490px;
+  }}
 
-        questoes = st_data["questoes"]
-        q_idx = st_data["idx_atual"]
-        q = questoes[q_idx]
+  .opts-label {{ font-size: 0.74rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 6px; }}
+  .opts-grid {{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 8px; max-width: 540px; margin: 0 auto; width: 100%;
+  }}
+  .opt-card {{
+    border: 1.5px solid #cbd5e1; border-radius: 4px; background: #ffffff;
+    padding: 6px 4px; display: flex; flex-direction: column; align-items: center;
+    cursor: pointer; transition: all 0.1s; position: relative;
+  }}
+  .opt-card:hover {{ border-color: #475569; background: #f8fafc; }}
+  .opt-card.sel {{ border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 1px #2563eb; }}
+  .opt-card.ok {{ border-color: #16a34a !important; background: #dcfce7 !important; }}
+  .opt-card.bad {{ border-color: #dc2626 !important; background: #fee2e2 !important; }}
+  .opt-tag {{
+    font-family: ui-monospace, monospace; font-size: 0.74rem; font-weight: 800;
+    color: #334155; margin-bottom: 3px;
+  }}
 
-        col_mat, col_opts = st.columns([1.15, 1.35])
-        with col_mat:
-            st.markdown(
-                f"**Questão {q['num']} de {qtd_itens}** &nbsp;•&nbsp; "
-                f"<span class='badge bg-primary-subtle text-primary-emphasis'>{q['serie']}</span>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(q["matriz_html"], unsafe_allow_html=True)
+  /* Seletor fiel do D-70 (Metade Superior 0..6 e Inferior 0..6) */
+  .dom-picker {{
+    max-width: 430px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 6px;
+    padding: 10px 12px; background: #f8fafc;
+  }}
+  .dom-row {{ display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }}
+  .dom-lbl {{ font-size: 0.76rem; font-weight: 700; color: #334155; width: 112px; }}
+  .dom-btn {{
+    width: 34px; height: 30px; border: 1px solid #94a3b8; border-radius: 4px;
+    background: #ffffff; font-family: ui-monospace, monospace; font-weight: 800;
+    font-size: 0.86rem; cursor: pointer;
+  }}
+  .dom-btn.sel {{ background: #0f172a; color: #ffffff; border-color: #0f172a; }}
 
-        with col_opts:
-            st.markdown("**Qual peça completa logicamente o espaço `?` da matriz?**")
-            marked_let = st_data["respostas"].get(q["num"])
-            opt_cols = st.columns(3)
-            for i, op in enumerate(q["opcoes"]):
-                with opt_cols[i % 3]:
-                    border = "3px solid #0d6efd" if marked_let == op["letra"] else "1px solid #dee2e6"
-                    bg = "#e7f1ff" if marked_let == op["letra"] else "#ffffff"
-                    st.markdown(
-                        f'<div style="text-align:center; padding:6px; border:{border}; background:{bg}; border-radius:8px; margin-bottom:4px;">'
-                        f'<div style="font-weight:800; font-size:0.82rem; margin-bottom:2px;">Opção {op["letra"]}</div>'
-                        f'{op["svg"]}</div>',
-                        unsafe_allow_html=True,
-                    )
-                    btn_t = "primary" if marked_let == op["letra"] else "secondary"
-                    if st.button(f"Marcar {op['letra']}", key=f"{key_prefix}_q{q['num']}_{op['letra']}", type=btn_t, width="stretch"):
-                        st_data["respostas"][q["num"]] = op["letra"]
-                        if q_idx < qtd_itens - 1:
-                            st_data["idx_atual"] = q_idx + 1
-                        st.rerun()
+  .nav-strip {{
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 12px; margin-top: 12px; border-top: 1px solid #e2e8f0;
+  }}
 
-        st.write("")
-        nav1, nav2, nav3 = st.columns([1, 1, 1.3])
-        with nav1:
-            if st.button("⬅️ Questão Anterior", disabled=(q_idx == 0), width="stretch", key=f"{key_prefix}_prev"):
-                st_data["idx_atual"] = max(0, q_idx - 1)
-                st.rerun()
-        with nav2:
-            if st.button("Próxima Questão ➡️", disabled=(q_idx >= qtd_itens - 1), width="stretch", key=f"{key_prefix}_next"):
-                st_data["idx_atual"] = min(qtd_itens - 1, q_idx + 1)
-                st.rerun()
-        with nav3:
-            if st.button("✅ Finalizar e Entregar Caderno", type="primary", width="stretch", key=f"{key_prefix}_finish"):
-                st_data["elapsed_final"] = int(min(tempo_seg, time.time() - st_data["start_ts"]))
-                st_data["status"] = "finished"
-                st.rerun()
+  /* Coluna lateral de mapa de questões */
+  .palette {{ padding: 12px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; }}
+  .pal-title {{ font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #475569; letter-spacing: 0.04em; }}
+  .pal-grid {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }}
+  .p-dot {{
+    height: 28px; border: 1px solid #cbd5e1; border-radius: 3px; background: #ffffff;
+    font-family: ui-monospace, monospace; font-size: 0.73rem; font-weight: 700;
+    cursor: pointer; color: #334155;
+  }}
+  .p-dot.cur {{ border: 2px solid #0f172a; font-weight: 800; }}
+  .p-dot.ans {{ background: #dbeafe; border-color: #3b82f6; color: #1e3a8a; }}
+  .p-dot.ok {{ background: #dcfce7; border-color: #16a34a; color: #14532d; }}
+  .p-dot.bad {{ background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }}
 
-        # Grade rápida da Folha de Respostas
-        with st.expander(f"🗂️ Mapa da Folha de Respostas ({len(st_data['respostas'])}/{qtd_itens} marcadas)", expanded=False):
-            g_cols = st.columns(min(9, qtd_itens))
-            for i, qi in enumerate(questoes):
-                resp = st_data["respostas"].get(qi["num"], "—")
-                with g_cols[i % len(g_cols)]:
-                    if st.button(f"{qi['num']}:{resp}", key=f"{key_prefix}_jmp_{i}", width="stretch"):
-                        st_data["idx_atual"] = i
-                        st.rerun()
-        return
-
-    # STATUS == FINISHED
-    questoes = st_data["questoes"]
-    respostas = st_data["respostas"]
-    acertos = sum(1 for q in questoes if respostas.get(q["num"]) == q["gabarito"])
-    brancos = sum(1 for q in questoes if q["num"] not in respostas)
-    erros = qtd_itens - acertos - brancos
-    taxa = acertos / max(1, qtd_itens)
-
-    tabela_pct = [
-        (0.25, 10), (0.38, 20), (0.48, 30), (0.55, 40), (0.62, 50),
-        (0.70, 65), (0.77, 75), (0.84, 85), (0.91, 95), (0.97, 99)
-    ]
-    pct = 5
-    for lim, pv in tabela_pct:
-        if taxa >= lim:
-            pct = pv
-    apto = pct >= corte_percentil
-
-    if not st_data.get("registrado"):
-        st_data["registrado"] = True
-        reg = {
-            "categoria": "Inteligência Geral",
-            "exame": f"Matrizes Lógicas Não-Verbais ({qtd_itens} itens)",
-            "subtipo": "matrizes",
-            "acertos": acertos,
-            "erros": erros,
-            "omissoes": brancos,
-            "pontos": acertos,
-            "percentil": pct,
-            "tempo_seg": st_data.get("elapsed_final", tempo_seg),
-            "apto": apto,
-            "corte_percentil": corte_percentil,
-        }
-        st.session_state.setdefault("psico_historico", []).append(reg)
-        st_data["last_reg"] = reg
-
-    cor_st = "success" if apto else "danger"
-    txt_st = f"✅ APTO NO SIMULADO (Percentil P{pct} ≥ P{corte_percentil})" if apto else f"⚠️ ABAIXO DO CORTE (Percentil P{pct} < P{corte_percentil})"
-    st.markdown(f"""
-    <div class="card border-start border-4 border-{cor_st} p-3 rounded-3 mb-3 bg-white">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <strong style="font-size:1.08rem;">🧠 Resultado • Inteligência Geral (Matrizes Progressivas)</strong>
-            <span class="badge bg-{cor_st} px-3 py-2 rounded-pill">{txt_st}</span>
-        </div>
+  .explain-box {{
+    display: none; margin-top: 10px; padding: 8px 10px; border-radius: 4px;
+    background: #f1f5f9; border-left: 3px solid #0f172a; font-size: 0.8rem; color: #1e293b;
+  }}
+  .res-bar {{
+    display: none; border-top: 2px solid #0f172a; background: #f1f5f9; padding: 12px 14px;
+  }}
+  .proto-bar {{ display: flex; gap: 6px; margin-top: 8px; }}
+  .proto-in {{
+    flex: 1; font-family: ui-monospace, monospace; font-size: 0.76rem;
+    padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;
+  }}
+</style>
+</head>
+<body>
+<div class="ws">
+  <div class="cmd-bar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="code-pill" id="uiSigla"></span>
+      <span style="font-size:0.93rem; font-weight:700;" id="uiNome"></span>
     </div>
-    """, unsafe_allow_html=True)
+    <div style="display:flex; align-items:center; gap:8px;">
+      <div class="clock" id="uiClock">00:00</div>
+      <button class="btn btn-primary" id="btnBegin" onclick="startExam()">Iniciar Caderno</button>
+      <button class="btn btn-danger" id="btnFinish" onclick="finishExam(false)" style="display:none;">Finalizar</button>
+      <button class="btn btn-ghost" onclick="newSeed()">Novo Caderno</button>
+    </div>
+  </div>
 
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Acertos", f"{acertos}/{qtd_itens}", f"{taxa*100:.1f}%")
-    k2.metric("Erros", str(erros))
-    k3.metric("Em Branco", str(brancos))
-    k4.metric("Percentil Estimado", f"P{pct}", f"Tempo: {st_data.get('elapsed_final', 0)}s")
+  <div id="preCover" style="padding:26px 20px; text-align:center; background:#ffffff;">
+    <div style="max-width:540px; margin:0 auto;">
+      <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">Instruções de Aplicação</div>
+      <h3 style="margin:6px 0 8px 0; font-size:1.1rem; color:#0f172a;" id="covTitle"></h3>
+      <p style="font-size:0.86rem; color:#334155; line-height:1.5; margin-bottom:16px;" id="covDesc"></p>
+      <button class="btn btn-primary" style="padding:9px 22px; font-size:0.88rem;" onclick="startExam()">Abrir Caderno e Iniciar Cronômetro</button>
+    </div>
+  </div>
 
-    with st.expander("📖 Ver Gabarito Comentado Lógica por Lógica", expanded=False):
-        for q in questoes:
-            marc = respostas.get(q["num"], "Em branco")
-            ok = marc == q["gabarito"]
-            icone = "✅" if ok else "❌"
-            st.markdown(
-                f"{icone} **Questão {q['num']} ({q['serie']})** — Sua resposta: `{marc}` | "
-                f"**Gabarito: `{q['gabarito']}`**  \n"
-                f"<span class='text-secondary' style='font-size:0.86rem;'>💡 *Regra lógica:* {q['explicacao']}</span>",
-                unsafe_allow_html=True,
-            )
+  <div class="layout" id="examBody" style="display:none;">
+    <div class="stage">
+      <div>
+        <div class="q-head">
+          <span class="q-num" id="qNum">Item 1</span>
+          <span class="q-serie" id="qSerie"></span>
+        </div>
+        <div class="stimulus-frame" id="stimFrame"></div>
+        <div class="opts-label" id="optsLabel">Selecione a alternativa correta (atalhos de teclado 1–8):</div>
+        <div id="optsArea"></div>
+        <div class="explain-box" id="explainBox"></div>
+      </div>
 
-    b1, b2 = st.columns(2)
-    with b1:
-        if modo_bateria and on_registro_callback:
-            if st.button("➡️ Avançar para a Próxima Etapa da Bateria", type="primary", width="stretch", key=f"{key_prefix}_adv_bat"):
-                on_registro_callback(st_data["last_reg"])
-        else:
-            if st.button("🔁 Realizar Novo Simulado de Matrizes", type="primary", width="stretch", key=f"{key_prefix}_restart"):
-                st_data["seed"] = random.randint(100000, 9999999)
-                st_data["status"] = "setup"
-                st_data["registrado"] = False
-                st.rerun()
+      <div class="nav-strip">
+        <button class="btn btn-nav" onclick="goQ(curIdx - 1)">← Anterior</button>
+        <span style="font-size:0.78rem; color:#64748b; font-family:ui-monospace,monospace;" id="ansCount">0 respondidas</span>
+        <button class="btn btn-nav" onclick="goQ(curIdx + 1)">Próxima →</button>
+      </div>
+    </div>
+
+    <div class="palette">
+      <div class="pal-title">Folha de Respostas</div>
+      <div class="pal-grid" id="palGrid"></div>
+      <div style="font-size:0.74rem; color:#64748b; line-height:1.4; margin-top:auto;">
+        Dica: resolva primeiro os itens diretos e avance sem travar mais de 45s no mesmo problema.
+      </div>
+    </div>
+  </div>
+
+  <div class="res-bar" id="resBar">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong id="resSummary" style="font-size:0.9rem;"></strong>
+      <span class="code-pill" id="resVerdict"></span>
+    </div>
+    <div style="font-size:0.78rem; color:#334155; margin-top:4px;">
+      Clique em qualquer número na Folha de Respostas para revisar o item e ler a regra lógica comentada.
+    </div>
+    <div class="proto-bar">
+      <input type="text" class="proto-in" id="protoOut" readonly />
+      <button class="btn btn-primary" onclick="copyProto(this)">Copiar Código</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFG = {cfg_js};
+let seedVal = CFG.seed || 20270117;
+function rand() {{
+  seedVal = (seedVal * 1664525 + 1013904223) % 4294967296;
+  return seedVal / 4294967296;
+}}
+function randInt(n) {{ return Math.floor(rand() * n); }}
+function shuffle(arr) {{
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {{
+    const j = randInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }}
+  return a;
+}}
+
+// Primitivas SVG para Matrizes (G-36/G-38, Raven, WMT-2, BETA-3, MIG, R-1, TIG-NV)
+function drawPrim(shape, fillMode, count, rot, dotCorner=-1, sz=68) {{
+  const stroke = '#0f172a';
+  const fill = fillMode === 2 ? '#0f172a' : (fillMode === 1 ? '#cbd5e1' : 'none');
+  const posMap = {{
+    1: [[50,50,21]],
+    2: [[33,50,13],[67,50,13]],
+    3: [[50,29,11],[31,66,11],[69,66,11]],
+    4: [[32,32,11],[68,32,11],[32,68,11],[68,68,11]],
+    5: [[29,29,9.5],[71,29,9.5],[50,50,9.5],[29,71,9.5],[71,71,9.5]]
+  }};
+  const pts = posMap[Math.max(1, Math.min(5, count))] || posMap[1];
+  let g = '';
+  for (const [cx, cy, r] of pts) {{
+    if (shape === 0) g += `<circle cx="${{cx}}" cy="${{cy}}" r="${{r}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="2.8"/>`;
+    else if (shape === 1) g += `<rect x="${{cx-r}}" y="${{cy-r}}" width="${{2*r}}" height="${{2*r}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="2.8"/>`;
+    else if (shape === 2) g += `<polygon points="${{cx}},${{cy-r-2}} ${{cx+r+2}},${{cy+r}} ${{cx-r-2}},${{cy+r}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="2.8"/>`;
+    else if (shape === 3) g += `<polygon points="${{cx}},${{cy-r-2}} ${{cx+r+2}},${{cy}} ${{cx}},${{cy+r+2}} ${{cx-r-2}},${{cy}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="2.8"/>`;
+    else {{
+      g += `<line x1="${{cx}}" y1="${{cy+r}}" x2="${{cx}}" y2="${{cy-r}}" stroke="${{stroke}}" stroke-width="3.2" stroke-linecap="round"/>`;
+      g += `<polyline points="${{cx-9}},${{cy-r+10}} ${{cx}},${{cy-r}} ${{cx+9}},${{cy-r+10}}" fill="none" stroke="${{stroke}}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }}
+  }}
+  if (rot) g = `<g transform="rotate(${{rot}} 50 50)">${{g}}</g>`;
+  if (dotCorner >= 0) {{
+    const dc = [[20,20],[80,20],[80,80],[20,80]][dotCorner % 4];
+    g += `<circle cx="${{dc[0]}}" cy="${{dc[1]}}" r="5.5" fill="#2563eb"/>`;
+  }}
+  return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 100 100">${{g}}</svg>`;
+}}
+
+function drawBoolMask(mask, sz=68) {{
+  const segs = [
+    '<line x1="20" y1="20" x2="80" y2="20" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>',
+    '<line x1="20" y1="80" x2="80" y2="80" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>',
+    '<line x1="20" y1="20" x2="20" y2="80" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>',
+    '<line x1="80" y1="20" x2="80" y2="80" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>',
+    '<line x1="20" y1="20" x2="80" y2="80" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>',
+    '<line x1="80" y1="20" x2="20" y2="80" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>',
+    '<circle cx="50" cy="50" r="15" fill="none" stroke="#0f172a" stroke-width="3.2"/>',
+    '<circle cx="50" cy="50" r="5.5" fill="#0f172a"/>'
+  ];
+  let g = '';
+  for (let b = 0; b < 8; b++) if (mask & (1 << b)) g += segs[b];
+  if (!g) g = '<circle cx="50" cy="50" r="2" fill="#94a3b8"/>';
+  return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 100 100">${{g}}</svg>`;
+}}
+
+function missingSlotSvg(styleMode, sz=68) {{
+  if (styleMode === 'g38') {{
+    // Lacuna característica '(   )' tracejada do G-36 / G-38
+    return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 100 100">
+      <path d="M28,18 C14,34 14,66 28,82" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="5,4"/>
+      <path d="M72,18 C86,34 86,66 72,82" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="5,4"/>
+    </svg>`;
+  }}
+  if (styleMode === 'raven') {{
+    // Peça chanfrada estilo Raven
+    return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 100 100">
+      <path d="M10,20 L80,20 L92,50 L80,80 L10,80 L20,50 Z" fill="#f1f5f9" stroke="#0f172a" stroke-width="2.5" stroke-dasharray="5,4"/>
+    </svg>`;
+  }}
+  return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 100 100">
+    <rect x="8" y="8" width="84" height="84" rx="6" fill="#f8fafc" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6,4"/>
+    <text x="50" y="59" text-anchor="middle" font-size="28" font-weight="800" fill="#2563eb">?</text>
+  </svg>`;
+}}
+
+// Dominó SVG (0..6 pontos em cima e embaixo)
+function drawDominoHalfPips(val, ox, oy, w, h) {{
+  const cx = ox + w/2, cy = oy + h/2;
+  const dx = w * 0.27, dy = h * 0.27;
+  const map = {{
+    0: [],
+    1: [[cx, cy]],
+    2: [[cx-dx, cy-dy], [cx+dx, cy+dy]],
+    3: [[cx-dx, cy-dy], [cx, cy], [cx+dx, cy+dy]],
+    4: [[cx-dx, cy-dy], [cx+dx, cy-dy], [cx-dx, cy+dy], [cx+dx, cy+dy]],
+    5: [[cx-dx, cy-dy], [cx+dx, cy-dy], [cx, cy], [cx-dx, cy+dy], [cx+dx, cy+dy]],
+    6: [[cx-dx, cy-dy], [cx+dx, cy-dy], [cx-dx, cy], [cx+dx, cy], [cx-dx, cy+dy], [cx+dx, cy+dy]]
+  }};
+  return (map[val] || []).map(p => `<circle cx="${{p[0]}}" cy="${{p[1]}}" r="3.1" fill="#0f172a"/>`).join('');
+}}
+
+function svgDomino(topVal, botVal, isBlank=false, userTop=null, userBot=null) {{
+  const w = 42, h = 78;
+  if (isBlank) {{
+    const hasU = (userTop !== null || userBot !== null);
+    let pips = '';
+    if (userTop !== null) pips += drawDominoHalfPips(userTop, 2, 2, 38, 36);
+    if (userBot !== null) pips += drawDominoHalfPips(userBot, 2, 40, 38, 36);
+    return `<svg width="${{w}}" height="${{h}}" viewBox="0 0 42 78">
+      <rect x="2" y="2" width="38" height="74" rx="5" fill="${{hasU ? '#eff6ff' : '#f8fafc'}}" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5,3"/>
+      <line x1="5" y1="39" x2="37" y2="39" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4,3"/>
+      ${{pips}}
+    </svg>`;
+  }}
+  return `<svg width="${{w}}" height="${{h}}" viewBox="0 0 42 78">
+    <rect x="2" y="2" width="38" height="74" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>
+    <line x1="5" y1="39" x2="37" y2="39" stroke="#0f172a" stroke-width="2"/>
+    ${{drawDominoHalfPips(topVal, 2, 2, 38, 36)}}
+    ${{drawDominoHalfPips(botVal, 2, 40, 38, 36)}}
+  </svg>`;
+}}
+
+// Relógio Analógico SVG (h: 0..11, mStep: 0..11 onde cada passo = 5 min)
+function svgClock(h, mStep, sz=68, isMissing=false) {{
+  if (isMissing) {{
+    return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="42" fill="#f8fafc" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6,4"/>
+      <text x="50" y="59" text-anchor="middle" font-size="28" font-weight="800" fill="#2563eb">?</text>
+    </svg>`;
+  }}
+  let ticks = '';
+  for (let k = 0; k < 12; k++) {{
+    const ang = (k * 30 - 90) * Math.PI / 180;
+    const r1 = (k % 3 === 0) ? 34 : 37;
+    const r2 = 41;
+    const w = (k % 3 === 0) ? 2.6 : 1.5;
+    ticks += `<line x1="${{50 + r1*Math.cos(ang)}}" y1="${{50 + r1*Math.sin(ang)}}" x2="${{50 + r2*Math.cos(ang)}}" y2="${{50 + r2*Math.sin(ang)}}" stroke="#475569" stroke-width="${{w}}"/>`;
+  }}
+  const angH = (((h % 12) + 12) % 12 * 30 - 90) * Math.PI / 180;
+  const angM = (((mStep % 12) + 12) % 12 * 30 - 90) * Math.PI / 180;
+  const hx = 50 + 21 * Math.cos(angH), hy = 50 + 21 * Math.sin(angH);
+  const mx = 50 + 33 * Math.cos(angM), my = 50 + 33 * Math.sin(angM);
+  return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#0f172a" stroke-width="2.6"/>
+    ${{ticks}}
+    <line x1="50" y1="50" x2="${{mx}}" y2="${{my}}" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="50" y1="50" x2="${{hx}}" y2="${{hy}}" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="50" cy="50" r="3.4" fill="#0f172a"/>
+  </svg>`;
+}}
+
+function genQuestions() {{
+  const qs = [];
+  const sub = CFG.subtipo;
+  const N = CFG.qtd;
+
+  if (sub === 'd70') {{
+    for (let i = 0; i < N; i++) {{
+      const tier = i / Math.max(1, N);
+      let stones = []; // array of [t, b]
+      let layout = 'grid3x2';
+      let ans = [0, 0];
+      let exp = '';
+
+      if (tier < 0.34) {{
+        // Série 1: Progressão constante mod 7 em sequência de 6 pedras
+        layout = 'seq6';
+        const t0 = randInt(7), b0 = randInt(7);
+        const dt = 1 + randInt(3), db = (7 - (1 + randInt(2))) % 7;
+        for (let k = 0; k < 5; k++) {{
+          stones.push([(t0 + k*dt) % 7, (b0 + k*db) % 7]);
+        }}
+        ans = [(t0 + 5*dt) % 7, (b0 + 5*db) % 7];
+        exp = `Em base 7 (0 a 6), a metade superior avança +${{dt}} por pedra e a inferior varia ${{(db > 3) ? (db - 7) : ('+' + db)}} por pedra.`;
+      }} else if (tier < 0.68) {{
+        // Série 2: Grade 3x3 de dominós (soma ou permutação mod 7 por linha)
+        layout = 'grid3x3';
+        const mode = i % 2;
+        for (let r = 0; r < 3; r++) {{
+          const a1 = randInt(7), b1 = randInt(7);
+          const a2 = randInt(7), b2 = randInt(7);
+          const a3 = mode === 0 ? ((a1 + a2) % 7) : ((a1 - a2 + 7) % 7);
+          const b3 = mode === 0 ? ((b1 + b2) % 7) : ((b1 + b2) % 7);
+          if (r < 2) {{
+            stones.push([a1,b1], [a2,b2], [a3,b3]);
+          }} else {{
+            stones.push([a1,b1], [a2,b2]);
+            ans = [a3, b3];
+          }}
+        }}
+        exp = mode === 0
+          ? 'Em cada linha horizontal, a 3ª pedra equivale à soma (módulo 7) da 1ª com a 2ª pedra.'
+          : 'Em cada linha, o topo da 3ª pedra é (1ª − 2ª mod 7) e a base é (1ª + 2ª mod 7).';
+      }} else {{
+        // Série 3: Anel Radial / Estrela de 8 dominós com simetria oposta ou passo alternado
+        layout = 'ring8';
+        const baseT = randInt(7), baseB = randInt(7);
+        const step = 1 + randInt(2);
+        for (let k = 0; k < 7; k++) {{
+          const t = (baseT + k * step) % 7;
+          const b = (k % 2 === 0) ? t : ((baseB + k) % 7);
+          stones.push([t, b]);
+        }}
+        const t7 = (baseT + 7 * step) % 7;
+        const b7 = (baseB + 7) % 7;
+        ans = [t7, b7];
+        exp = `No anel radial horário, o topo soma +${{step}} (mod 7) a cada posição e nas posições ímpares a base segue progressão +1 a partir de ${{baseB}}.`;
+      }}
+
+      qs.push({{
+        kind: 'd70',
+        serie: tier < 0.34 ? 'Bloco I • Séries em Base 7' : (tier < 0.68 ? 'Bloco II • Matrizes de Dominós' : 'Bloco III • Anel Radial'),
+        layout, stones, ans, exp,
+        userTop: null, userBot: null
+      }});
+    }}
+    return qs;
+  }}
+
+  if (sub === 'relogios_c') {{
+    for (let i = 0; i < N; i++) {{
+      const tier = i / Math.max(1, N);
+      let clocks = [];
+      let isGrid = tier >= 0.45;
+      let ans = [0, 0];
+      let exp = '';
+
+      if (!isGrid) {{
+        // Sequência de 5 relógios (4 visíveis + 1 oculto)
+        const h0 = randInt(12), m0 = randInt(12);
+        const dh = 1 + randInt(3);
+        const dm = -(1 + randInt(3));
+        const accel = (i % 2 === 1) ? 1 : 0;
+        let ch = h0, cm = m0;
+        for (let k = 0; k < 5; k++) {{
+          if (k < 4) clocks.push([ch, cm]);
+          else ans = [ch, cm];
+          ch = (ch + dh + k * accel + 120) % 12;
+          cm = (cm + dm - k * accel + 120) % 12;
+        }}
+        exp = accel === 0
+          ? `Ponteiro curto (horas) avança +${{dh}}h por relógio; ponteiro longo (minutos) recua ${{Math.abs(dm)*5}} min por relógio.`
+          : `Movimento acelerado: horas avançam +${{dh}}, +${{dh+1}}, +${{dh+2}}... enquanto minutos recuam progressivamente.`;
+      }} else {{
+        // Matriz 3x3 de relógios
+        const dhCol = 1 + randInt(3), dmCol = 2 + randInt(3);
+        const dhRow = 2 + randInt(2), dmRow = -(1 + randInt(2));
+        const h0 = randInt(12), m0 = randInt(12);
+        for (let r = 0; r < 3; r++) {{
+          for (let c = 0; c < 3; c++) {{
+            const hh = (h0 + r * dhRow + c * dhCol + 120) % 12;
+            const mm = (m0 + r * dmRow + c * dmCol + 120) % 12;
+            if (r === 2 && c === 2) ans = [hh, mm];
+            else clocks.push([hh, mm]);
+          }}
+        }}
+        exp = `Na matriz 3×3: a cada coluna as horas somam +${{dhCol}}h e minutos +${{dmCol*5}}min; a cada linha as horas somam +${{dhRow}}h e minutos ${{dmRow*5}}min.`;
+      }}
+
+      const opts = [ans];
+      while (opts.length < 4) {{
+        const cand = [(ans[0] + randInt(5) - 2 + 12) % 12, (ans[1] + randInt(5) - 2 + 12) % 12];
+        if (!opts.some(o => o[0] === cand[0] && o[1] === cand[1])) opts.push(cand);
+      }}
+      const sh = shuffle(opts);
+      const ansIdx = sh.findIndex(o => o[0] === ans[0] && o[1] === ans[1]);
+      qs.push({{
+        kind: 'clock',
+        serie: isGrid ? 'Forma C • Matriz 3×3 de Relógios' : 'Forma C • Série Cronológica',
+        isGrid, clocks, opts: sh, ansIdx, exp, userAns: null
+      }});
+    }}
+    return qs;
+  }}
+
+  if (sub === 'tig_nv') {{
+    for (let i = 0; i < N; i++) {{
+      const ruleType = i % 3;
+      const targetShape = randInt(5);
+      const targetCount = 2 + (i % 4);
+      const targetFill = i % 3;
+      let triad = [];
+      let correctSvg = '';
+      let distractors = [];
+      let exp = '';
+
+      if (ruleType === 0) {{
+        // Mesma quantidade de elementos, formas e rotações livres
+        for (let k = 0; k < 3; k++) triad.push(drawPrim((targetShape + k) % 5, (k) % 3, targetCount, k * 45));
+        correctSvg = drawPrim((targetShape + 3) % 5, 2, targetCount, 90);
+        for (let d = 1; d <= 5; d++) {{
+          const wrongCnt = ((targetCount + d - 1) % 5) + 1;
+          distractors.push(drawPrim((targetShape + d) % 5, d % 3, wrongCnt === targetCount ? ((targetCount % 5) + 1) : wrongCnt, d * 45));
+        }}
+        exp = `Invariante da tríade: todas as figuras contêm exatamente ${{targetCount}} elementos internos, independentemente da forma ou preenchimento.`;
+      }} else if (ruleType === 1) {{
+        // Mesma quantidade de segmentos ativos na máscara booleana (ex: exatamente 4 traços)
+        const targetBits = 3 + (i % 3); // 3, 4 ou 5 traços
+        const masksWithBits = [];
+        const masksOther = [];
+        for (let m = 1; m < 255; m++) {{
+          let b = 0; for (let k = 0; k < 8; k++) if (m & (1<<k)) b++;
+          if (b === targetBits) masksWithBits.push(m);
+          else if (Math.abs(b - targetBits) <= 2) masksOther.push(m);
+        }}
+        const pick = shuffle(masksWithBits);
+        triad = [drawBoolMask(pick[0]), drawBoolMask(pick[1]), drawBoolMask(pick[2])];
+        correctSvg = drawBoolMask(pick[3]);
+        const wrongPick = shuffle(masksOther);
+        for (let d = 0; d < 5; d++) distractors.push(drawBoolMask(wrongPick[d]));
+        exp = `Invariante estrutural: as três figuras da tríade são compostas por exatamente ${{targetBits}} segmentos geométricos.`;
+      }} else {{
+        // Mesmo preenchimento + marcador azul no mesmo quadrante relativo
+        const corner = i % 4;
+        for (let k = 0; k < 3; k++) triad.push(drawPrim((k + i) % 5, targetFill, 1 + (k % 3), 0, corner));
+        correctSvg = drawPrim((i + 3) % 5, targetFill, 2, 0, corner);
+        for (let d = 0; d < 5; d++) {{
+          distractors.push(drawPrim((i + d) % 5, (targetFill + (d%2) + 1) % 3, 1 + (d % 3), 0, (corner + d + 1) % 4));
+        }}
+        exp = 'Invariante dupla: mesmo padrão de preenchimento interno combinado à mesma posição topológica do ponto marcador.';
+      }}
+
+      const allOpts = shuffle([{{ svg: correctSvg, ok: true }}, ...distractors.map(s => ({{ svg: s, ok: false }}))]);
+      qs.push({{
+        kind: 'triad',
+        serie: 'TIG-NV • Classificação Conceitual',
+        triad,
+        opts: allOpts.map(o => o.svg),
+        ansIdx: allOpts.findIndex(o => o.ok),
+        exp,
+        userAns: null
+      }});
+    }}
+    return qs;
+  }}
+
+  // Matrizes: G-38, G-36, Raven, WMT-2, BETA-3, MIG, R1-B
+  for (let i = 0; i < N; i++) {{
+    const frac = i / Math.max(1, N);
+    const is2x2 = (sub === 'beta3') || (frac < 0.25 && (sub === 'g38' || sub === 'g36' || sub === 'r1_b' || sub === 'mig'));
+    const numOpts = (sub === 'beta3' || sub === 'mig') ? 5
+                  : (sub === 'wmt2') ? 8
+                  : (sub === 'raven' ? (frac < 0.34 ? 6 : 8) : 6);
+    const slotStyle = (sub === 'g38' || sub === 'g36') ? 'g38' : (sub === 'raven' ? 'raven' : 'std');
+
+    let cells = [];
+    let correctSvg = '';
+    let distractors = [];
+    let serie = '';
+    let exp = '';
+
+    if (is2x2) {{
+      serie = 'Série Inicial • Analogia 2×2';
+      const sh1 = randInt(4), sh2 = (sh1 + 1 + randInt(3)) % 5;
+      const fl1 = randInt(3), fl2 = (fl1 + 1) % 3;
+      const cnt = 1 + randInt(3);
+      // [sh1,fl1] -> [sh1,fl2] :: [sh2,fl1] -> [sh2,fl2]
+      cells = [
+        drawPrim(sh1, fl1, cnt, 0),
+        drawPrim(sh1, fl2, cnt, 90),
+        drawPrim(sh2, fl1, cnt, 0)
+      ];
+      correctSvg = drawPrim(sh2, fl2, cnt, 90);
+      distractors.push(
+        drawPrim(sh2, fl1, cnt, 90),
+        drawPrim(sh1, fl2, cnt, 90),
+        drawPrim(sh2, fl2, cnt, 0),
+        drawPrim(sh2, (fl2+1)%3, (cnt%4)+1, 90),
+        drawPrim((sh2+1)%5, fl2, cnt, 180),
+        drawPrim(sh1, fl1, (cnt%4)+1, 270),
+        drawPrim((sh2+2)%5, fl1, cnt, 45)
+      );
+      exp = 'Analogia 2×2: da esquerda para a direita a figura gira 90° e altera o preenchimento interno, preservando forma e quantidade da linha.';
+    }} else if (frac < 0.62 && sub !== 'wmt2') {{
+      serie = 'Série Intermediária • Progressão & Quadrado Latino 3×3';
+      const shapes = shuffle([0,1,2,3,4]).slice(0, 3);
+      const fills = shuffle([0,1,2]);
+      const rots = [0, 90, 180];
+      for (let r = 0; r < 3; r++) {{
+        for (let c = 0; c < 3; c++) {{
+          const s = shapes[(r + c) % 3];
+          const f = fills[(r + 2*c) % 3];
+          const cnt = 1 + c;
+          const rot = rots[r];
+          const svg = drawPrim(s, f, cnt, rot);
+          if (r === 2 && c === 2) correctSvg = svg;
+          else cells.push(svg);
+        }}
+      }}
+      const cs = shapes[(2+2)%3], cf = fills[(2+4)%3];
+      distractors.push(
+        drawPrim(cs, (cf+1)%3, 3, 180),
+        drawPrim(shapes[0], cf, 3, 180),
+        drawPrim(cs, cf, 2, 180),
+        drawPrim(cs, cf, 3, 90),
+        drawPrim(shapes[2], (cf+2)%3, 1, 0),
+        drawPrim(cs, (cf+2)%3, 4, 180),
+        drawPrim((cs+1)%5, cf, 3, 270)
+      );
+      exp = 'Permutação matricial: cada forma e preenchimento ocorre uma única vez por linha/coluna; quantidade cresce por coluna (1, 2, 3) e rotação por linha (0°, 90°, 180°).';
+    }} else {{
+      serie = 'Série Avançada • Álgebra Visual de Traços (União / XOR)';
+      const opType = i % 2; // 0 = XOR, 1 = União
+      let m33 = 0;
+      for (let r = 0; r < 3; r++) {{
+        let m1 = 1 + randInt(126);
+        let m2 = 1 + randInt(126);
+        if (m1 === m2) m2 = (m2 ^ 15) || 7;
+        const m3 = (opType === 0) ? (m1 ^ m2) : (m1 | m2);
+        if (r < 2) {{
+          cells.push(drawBoolMask(m1), drawBoolMask(m2), drawBoolMask(m3));
+        }} else {{
+          if (m3 === 0) {{ m2 ^= 3; }}
+          m33 = (opType === 0) ? (m1 ^ m2) : (m1 | m2);
+          cells.push(drawBoolMask(m1), drawBoolMask(m2));
+          correctSvg = drawBoolMask(m33);
+        }}
+      }}
+      const used = new Set([m33]);
+      for (let bit = 0; bit < 8 && distractors.length < 7; bit++) {{
+        const cand = (m33 ^ (1 << bit)) || 3;
+        if (!used.has(cand)) {{ used.add(cand); distractors.push(drawBoolMask(cand)); }}
+      }}
+      exp = opType === 0
+        ? 'Operação XOR (diferença simétrica): sobrepondo a 1ª e a 2ª colunas, traços em comum se anulam e permanecem apenas os traços exclusivos na 3ª coluna.'
+        : 'Superposição aditiva (União): a 3ª figura de cada linha reúne todos os segmentos presentes na 1ª e na 2ª figuras.';
+    }}
+
+    const pool = [{{ svg: correctSvg, ok: true }}];
+    for (const d of distractors) {{
+      if (pool.length >= numOpts) break;
+      pool.push({{ svg: d, ok: false }});
+    }}
+    const sh = shuffle(pool);
+    qs.push({{
+      kind: 'matrix',
+      is2x2,
+      slotStyle,
+      serie,
+      cells,
+      opts: sh.map(x => x.svg),
+      ansIdx: sh.findIndex(x => x.ok),
+      exp,
+      userAns: null
+    }});
+  }}
+  return qs;
+}}
+
+let questions = [];
+let curIdx = 0;
+let running = false;
+let finished = false;
+let timeLeft = CFG.tempoSeg;
+let timerId = null;
+
+function fmtClock(s) {{
+  const m = Math.floor(Math.max(0, s) / 60);
+  const sec = Math.max(0, s) % 60;
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}}
+
+function initUI() {{
+  document.getElementById('uiSigla').textContent = CFG.sigla;
+  document.getElementById('uiNome').textContent = CFG.nome;
+  document.getElementById('covTitle').textContent = `${{CFG.nome}} (${{CFG.qtd}} itens • ${{Math.round(CFG.tempoSeg/60)}} min)`;
+  document.getElementById('covDesc').textContent = CFG.descricao;
+  document.getElementById('uiClock').textContent = fmtClock(timeLeft);
+  questions = genQuestions();
+  curIdx = 0;
+}}
+
+function startExam() {{
+  if (running) return;
+  running = true; finished = false;
+  document.getElementById('preCover').style.display = 'none';
+  document.getElementById('examBody').style.display = 'grid';
+  document.getElementById('btnBegin').style.display = 'none';
+  document.getElementById('btnFinish').style.display = 'inline-block';
+  document.getElementById('resBar').style.display = 'none';
+  renderQuestion();
+  renderPalette();
+
+  timerId = setInterval(() => {{
+    timeLeft--;
+    const clk = document.getElementById('uiClock');
+    clk.textContent = fmtClock(timeLeft);
+    if (timeLeft <= 30) clk.classList.add('warn');
+    if (timeLeft <= 0) finishExam(true);
+  }}, 1000);
+}}
+
+function isAnswered(q) {{
+  if (q.kind === 'd70') return q.userTop !== null && q.userBot !== null;
+  return q.userAns !== null;
+}}
+
+function isCorrect(q) {{
+  if (q.kind === 'd70') return q.userTop === q.ans[0] && q.userBot === q.ans[1];
+  return q.userAns === q.ansIdx;
+}}
+
+function renderQuestion() {{
+  const q = questions[curIdx];
+  document.getElementById('qNum').textContent = `Problema ${{curIdx + 1}} de ${{questions.length}}`;
+  document.getElementById('qSerie').textContent = q.serie;
+
+  const frame = document.getElementById('stimFrame');
+  const optsArea = document.getElementById('optsArea');
+  const lbl = document.getElementById('optsLabel');
+
+  if (q.kind === 'd70') {{
+    lbl.textContent = 'Selecione a pontuação da pedra tracejada (Superior 0–6 e Inferior 0–6):';
+    if (q.layout === 'seq6') {{
+      let h = '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center;">';
+      q.stones.forEach(s => h += svgDomino(s[0], s[1], false));
+      h += svgDomino(0, 0, true, q.userTop, q.userBot);
+      h += '</div>';
+      frame.innerHTML = h;
+    }} else if (q.layout === 'grid3x3') {{
+      let h = '<div style="display:grid; grid-template-columns:repeat(3, 46px); gap:8px;">';
+      q.stones.forEach(s => h += svgDomino(s[0], s[1], false));
+      h += svgDomino(0, 0, true, q.userTop, q.userBot);
+      h += '</div>';
+      frame.innerHTML = h;
+    }} else {{
+      // Anel radial de 8 pedras
+      let h = '<div style="display:grid; grid-template-columns:repeat(4, 48px); gap:10px; align-items:center;">';
+      // 0 1 2 3 em cima, 7 6 5 4 embaixo em sentido horário
+      const topRow = [q.stones[0], q.stones[1], q.stones[2], q.stones[3]];
+      topRow.forEach(s => h += svgDomino(s[0], s[1], false));
+      h += svgDomino(0, 0, true, q.userTop, q.userBot); // pos 7 fecha o anel à esquerda inferior
+      h += svgDomino(q.stones[6][0], q.stones[6][1], false);
+      h += svgDomino(q.stones[5][0], q.stones[5][1], false);
+      h += svgDomino(q.stones[4][0], q.stones[4][1], false);
+      h += '</div>';
+      frame.innerHTML = h;
+    }}
+
+    let pk = '<div class="dom-picker">';
+    pk += '<div class="dom-row"><span class="dom-lbl">Metade Superior:</span><div style="display:flex;gap:4px;">';
+    for (let v = 0; v <= 6; v++) {{
+      const cls = (q.userTop === v) ? 'dom-btn sel' : 'dom-btn';
+      pk += `<button class="${{cls}}" onclick="pickDom('top', ${{v}})">${{v}}</button>`;
+    }}
+    pk += '</div></div><div class="dom-row" style="margin-bottom:0;"><span class="dom-lbl">Metade Inferior:</span><div style="display:flex;gap:4px;">';
+    for (let v = 0; v <= 6; v++) {{
+      const cls = (q.userBot === v) ? 'dom-btn sel' : 'dom-btn';
+      pk += `<button class="${{cls}}" onclick="pickDom('bot', ${{v}})">${{v}}</button>`;
+    }}
+    pk += '</div></div></div>';
+    optsArea.innerHTML = pk;
+  }} else if (q.kind === 'clock') {{
+    lbl.textContent = 'Assinale o relógio que completa a lei horária/minutária (A a D):';
+    if (!q.isGrid) {{
+      let h = '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center;">';
+      q.clocks.forEach(c => h += svgClock(c[0], c[1], 68, false));
+      h += svgClock(0, 0, 68, true);
+      h += '</div>';
+      frame.innerHTML = h;
+    }} else {{
+      let h = '<div style="display:grid; grid-template-columns:repeat(3, 68px); gap:8px;">';
+      q.clocks.forEach(c => h += svgClock(c[0], c[1], 64, false));
+      h += svgClock(0, 0, 64, true);
+      h += '</div>';
+      frame.innerHTML = h;
+    }}
+    const letters = ['A','B','C','D'];
+    let oh = '<div class="opts-grid">';
+    q.opts.forEach((c, idx) => {{
+      let cls = 'opt-card';
+      if (q.userAns === idx) cls += ' sel';
+      if (finished) {{
+        if (idx === q.ansIdx) cls += ' ok';
+        else if (q.userAns === idx) cls += ' bad';
+      }}
+      oh += `<div class="${{cls}}" onclick="pickOpt(${{idx}})"><span class="opt-tag">${{letters[idx]}}</span>${{svgClock(c[0], c[1], 60, false)}}</div>`;
+    }});
+    oh += '</div>';
+    optsArea.innerHTML = oh;
+  }} else if (q.kind === 'triad') {{
+    lbl.textContent = 'Qual alternativa pertence à mesma classe lógica da tríade acima?';
+    let h = '<div style="text-align:center;"><div style="font-size:0.72rem;font-weight:700;color:#64748b;margin-bottom:6px;">TRÍADE DE REFERÊNCIA</div><div style="display:flex;gap:14px;justify-content:center;">';
+    q.triad.forEach(s => h += `<div style="border:1px solid #cbd5e1;padding:6px;border-radius:4px;background:#fff;">${{s}}</div>`);
+    h += '</div></div>';
+    frame.innerHTML = h;
+    renderStandardOpts(q);
+  }} else {{
+    lbl.textContent = `Escolha a peça que preenche a lacuna (1 a ${{q.opts.length}}):`;
+    const cols = q.is2x2 ? 2 : 3;
+    const sz = q.is2x2 ? 78 : 66;
+    let h = `<div style="display:grid; grid-template-columns:repeat(${{cols}}, ${{sz+8}}px); gap:8px; align-items:center; justify-items:center;">`;
+    q.cells.forEach(s => h += `<div style="border:1px solid #e2e8f0; border-radius:4px; background:#fff; padding:2px;">${{s}}</div>`);
+    h += `<div>${{missingSlotSvg(q.slotStyle, sz)}}</div></div>`;
+    frame.innerHTML = h;
+    renderStandardOpts(q);
+  }}
+
+  const expBox = document.getElementById('explainBox');
+  if (finished) {{
+    expBox.style.display = 'block';
+    const gabaritoTxt = (q.kind === 'd70')
+      ? `Gabarito: [${{q.ans[0]}} / ${{q.ans[1]}}]`
+      : `Gabarito: Alternativa ${{q.kind === 'clock' ? ['A','B','C','D'][q.ansIdx] : (q.ansIdx + 1)}}`;
+    expBox.innerHTML = `<strong>${{gabaritoTxt}}</strong> — ${{q.exp}}`;
+  }} else {{
+    expBox.style.display = 'none';
+  }}
+
+  const respCount = questions.filter(isAnswered).length;
+  document.getElementById('ansCount').textContent = `${{respCount}} / ${{questions.length}} respondidas`;
+}}
+
+function renderStandardOpts(q) {{
+  let oh = '<div class="opts-grid">';
+  q.opts.forEach((svgStr, idx) => {{
+    let cls = 'opt-card';
+    if (q.userAns === idx) cls += ' sel';
+    if (finished) {{
+      if (idx === q.ansIdx) cls += ' ok';
+      else if (q.userAns === idx) cls += ' bad';
+    }}
+    oh += `<div class="${{cls}}" onclick="pickOpt(${{idx}})"><span class="opt-tag">${{idx + 1}}</span>${{svgStr}}</div>`;
+  }});
+  oh += '</div>';
+  document.getElementById('optsArea').innerHTML = oh;
+}}
+
+function pickOpt(idx) {{
+  if (!running || finished) return;
+  questions[curIdx].userAns = idx;
+  renderQuestion();
+  renderPalette();
+}}
+
+function pickDom(half, val) {{
+  if (!running || finished) return;
+  if (half === 'top') questions[curIdx].userTop = val;
+  else questions[curIdx].userBot = val;
+  renderQuestion();
+  renderPalette();
+}}
+
+function goQ(idx) {{
+  if (idx < 0 || idx >= questions.length) return;
+  curIdx = idx;
+  renderQuestion();
+  renderPalette();
+}}
+
+function renderPalette() {{
+  const g = document.getElementById('palGrid');
+  let h = '';
+  questions.forEach((q, i) => {{
+    let cls = 'p-dot';
+    if (i === curIdx) cls += ' cur';
+    if (finished) cls += isCorrect(q) ? ' ok' : ' bad';
+    else if (isAnswered(q)) cls += ' ans';
+    h += `<button class="${{cls}}" onclick="goQ(${{i}})">${{i + 1}}</button>`;
+  }});
+  g.innerHTML = h;
+}}
+
+document.addEventListener('keydown', (ev) => {{
+  if (!running || finished) return;
+  const q = questions[curIdx];
+  if (ev.key === 'ArrowRight') goQ(curIdx + 1);
+  else if (ev.key === 'ArrowLeft') goQ(curIdx - 1);
+  else if (q.kind !== 'd70') {{
+    const n = parseInt(ev.key, 10);
+    if (!isNaN(n) && n >= 1 && n <= q.opts.length) pickOpt(n - 1);
+  }}
+}});
+
+function finishExam(byTimeout) {{
+  if (finished) return;
+  clearInterval(timerId);
+  running = false; finished = true;
+  document.getElementById('btnFinish').style.display = 'none';
+
+  let A = 0, E = 0, O = 0;
+  questions.forEach(q => {{
+    if (!isAnswered(q)) O++;
+    else if (isCorrect(q)) A++;
+    else E++;
+  }});
+
+  const ratio = A / Math.max(1, questions.length);
+  const tab = [[0.20,5],[0.30,15],[0.40,25],[0.46,30],[0.54,45],[0.62,55],[0.70,70],[0.78,80],[0.86,90],[0.93,97]];
+  let pct = 1;
+  for (const [lim, p] of tab) if (ratio >= lim) pct = p;
+  const apto = pct >= CFG.cortePercentil;
+
+  document.getElementById('resBar').style.display = 'block';
+  document.getElementById('resSummary').textContent =
+    `${{CFG.sigla}} concluído: ${{A}} acertos de ${{questions.length}} (${{Math.round(ratio*100)}}%) | Erros: ${{E}} | Em branco: ${{O}}`;
+  const vd = document.getElementById('resVerdict');
+  vd.textContent = apto ? `APTO • P${{pct}}` : `ABAIXO DO CORTE • P${{pct}}`;
+  vd.style.background = apto ? '#065f46' : '#991b1b';
+  vd.style.color = '#ffffff';
+
+  const proto = `PSICO|RACIOCINIO|${{CFG.subtipo.toUpperCase()}}|NOME=${{CFG.sigla}}|CAT=INTELIGENCIA GERAL|A=${{A}}|E=${{E}}|O=${{O}}|P=${{A}}|PCT=${{pct}}|QOK=1|DET=${{A}}/${{questions.length}} acertos`;
+  document.getElementById('protoOut').value = proto;
+
+  renderQuestion();
+  renderPalette();
+}}
+
+function copyProto(btn) {{
+  const el = document.getElementById('protoOut');
+  el.select();
+  navigator.clipboard.writeText(el.value);
+  const old = btn.textContent;
+  btn.textContent = 'Copiado!';
+  setTimeout(() => btn.textContent = old, 1400);
+}}
+
+function newSeed() {{
+  clearInterval(timerId);
+  running = false; finished = false;
+  seedVal = (seedVal + 7919) % 2147483647;
+  timeLeft = CFG.tempoSeg;
+  document.getElementById('uiClock').classList.remove('warn');
+  document.getElementById('preCover').style.display = 'block';
+  document.getElementById('examBody').style.display = 'none';
+  document.getElementById('btnBegin').style.display = 'inline-block';
+  document.getElementById('btnFinish').style.display = 'none';
+  document.getElementById('resBar').style.display = 'none';
+  initUI();
+}}
+
+initUI();
+</script>
+</body>
+</html>"""
+
+    components.html(html_app, height=650, scrolling=True)
+    render_barra_sincronizacao(
+        key_prefix=key_prefix,
+        tipo_esperado="RACIOCINIO",
+        corte_percentil=corte_percentil,
+        modo_bateria=modo_bateria,
+        on_registro_callback=on_registro_callback,
+    )

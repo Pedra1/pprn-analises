@@ -1,12 +1,5 @@
 """
-Aba 5: Guia Oficial do Edital PPRN (Item 15 e Item 16 do Edital nº 002/2026 + 1º Termo de Retificação).
-Contém:
-- Cronograma oficial retificado com contagem regressiva automática para 08/01/2027 e 17/01/2027
-- Alerta especial de entrega obrigatória do Exame Toxicológico no mesmo dia e local (Item 16.2)
-- Checklist interativo anti-eliminação (Lápis preto nº 2, caneta transparente, documento, envelope opaco)
-- Tabela 15.1 completa (11 características do Perfil Profissiográfico)
-- Item 15.10.1 completo (9 indicadores incompatíveis/eliminatórios)
-- Regras da Entrevista Devolutiva (Resolução CFP nº 08/2025) e Recursos Administrativos.
+Guia Oficial do Edital PPRN — Item 15 (Avaliação Psicológica) e Item 16 (Exame Toxicológico).
 """
 
 import datetime
@@ -24,129 +17,94 @@ from src.psicotecnico.config_psico import (
 
 
 def render_aba_guia_edital():
-    """Renderiza o Guia Oficial do Edital PPRN sobre a Avaliação Psicológica."""
+    """Renderiza datas, exigências eliminatórias, checklist de 17/01, Tabela 15.1 e Item 15.10.1."""
     hoje = datetime.date.today()
     dias_conv = (DATA_CONVOCACAO_PSICO - hoje).days
     dias_prova = (DATA_APLICACAO_PSICO - hoje).days
 
-    st.subheader("📋 Regras Oficiais do Edital PPRN • Avaliação Psicológica (Item 15)")
-    st.caption(
-        "🏛️ FONTE OFICIAL HOMOLOGADA: Dados extraídos literalmente do Edital de Abertura nº 002/2026 "
-        "e do 1º Termo de Retificação (Edital nº 003/2026 — SEAD/SEAP-RN & Instituto Avalia)."
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Convocação Oficial", "08/01/2027", f"{dias_conv} dias" if dias_conv > 0 else "Ver edital")
+    c2.metric("Aplicação + Toxicológico", "17/01/2027", f"{dias_prova} dias" if dias_prova > 0 else "Eliminatório")
+    c3.metric("Preliminar / Devolutiva", "03 e 14/02", "Recursos: 15–16/02")
+    c4.metric("Polos de Aplicação", "4 Cidades RN", ", ".join(c.split("/")[0] for c in CIDADES_APLICACAO_PSICO))
+
+    st.markdown(
+        """
+        <div class="ws-panel" style="border-left: 4px solid #dc2626;">
+            <div class="ws-panel-header">
+                <span class="ws-panel-title">Exigências Críticas de Sala em 17/01/2027 (Itens 15.5.1 e 16.2)</span>
+                <span class="ws-tag ws-tag-alert">ELIMINATÓRIO</span>
+            </div>
+            <div style="font-size:0.85rem; color:#1e293b; line-height:1.55;">
+                <strong>1. Entrega conjunta do Exame Toxicológico (Item 16.2):</strong> O laudo toxicológico de larga janela
+                (mínimo de <strong>180 dias</strong>, queratina de cabelos/pelos/unhas, laboratório com acreditação
+                <strong>ISO/IEC 17025</strong> expressa no documento, acondicionado em <strong>envelope opaco lacrado</strong>)
+                deve ser entregue obrigatoriamente no <strong>mesmo dia e local da Avaliação Psicológica (17/01/2027)</strong>.<br>
+                <strong>2. Lápis Preto nº 2 obrigatório (Item 15.5.1):</strong> Além de caneta esferográfica transparente
+                (azul ou preta), o edital exige expressamente <strong>Lápis Preto nº 2</strong> para execução de testes expressivos/gráficos.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    # Cartões de destaque cronológico
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        sub_conv = f"Faltam {dias_conv} dias" if dias_conv > 0 else ("É HOJE!" if dias_conv == 0 else "Publicado")
-        st.markdown(f"""<div class="stat-card" style="border-top: 3px solid #0d6efd;">
-            <div class="stat-label"><i class="bi bi-megaphone-fill text-primary me-1"></i> Edital de Convocação</div>
-            <div class="stat-value text-primary" style="font-size:1.45rem;">08/01/2027</div>
-            <div class="stat-sub fw-bold text-secondary">{sub_conv} (Locais e Horários)</div>
-        </div>""", unsafe_allow_html=True)
-    with c2:
-        sub_prv = f"Faltam {dias_prova} dias" if dias_prova > 0 else ("HOJE!" if dias_prova == 0 else "Realizada")
-        st.markdown(f"""<div class="stat-card" style="border-top: 3px solid #dc3545;">
-            <div class="stat-label"><i class="bi bi-calendar-event-fill text-danger me-1"></i> Aplicação + Toxicológico</div>
-            <div class="stat-value text-danger" style="font-size:1.45rem;">17/01/2027</div>
-            <div class="stat-sub fw-bold text-danger">{sub_prv} • Caráter Eliminatório</div>
-        </div>""", unsafe_allow_html=True)
-    with c3:
-        st.markdown("""<div class="stat-card" style="border-top: 3px solid #6f42c1;">
-            <div class="stat-label"><i class="bi bi-chat-left-text-fill me-1" style="color:#6f42c1;"></i> Resultado & Devolutiva</div>
-            <div class="stat-value" style="color:#6f42c1; font-size:1.45rem;">03 e 14/02</div>
-            <div class="stat-sub fw-bold text-secondary">Preliminar 03/02 • Devolutiva 14/02</div>
-        </div>""", unsafe_allow_html=True)
-    with c4:
-        st.markdown("""<div class="stat-card" style="border-top: 3px solid #198754;">
-            <div class="stat-label"><i class="bi bi-geo-alt-fill text-success me-1"></i> Cidades de Aplicação</div>
-            <div class="stat-value text-success" style="font-size:1.35rem;">4 Polos RN</div>
-            <div class="stat-sub fw-bold text-secondary">Natal • Mossoró • Caicó • Pau dos Ferros</div>
-        </div>""", unsafe_allow_html=True)
-
-    st.write("")
-
-    # ALERTA CRÍTICO DO ITEM 16.2 + ITEM 15.5.1 (O que mais elimina candidatos distraídos!)
-    st.markdown("""
-    <div class="card bg-danger-subtle border-start border-4 border-danger p-3 rounded-3 shadow-sm mb-3">
-        <div class="fw-bold text-danger-emphasis mb-1" style="font-size:0.95rem;">
-            <i class="bi bi-exclamation-triangle-fill text-danger me-1"></i> DOIS ALERTAS CRÍTICOS DO EDITAL QUE ELIMINAM CANDIDATOS NO DIA 17/01/2027:
-        </div>
-        <div style="font-size:0.9rem; color:#58151c; line-height:1.6;">
-            <strong>1. Entrega Obrigatória do Exame Toxicológico no MESMO DIA E LOCAL (Item 16.2):</strong> Para o cargo de <strong>Policial Penal</strong>, o laudo do Exame Toxicológico (janela mínima de <strong>180 dias</strong>, cabelos/pelos/unhas, laboratório com acreditação <strong>ISO/IEC 17025</strong> expressa no laudo, em <strong>envelope opaco lacrado</strong> identificado) deve ser entregue <strong>obrigatoriamente em 17/01/2027 logo após concluir a Avaliação Psicológica</strong>! Como o laudo capilar leva de 7 a 15 dias úteis para ficar pronto, colete com antecedência!<br>
-            <strong>2. Lápis Preto nº 2 é Obrigatório (Item 15.5.1):</strong> Diferente da Prova Objetiva (onde só se exigia caneta), na Avaliação Psicológica o Edital exige expressamente <strong>Caneta esferográfica transparente (azul ou preta) E Lápis Preto nº 2</strong>! Leve pelo menos 2 lápis nº 2 já apontados.
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # Checklist interativo do candidato
-    with st.expander("✅ Checklist Interativo Anti-Eliminação para o Dia 17/01/2027 (Marque para conferir)", expanded=True):
+    with st.expander("Checklist de Conferência para 17/01/2027", expanded=True):
         ck1, ck2 = st.columns(2)
         with ck1:
-            st.checkbox("Documento oficial original com foto (físico ou CIN/CNH digital ao vivo no app gov.br — prints/PDFs eliminam!)", key="ck_ed_1")
-            st.checkbox("2 ou 3 Lápis Pretos nº 2 apontados (Item 15.5.1 — indispensável p/ testes expressivos)", key="ck_ed_2")
-            st.checkbox("2 Canetas esferográficas de tinta azul ou preta em material 100% transparente (Item 15.5.1)", key="ck_ed_3")
-            st.checkbox("Chegar com no mínimo 30 minutos de antecedência (Item 15.5.1 — tolerância zero após fechamento)", key="ck_ed_4")
+            st.checkbox("Documento oficial original com foto (físico ou app oficial gov.br ao vivo; prints/PDFs não são aceitos)", key="ck_ed_1")
+            st.checkbox("2 ou 3 lápis pretos nº 2 apontados (Item 15.5.1)", key="ck_ed_2")
+            st.checkbox("2 canetas esferográficas de corpo transparente — tinta azul ou preta (Item 15.5.1)", key="ck_ed_3")
+            st.checkbox("Antecedência mínima de 30 minutos no local designado na convocação de 08/01", key="ck_ed_4")
         with ck2:
-            st.checkbox("Envelope opaco lacrado do Exame Toxicológico (180 dias + selo ISO/IEC 17025 no laudo — Itens 16.2 a 16.5)", key="ck_ed_5")
-            st.checkbox("Sem relógio de pulso (nem analógico, nem smart), sem boné, sem óculos escuros (Item 19.1.4)", key="ck_ed_6")
-            st.checkbox("Celular totalmente desligado (e alarmes desativados!) antes de entrar no prédio (Item 19.1.5)", key="ck_ed_7")
-            st.checkbox("Noite anterior com sono regular (7h-8h), alimentação leve e zero bebida alcoólica (Item 15.8)", key="ck_ed_8")
+            st.checkbox("Envelope opaco lacrado do Exame Toxicológico (180 dias + acreditação ISO/IEC 17025 — Item 16.2)", key="ck_ed_5")
+            st.checkbox("Ausência de relógio de qualquer tipo, boné, chapéu ou óculos escuros (Item 19.1.4)", key="ck_ed_6")
+            st.checkbox("Celular desligado com todos os alarmes desativados antes de ingressar no prédio (Item 19.1.5)", key="ck_ed_7")
+            st.checkbox("Descanso adequado na véspera (7h–8h de sono) sem álcool ou automedicação sedativa", key="ck_ed_8")
 
-    st.write("")
-    st.markdown("#### 🎯 Tabela 15.1 do Edital — As 11 Características do Perfil Profissiográfico PPRN")
-    st.write(
-        "Abaixo estão todas as 11 competências exigidas oficialmente para o cargo de **Policial Penal (Tabela 2.1)** "
-        "e como treiná-las aqui no portal:"
-    )
+    st.markdown("##### Cronograma Oficial Retificado (Anexo III)")
+    df_crono = pd.DataFrame([
+        {
+            "Data Oficial": item["Data"],
+            "Etapa / Evento": item["Evento"],
+            "Referência no Edital": item["RefEdital"],
+        }
+        for item in CRONOGRAMA_PSICO
+    ])
+    st.dataframe(df_crono, width="stretch", hide_index=True)
 
+    st.markdown("##### Tabela 15.1 — Perfil Profissiográfico Oficial (11 Características Exigidas)")
     df_perfil = pd.DataFrame([
         {
-            "Característica (Tabela 15.1)": f"{p['caracteristica']}",
+            "Característica": p["caracteristica"],
             "Eixo": p["eixo"],
-            "Descrição Oficial no Edital nº 002/2026": p["descricao_edital"],
-            "Onde Treinar Neste Portal": p["simulador_portal"],
+            "Definição no Edital nº 002/2026": p["descricao_edital"],
+            "Instrumentos desta Estação": p["simulador_portal"],
         }
         for p in PERFIL_PROFISSIOGRAFICO_EDITAL
     ])
     st.dataframe(df_perfil, width="stretch", hide_index=True)
 
-    st.write("")
-    st.markdown("#### 🚫 Item 15.10.1 — As 9 Características Incompatíveis (Fatores de Inaptidão)")
-    st.caption(
-        "O Edital estabelece que será considerado INAPTO o candidato que evidenciar, de forma persistente e significativa, "
-        "características que comprometam o desempenho seguro e responsável das atribuições:"
-    )
-
-    cols_r = st.columns(3)
-    for idx_r, (romano, texto_r) in enumerate(INDICADORES_RESTRITIVOS_EDITAL):
-        with cols_r[idx_r % 3]:
-            st.markdown(f"""
-            <div class="card p-3 mb-2 border-start border-3 border-danger bg-white" style="min-height:105px;">
-                <div class="fw-bold text-danger" style="font-size:0.82rem;">INCISO {romano} • INCOMPATÍVEL</div>
-                <div style="font-size:0.86rem; color:#212529; margin-top:3px;">{texto_r}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    st.write("")
-    st.markdown("#### 📅 Cronograma Oficial Completo da Fase Psicológica")
-    df_crono = pd.DataFrame([
-        {
-            "Evento Oficial": c["Evento"],
-            "Data / Período": c["Data"],
-            "Referência no Edital": c["RefEdital"],
-            "Status Hoje": "✅ Concluído" if c["DataObj"] < hoje else ("🟢 Hoje!" if c["DataObj"] == hoje else f"⏳ Em {(c['DataObj'] - hoje).days} dias"),
-        }
-        for c in CRONOGRAMA_PSICO
+    st.markdown("##### Item 15.10.1 — Indicadores Incompatíveis com o Cargo")
+    df_restr = pd.DataFrame([
+        {"Inciso": inc, "Descrição Oficial do Indicador Restritivo": desc}
+        for inc, desc in INDICADORES_RESTRITIVOS_EDITAL
     ])
-    st.dataframe(df_crono, width="stretch", hide_index=True)
+    st.dataframe(df_restr, width="stretch", hide_index=True)
 
-    st.write("")
-    with st.expander("⚖️ Entrevista Devolutiva (14/02/2027) e Recurso Administrativo (Itens 15.12 a 15.14)", expanded=False):
-        st.markdown("""
-        Caso o nome do candidato não conste na lista preliminar de **APTOS** em **03/02/2027**, o Edital assegura:
-        1. **Direito de conhecer as razões técnicas da não recomendação** por meio da **Entrevista Devolutiva** presencial em **14/02/2027** (Item 15.12 "a" e "b").
-        2. **Atenção Crítica (Item 15.14):** O link para interposição de **Recurso Administrativo (15/02 a 16/02/2027)** será disponibilizado **somente após a realização da entrevista devolutiva**! Não falte nem se atrase (zero tolerância a atraso — Item 15.12 "c" e "d").
-        3. **Acompanhamento por Psicólogo Assistente Técnico (Item 15.12 "f" e "g"):** Você pode contratar, a seu critério, um psicólogo inscrito e regular no CRP (sem vínculo com a SEAP/RN) para acompanhá-lo presencialmente e ter vistas aos testes aplicados na presença do psicólogo da banca (Resolução CFP nº 08/2025, art. 16).
-        4. **Vedações (Item 15.12 "i" a "l"):** É proibido remover, fotografar/digitalizar os cadernos/testes, gravar a entrevista ou enviar representante por procuração.
-        """)
+    st.markdown(
+        """
+        <div class="ws-panel" style="margin-top:0.75rem;">
+            <div class="ws-panel-header">
+                <span class="ws-panel-title">Entrevista Devolutiva e Recurso Administrativo (Resolução CFP nº 08/2025)</span>
+                <span class="ws-code">ITENS 15.12 A 15.15</span>
+            </div>
+            <div style="font-size:0.84rem; color:#334155; line-height:1.5;">
+                Candidatos não listados como aptos no resultado preliminar (<strong>03/02/2027</strong>) podem agendar a
+                <strong>Entrevista Devolutiva</strong> (prevista para <strong>14/02/2027</strong>) para conhecer tecnicamente os motivos
+                da inaptidão, facultada a contratação de psicólogo assistente técnico inscrito no CRP. O prazo recursal corre em
+                <strong>15 e 16/02/2027</strong>, sendo vedada pelo edital a reaplicação de novos testes em sede de recurso.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )

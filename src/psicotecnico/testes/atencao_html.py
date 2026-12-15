@@ -1,17 +1,16 @@
 """
-Motor HTML5 / SVG / JS de Zero-Latência para Testes Cronometrados de Atenção:
-1. Atenção Concentrada (Foco Sustentado — 3 Alvos Fixos no Topo)
-2. Atenção Alternada (Mudança de Alvo a Cada Linha Horizontal)
-3. Atenção Dividida (Monitoramento Simultâneo de 4 Estímulos Multi-Atributo)
-4. Diferenciação Perceptual de Pares (Comparação Rápida Igual '=' vs Diferente '≠')
+Estação HTML5 / SVG / JS de Baixa Latência para Testes Cronometrados de Atenção:
+- AC Clássico (Setas/Vetores 21x21 = 441 estímulos, 5m00s, 3 alvos fixos)
+- BPA-2 AC (Concentrada: 400 estímulos, 2m00s, 1 alvo fixo)
+- BPA-2 AD (Dividida: 400 estímulos, 4m00s, 3 alvos simultâneos)
+- BPA-2 AA (Alternada: 400 estímulos, 2m30s, alvo variável por linha)
+- Rotas de Atenção — Rota C (Concentrada em rota serpenteada de 240 itens / 30x8, 2m00s)
+- Rotas de Atenção — Rota D (Dividida em rota serpenteada de 240 itens / 30x8, 3m30s)
+- Rotas de Atenção — Rota A (Alternada por gatilho azul na rota serpenteada de 240 itens, 2m30s)
+- TAC / TES / TDO — Diferenciação Perceptual Rápida de Pares (80 pares, 2m00s, alerta rigoroso E > 4)
 
-Inclui:
-- Linha de Treino Prévio obrigatória/opcional (fiel à sala de aplicação real)
-- Regra real da caneta no papel: 1º clique risca (/), 2º clique circula/anula o erro (⭕)
-- Bloqueio automático instantâneo ao zerar o cronômetro com comando sonoro "PARAR!"
-- Correção psicométrica rigorosa: P = A - (E + O), contando Omissões (O) estritamente
-  até o último item alcançado pelo candidato
-- Crivo visual completo célula a célula + Código de Protocolo para sincronização com a Bateria.
+Fórmula padrão: P = A - (E + O), contabilizando omissões apenas até o último estímulo
+efetivamente percorrido na ordem real de varredura (linear ou serpenteada).
 """
 
 import json
@@ -20,55 +19,107 @@ import streamlit.components.v1 as components
 
 
 SUBTIPOS_ATENCAO_INFO = {
+    "ac_vetor": {
+        "nome": "AC Clássico — Setas e Vetores (21×21)",
+        "sigla": "AC-VET",
+        "tempo_padrao": 300,
+        "itens_padrao": 441,
+        "cols": 21,
+        "familia": "Paradigma Cambraia (AC)",
+        "descricao": (
+            "Grade 21×21 de pontas de seta orientadas. Risque da esquerda para a direita, "
+            "linha por linha, todas as ocorrências idênticas aos 3 modelos do topo."
+        ),
+    },
     "concentrada": {
-        "nome": "Atenção Concentrada (Foco Sustentado)",
-        "sigla": "AC",
+        "nome": "BPA-2 • Atenção Concentrada (1 Alvo Fixo)",
+        "sigla": "BPA-AC",
         "tempo_padrao": 120,
         "itens_padrao": 400,
         "cols": 20,
+        "familia": "Paradigma Rueda (BPA-2)",
         "descricao": (
-            "Selecione da esquerda para a direita, linha por linha, todos os símbolos "
-            "IDÊNTICOS aos 3 modelos fixos destacados no quadro superior."
-        ),
-    },
-    "alternada": {
-        "nome": "Atenção Alternada (Alvo Variável por Linha)",
-        "sigla": "AA",
-        "tempo_padrao": 150,
-        "itens_padrao": 400,
-        "cols": 20,
-        "descricao": (
-            "A cada nova linha horizontal, observe o MODELO-ALVO exclusivo indicado à esquerda "
-            "daquela linha e risque todas as ocorrências iguais a ele apenas naquela linha."
+            "Varredura contínua linha a linha (20×20). Risque todas as figuras idênticas "
+            "ao único modelo-alvo destacado no cabeçalho em 2 minutos."
         ),
     },
     "dividida": {
-        "nome": "Atenção Dividida (Busca Simultânea Multi-Critério)",
-        "sigla": "AD",
+        "nome": "BPA-2 • Atenção Dividida (3 Alvos Simultâneos)",
+        "sigla": "BPA-AD",
         "tempo_padrao": 240,
         "itens_padrao": 400,
         "cols": 20,
+        "familia": "Paradigma Rueda (BPA-2)",
         "descricao": (
-            "Monitore simultaneamente os 4 mostradores geométricos complexos do topo "
-            "(combinando moldura, direção do ponteiro e ponto interno) e risque todos na grade."
+            "Busque e risque simultaneamente qualquer ocorrência dos 3 modelos-alvo "
+            "distintos apresentados no quadro superior (4 minutos)."
+        ),
+    },
+    "alternada": {
+        "nome": "BPA-2 • Atenção Alternada (Alvo por Linha)",
+        "sigla": "BPA-AA",
+        "tempo_padrao": 150,
+        "itens_padrao": 400,
+        "cols": 20,
+        "familia": "Paradigma Rueda (BPA-2)",
+        "descricao": (
+            "A cada nova linha horizontal, observe o modelo-alvo exclusivo impresso na margem "
+            "esquerda e risque todas as ocorrências iguais a ele naquela linha (2m30s)."
+        ),
+    },
+    "rota_c": {
+        "nome": "Rotas de Atenção — Rota C (Concentrada Serpenteada)",
+        "sigla": "ROTA-C",
+        "tempo_padrao": 120,
+        "itens_padrao": 240,
+        "cols": 8,
+        "familia": "Paradigma Rotas de Atenção",
+        "descricao": (
+            "Siga rigorosamente o trajeto contínuo em zigue-zague (linha ímpar da esquerda p/ direita, "
+            "curva e linha par da direita p/ esquerda, de INÍCIO até PARE) riscando o símbolo-alvo fixo."
+        ),
+    },
+    "rota_d": {
+        "nome": "Rotas de Atenção — Rota D (Dividida Serpenteada)",
+        "sigla": "ROTA-D",
+        "tempo_padrao": 210,
+        "itens_padrao": 240,
+        "cols": 8,
+        "familia": "Paradigma Rotas de Atenção",
+        "descricao": (
+            "Percorra o trajeto serpenteado contínuo de 240 posições cancelando simultaneamente "
+            "os 2 símbolos-alvo indicados no cabeçalho."
+        ),
+    },
+    "rota_a": {
+        "nome": "Rotas de Atenção — Rota A (Alternada por Gatilho na Rota)",
+        "sigla": "ROTA-A",
+        "tempo_padrao": 150,
+        "itens_padrao": 240,
+        "cols": 8,
+        "familia": "Paradigma Rotas de Atenção",
+        "descricao": (
+            "Siga a rota serpenteada. Sempre que encontrar um símbolo destacado com ANEL AZUL (gatilho), "
+            "ele passa a ser o novo alvo que você deve riscar até o próximo gatilho azul!"
         ),
     },
     "diferenciacao": {
-        "nome": "Diferenciação Perceptual de Pares (= ou ≠)",
-        "sigla": "TDO",
+        "nome": "TAC / TES / TDO — Diferenciação Rápida de Pares",
+        "sigla": "TAC-TDO",
         "tempo_padrao": 120,
         "itens_padrao": 80,
         "cols": 2,
+        "familia": "Paradigma Velocidade Perceptual",
         "descricao": (
-            "Compare rapidamente os dois conjuntos de símbolos/códigos de cada item e marque "
-            "'=' se forem rigorosamente idênticos ou '≠' se houver qualquer diferença mínima."
+            "Compare os dois códigos/conjuntos de cada par e assinale '=' (idênticos) ou '≠' (diferentes). "
+            "Critério policial de qualidade: mantenha no máximo 4 erros."
         ),
     },
 }
 
 
 def parse_protocolo_psico(codigo: str):
-    """Interpreta um código de protocolo copiado dos simuladores HTML5."""
+    """Decodifica string compacta PSICO|TIPO|SUBTIPO|k=v|... emitida pelos simuladores HTML5."""
     if not codigo or not isinstance(codigo, str):
         return None
     codigo = codigo.strip()
@@ -90,15 +141,10 @@ def parse_protocolo_psico(codigo: str):
 
 
 def estimar_percentil_atencao(pontos: int, max_alvos_esperados: int, erros_omissoes: int) -> int:
-    """
-    Converte a pontuação líquida P = A - (E + O) em percentil estimado de treino (1 a 99),
-    calibrado proporcionalmente à meta esperada para o tempo e densidade configurados.
-    """
+    """Converte pontuação líquida em percentil normativo estimado (1 a 99)."""
     if max_alvos_esperados <= 0:
         return 1
     razao = pontos / max(1.0, float(max_alvos_esperados))
-    # Em testes cronometrados de alta densidade, completar ~55% dos alvos totais com poucos erros ~ P50
-    # Completar ~38% líquidos ~ P30 (corte padrão); completar >= 78% líquidos ~ P90+
     tabela = [
         (0.15, 5),
         (0.24, 15),
@@ -118,12 +164,77 @@ def estimar_percentil_atencao(pontos: int, max_alvos_esperados: int, erros_omiss
     for limiar, p_val in tabela:
         if razao >= limiar:
             pct = p_val
-    # Penalidade extra de qualidade caso E + O seja excessivo (> 8 falhas)
-    if erros_omissoes > 10:
-        pct = max(5, pct - 15)
-    elif erros_omissoes > 6:
-        pct = max(10, pct - 8)
-    return int(pct)
+    if erros_omissoes >= 12:
+        pct = max(1, pct - 15)
+    elif erros_omissoes >= 7:
+        pct = max(1, pct - 7)
+    return pct
+
+
+def registrar_resultado_simulado(
+    dados: dict,
+    corte_percentil: int = 30,
+    on_registro_callback=None,
+):
+    """Salva o resultado decodificado no histórico da sessão e dispara callback de bateria se ativo."""
+    hist = st.session_state.setdefault("psico_historico", [])
+    pct = int(dados.get("PCT", 1))
+    qual_ok = int(dados.get("QOK", 1)) == 1
+    apto = (pct >= corte_percentil) and qual_ok
+    registro = {
+        "categoria": str(dados.get("CAT", "CAPACIDADE ATENCIONAL")),
+        "exame": str(dados.get("NOME", dados.get("subtipo", "Exame").upper())),
+        "subtipo": dados.get("subtipo", ""),
+        "acertos": int(dados.get("A", 0)),
+        "erros": int(dados.get("E", 0)),
+        "omissoes": int(dados.get("O", 0)),
+        "pontos": dados.get("P", 0),
+        "percentil": pct,
+        "corte": corte_percentil,
+        "apto": apto,
+        "detalhe_extra": str(dados.get("DET", "")),
+    }
+    hist.append(registro)
+    if on_registro_callback is not None:
+        on_registro_callback(registro)
+    return registro
+
+
+def render_barra_sincronizacao(
+    key_prefix: str,
+    tipo_esperado: str,
+    corte_percentil: int = 30,
+    modo_bateria: bool = False,
+    on_registro_callback=None,
+):
+    """Barra enxuta de 1 linha para gravar o resultado HTML5 na sessão/bateria do Streamlit."""
+    with st.container():
+        c_in, c_btn = st.columns([3.4, 1.2])
+        with c_in:
+            cod = st.text_input(
+                "Código de resultado (clique em 'Copiar Código' ao concluir a folha acima e cole aqui):",
+                placeholder=f"PSICO|{tipo_esperado.upper()}|...",
+                key=f"{key_prefix}_sync_input",
+                label_visibility="collapsed",
+            )
+        with c_btn:
+            rotulo = "Confirmar e Avançar" if modo_bateria else "Salvar no Histórico"
+            if st.button(rotulo, key=f"{key_prefix}_sync_btn", type="primary", width="stretch"):
+                parsed = parse_protocolo_psico(cod)
+                if not parsed:
+                    st.error("Cole um código válido iniciado por PSICO| gerado ao encerrar o teste.")
+                else:
+                    reg = registrar_resultado_simulado(
+                        parsed,
+                        corte_percentil=corte_percentil,
+                        on_registro_callback=on_registro_callback,
+                    )
+                    if not modo_bateria:
+                        status_str = "APTO" if reg["apto"] else "ABAIXO DO CORTE"
+                        st.success(
+                            f"Registrado: {reg['exame']} — Escore {reg['pontos']} | "
+                            f"Percentil P{reg['percentil']} ({status_str})."
+                        )
 
 
 def render_simulador_atencao(
@@ -137,12 +248,19 @@ def render_simulador_atencao(
     modo_bateria: bool = False,
     on_registro_callback=None,
 ):
-    """Renderiza o simulador interativo de Atenção com cronômetro real e crivo completo."""
+    """Renderiza a folha interativa HTML5/SVG de Atenção."""
     info = SUBTIPOS_ATENCAO_INFO.get(subtipo, SUBTIPOS_ATENCAO_INFO["concentrada"])
-    cfg_json = json.dumps({
+    if subtipo in ("rota_c", "rota_d", "rota_a"):
+        # Mantém múltiplo de 8 colunas na rota serpenteada
+        qtd_itens = max(80, min(320, (int(qtd_itens) // 8) * 8))
+        if qtd_itens > 240 and qtd_itens == 400:
+            qtd_itens = 240
+
+    config_js = json.dumps({
         "subtipo": subtipo,
         "nome": info["nome"],
         "sigla": info["sigla"],
+        "familia": info["familia"],
         "descricao": info["descricao"],
         "tempoSeg": int(tempo_seg),
         "qtdItens": int(qtd_itens),
@@ -152,766 +270,670 @@ def render_simulador_atencao(
         "seed": int(seed),
     })
 
-    html_code = f"""<!DOCTYPE html>
+    html_app = f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-  * {{ box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }}
-  body {{ margin: 0; padding: 8px; background: #f8f9fa; color: #212529; user-select: none; }}
-  .exam-shell {{
-    background: #ffffff; border: 1px solid #dee2e6; border-top: 4px solid #0d6efd;
-    border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
+  body {{ margin: 0; padding: 4px; background: #f8fafc; color: #0f172a; user-select: none; }}
+  .ws {{ background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }}
+  .cmd-bar {{
+    background: #0f172a; color: #f8fafc; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
   }}
-  .top-bar {{
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #e9ecef; margin-bottom: 12px;
+  .cmd-left {{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
+  .code-pill {{
+    background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.74rem; font-weight: 700; padding: 3px 8px; border-radius: 4px;
   }}
-  .title-badge {{
-    display: inline-block; background: #e7f1ff; color: #084298; border: 1px solid #b6d4fe;
-    font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 50px; text-transform: uppercase;
+  .cmd-title {{ font-size: 0.94rem; font-weight: 700; color: #ffffff; }}
+  .cmd-right {{ display: flex; align-items: center; gap: 10px; }}
+  .clock {{
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-variant-numeric: tabular-nums; font-size: 1.25rem; font-weight: 800;
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    padding: 4px 12px; border-radius: 4px; min-width: 96px; text-align: center;
   }}
-  .timer-box {{
-    font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums;
-    padding: 6px 16px; border-radius: 8px; background: #f1f3f5; color: #212529; border: 2px solid #ced4da;
-    min-width: 125px; text-align: center;
-  }}
-  .timer-running {{ background: #e7f5ff; border-color: #0d6efd; color: #084298; }}
-  .timer-warn {{ background: #fff3cd; border-color: #ffc107; color: #664d03; animation: pulse 1s infinite; }}
-  .timer-danger {{ background: #f8d7da; border-color: #dc3545; color: #842029; animation: pulse 0.6s infinite; }}
-  @keyframes pulse {{ 0% {{ transform: scale(1); }} 50% {{ transform: scale(1.03); }} 100% {{ transform: scale(1); }} }}
-
-  .models-banner {{
-    position: sticky; top: 0; z-index: 30; background: #ffffff;
-    border: 2px solid #212529; border-radius: 8px; padding: 10px 14px;
-    margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.08);
-  }}
-  .models-group {{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }}
-  .model-chip {{
-    width: 46px; height: 46px; border: 2px solid #0d6efd; border-radius: 8px;
-    background: #f8fbff; display: flex; align-items: center; justify-content: center;
-  }}
+  .clock.warn {{ background: #7f1d1d; border-color: #ef4444; color: #fecaca; }}
   .btn {{
-    cursor: pointer; border: none; border-radius: 6px; font-weight: 700;
-    padding: 9px 16px; font-size: 0.9rem; transition: all 0.15s;
+    cursor: pointer; border-radius: 4px; font-weight: 600; font-size: 0.82rem;
+    padding: 6px 13px; border: 1px solid transparent; transition: background 0.12s;
   }}
-  .btn-primary {{ background: #0d6efd; color: #fff; }}
-  .btn-primary:hover {{ background: #0b5ed7; }}
-  .btn-success {{ background: #198754; color: #fff; }}
-  .btn-success:hover {{ background: #157347; }}
-  .btn-danger {{ background: #dc3545; color: #fff; }}
-  .btn-outline {{ background: #fff; color: #212529; border: 1px solid #ced4da; }}
-  .btn-outline:hover {{ background: #f1f3f5; }}
+  .btn-start {{ background: #2563eb; color: #ffffff; }}
+  .btn-start:hover {{ background: #1d4ed8; }}
+  .btn-stop {{ background: #dc2626; color: #ffffff; }}
+  .btn-stop:hover {{ background: #b91c1c; }}
+  .btn-ghost {{ background: #1e293b; color: #cbd5e1; border-color: #334155; }}
+  .btn-ghost:hover {{ background: #334155; color: #ffffff; }}
 
-  .instruction-card {{
-    background: #f8f9fa; border-left: 4px solid #0d6efd; border-radius: 6px;
-    padding: 12px 15px; margin-bottom: 14px; font-size: 0.9rem; line-height: 1.55;
+  .sub-bar {{
+    background: #f1f5f9; border-bottom: 1px solid #cbd5e1; padding: 8px 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 0.8rem; color: #334155;
   }}
-  .train-box {{
-    background: #fff9db; border: 1px dashed #fab005; border-radius: 8px;
-    padding: 12px 15px; margin-bottom: 14px;
+  .targets-strip {{
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 14px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
   }}
-  .grid-scroll {{
-    max-height: 540px; overflow-y: auto; overflow-x: auto;
-    border: 1px solid #dee2e6; border-radius: 8px; padding: 10px; background: #ffffff;
+  .t-label {{
+    font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; color: #475569;
   }}
-  .stim-row {{
-    display: flex; align-items: center; gap: 4px; margin-bottom: 5px;
-    padding: 2px 4px; border-bottom: 1px dotted #f1f3f5;
-  }}
-  .row-num {{
-    width: 28px; min-width: 28px; font-size: 0.72rem; font-weight: 700;
-    color: #6c757d; text-align: right; padding-right: 5px;
-  }}
-  .row-target {{
-    width: 40px; min-width: 40px; height: 36px; border: 2px solid #6f42c1;
-    background: #f3f0ff; border-radius: 6px; display: flex; align-items: center;
-    justify-content: center; margin-right: 8px;
-  }}
-  .stim-cell {{
-    width: 34px; min-width: 34px; height: 34px; border: 1px solid #e9ecef;
-    border-radius: 5px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; position: relative; background: #ffffff; transition: background 0.08s;
-  }}
-  .stim-cell:hover {{ background: #f1f7ff; border-color: #9ec5fe; }}
-  .stim-cell.marked {{ background: #e7f1ff; border-color: #0d6efd; }}
-  .stim-cell.marked::after {{
-    content: ""; position: absolute; width: 3px; height: 30px;
-    background: #0d6efd; transform: rotate(26deg); border-radius: 2px; pointer-events: none;
-  }}
-  .stim-cell.annulled {{ background: #fff3cd; border-color: #fd7e14; cursor: not-allowed; }}
-  .stim-cell.annulled::after {{
-    content: ""; position: absolute; width: 2px; height: 26px;
-    background: #adb5bd; transform: rotate(26deg); pointer-events: none;
-  }}
-  .stim-cell.annulled::before {{
-    content: ""; position: absolute; width: 26px; height: 26px;
-    border: 2.5px solid #dc3545; border-radius: 50%; pointer-events: none;
+  .t-box {{
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; border: 1.5px solid #0f172a; border-radius: 4px; background: #f8fafc;
   }}
 
-  /* Cores do Crivo Pós-Prova */
-  .stim-cell.crivo-hit {{ background: #d1e7dd !important; border: 2px solid #198754 !important; }}
-  .stim-cell.crivo-err {{ background: #f8d7da !important; border: 2px solid #dc3545 !important; }}
-  .stim-cell.crivo-omi {{ background: #fff3cd !important; border: 2px dashed #fd7e14 !important; }}
-  .stim-cell.crivo-unreached {{ opacity: 0.42; }}
-
-  /* Pares de Diferenciação (= ou !=) */
-  .pairs-grid {{
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 8px;
+  .canvas-area {{
+    padding: 10px 12px; max-height: 520px; overflow-y: auto; background: #ffffff;
   }}
-  .pair-card {{
+  .sheet-locked {{
+    opacity: 0.25; filter: blur(3px); pointer-events: none;
+  }}
+
+  /* Grade Clássica AC / BPA */
+  .std-row {{ display: flex; align-items: center; gap: 3px; margin-bottom: 3px; }}
+  .rn {{
+    width: 26px; font-size: 0.68rem; font-family: ui-monospace, monospace;
+    color: #64748b; text-align: right; padding-right: 4px; flex-shrink: 0;
+  }}
+  .aa-target {{
+    width: 34px; height: 32px; border: 1.5px solid #1d4ed8; background: #eff6ff;
+    border-radius: 3px; display: flex; align-items: center; justify-content: center;
+    margin-right: 6px; flex-shrink: 0;
+  }}
+  .cell {{
+    width: 32px; height: 32px; border: 1px solid #e2e8f0; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    position: relative; background: #ffffff; flex-shrink: 0;
+  }}
+  .cell:hover {{ border-color: #64748b; background: #f8fafc; }}
+  /* Traço diagonal de caneta */
+  .cell.st-1::after {{
+    content: ""; position: absolute; width: 28px; height: 2.6px;
+    background: #1d4ed8; transform: rotate(-48deg); border-radius: 2px; pointer-events: none;
+  }}
+  /* Círculo de anulação */
+  .cell.st-2::before {{
+    content: ""; position: absolute; width: 24px; height: 24px;
+    border: 2px solid #64748b; border-radius: 50%; pointer-events: none;
+  }}
+  .cell.st-2::after {{
+    content: ""; position: absolute; width: 24px; height: 2px;
+    background: #94a3b8; transform: rotate(-48deg); pointer-events: none;
+  }}
+
+  /* Crivo pós-prova */
+  .cell.cr-hit {{ background: #dcfce7 !important; border-color: #16a34a !important; }}
+  .cell.cr-err {{ background: #fee2e2 !important; border-color: #dc2626 !important; }}
+  .cell.cr-omp {{ background: #fef9c3 !important; border: 1.5px dashed #ca8a04 !important; }}
+
+  /* Layout Serpenteado Rotas de Atenção (30 linhas x 8 colunas) */
+  .rota-wrap {{ max-width: 560px; margin: 0 auto; }}
+  .rota-row {{
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 3px 8px; position: relative;
+  }}
+  .rota-dir {{
+    width: 48px; font-family: ui-monospace, monospace; font-size: 0.7rem;
+    font-weight: 700; color: #475569; text-align: center; flex-shrink: 0;
+  }}
+  .rota-cell {{
+    width: 40px; height: 40px; border: 1px solid #cbd5e1; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    position: relative; background: #ffffff;
+  }}
+  .rota-cell:hover {{ border-color: #0f172a; background: #f8fafc; }}
+  .rota-cell.gatilho {{
+    border: 3px solid #2563eb !important; background: #eff6ff !important;
+    box-shadow: 0 0 0 2px #bfdbfe;
+  }}
+  .rota-cell.st-1::after {{
+    content: ""; position: absolute; width: 32px; height: 3px;
+    background: #1d4ed8; transform: rotate(-45deg); border-radius: 2px; pointer-events: none;
+  }}
+  .rota-cell.st-2::before {{
+    content: ""; position: absolute; width: 32px; height: 32px;
+    border: 2px solid #64748b; border-radius: 50%; pointer-events: none;
+  }}
+  .rota-cell.cr-hit {{ background: #dcfce7 !important; border-color: #16a34a !important; }}
+  .rota-cell.cr-err {{ background: #fee2e2 !important; border-color: #dc2626 !important; }}
+  .rota-cell.cr-omp {{ background: #fef9c3 !important; border: 2px dashed #ca8a04 !important; }}
+  .rota-conn {{
+    display: flex; justify-content: space-between; padding: 0 58px;
+    font-size: 0.75rem; font-weight: 800; color: #64748b; line-height: 1;
+  }}
+
+  /* Diferenciação TAC/TDO */
+  .tdo-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }}
+  .tdo-item {{
     display: flex; align-items: center; justify-content: space-between;
-    padding: 7px 10px; border: 1px solid #dee2e6; border-radius: 6px; background: #fff;
-    font-size: 0.92rem;
+    border: 1px solid #cbd5e1; border-radius: 4px; padding: 5px 8px; background: #fff;
   }}
-  .pair-seq {{
-    font-family: "Consolas", "Courier New", monospace; font-weight: 700;
-    letter-spacing: 0.08em; font-size: 0.95rem; color: #212529;
+  .tdo-pair {{
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.84rem; font-weight: 600; color: #0f172a; letter-spacing: 0.03em;
   }}
-  .pair-btns {{ display: flex; gap: 5px; }}
-  .pair-btn {{
-    width: 34px; height: 30px; border-radius: 5px; border: 1px solid #ced4da;
-    background: #f8f9fa; font-weight: 800; font-size: 1rem; cursor: pointer;
+  .tdo-btns {{ display: flex; gap: 4px; }}
+  .tdo-b {{
+    width: 30px; height: 26px; border: 1px solid #94a3b8; background: #f8fafc;
+    border-radius: 3px; font-weight: 700; cursor: pointer; font-size: 0.84rem;
   }}
-  .pair-btn.sel-eq {{ background: #0d6efd; color: #fff; border-color: #0d6efd; }}
-  .pair-btn.sel-neq {{ background: #6f42c1; color: #fff; border-color: #6f42c1; }}
+  .tdo-b.sel {{ background: #0f172a; color: #ffffff; border-color: #0f172a; }}
+  .tdo-item.cr-hit {{ background: #dcfce7; border-color: #16a34a; }}
+  .tdo-item.cr-err {{ background: #fee2e2; border-color: #dc2626; }}
+  .tdo-item.cr-omp {{ background: #fef9c3; border-color: #ca8a04; }}
 
-  .results-panel {{
-    background: #f8f9fa; border: 2px solid #dee2e6; border-radius: 10px;
-    padding: 16px; margin-top: 14px;
+  /* Painel de Resultado */
+  .res-panel {{
+    display: none; border-top: 2px solid #0f172a; background: #f8fafc; padding: 12px 14px;
   }}
-  .kpi-grid {{
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-    gap: 10px; margin: 12px 0;
+  .res-kpi-grid {{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin: 8px 0;
   }}
-  .kpi-card {{
-    background: #ffffff; border: 1px solid #dee2e6; border-radius: 8px;
-    padding: 10px 12px; text-align: center;
+  .kpi {{
+    background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 10px;
   }}
-  .kpi-lbl {{ font-size: 0.72rem; text-transform: uppercase; font-weight: 700; color: #6c757d; }}
-  .kpi-val {{ font-size: 1.45rem; font-weight: 800; color: #212529; margin-top: 2px; }}
+  .kpi-lbl {{ font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #64748b; }}
+  .kpi-val {{
+    font-size: 1.15rem; font-weight: 800; color: #0f172a;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }}
   .proto-bar {{
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    background: #e7f1ff; border: 1px solid #b6d4fe; border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+    display: flex; gap: 6px; align-items: center; margin-top: 8px;
   }}
-  .proto-input {{
-    flex: 1; min-width: 200px; padding: 7px 10px; border: 1px solid #9ec5fe;
-    border-radius: 5px; font-family: monospace; font-size: 0.84rem; background: #fff; color: #084298; font-weight: 700;
+  .proto-in {{
+    flex: 1; font-family: ui-monospace, monospace; font-size: 0.76rem;
+    padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #ffffff; color: #0f172a;
   }}
 </style>
 </head>
 <body>
-<div class="exam-shell">
-  <div class="top-bar">
-    <div>
-      <span class="title-badge" id="badgeSigla">SIMULADOR RIGOROSO</span>
-      <h3 style="margin: 5px 0 2px 0; font-size: 1.18rem;" id="examTitle">Teste de Atenção</h3>
-      <div style="font-size: 0.83rem; color: #6c757d;" id="examRuleSub"></div>
+<div class="ws">
+  <div class="cmd-bar">
+    <div class="cmd-left">
+      <span class="code-pill" id="uiSigla"></span>
+      <span class="cmd-title" id="uiNome"></span>
     </div>
-    <div style="display:flex; align-items:center; gap:10px;">
-      <div class="timer-box" id="timerDisplay">00:00</div>
-    </div>
-  </div>
-
-  <!-- FASE 1: INSTRUÇÕES E LINHA DE TREINO -->
-  <div id="setupPhase">
-    <div class="instruction-card">
-      <strong>📋 Instruções Padronizadas de Sala (Leia antes de iniciar):</strong><br>
-      <span id="examDesc"></span><br>
-      • Trabalhe sempre <strong>da esquerda para a direita, linha por linha</strong>, com rapidez e máxima atenção.<br>
-      • <strong>Fórmula Oficial de Pontuação:</strong> <code>Pontos = Acertos − (Erros + Omissões)</code>. As omissões são contadas apenas até o último item que você alcançar.<br>
-      • <span id="penRuleText"></span>
-    </div>
-
-    <div class="train-box" id="trainContainer">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-        <div>
-          <strong>✏️ Fase Preliminar de Treino (10 itens — Sem contar tempo):</strong>
-          <div style="font-size:0.82rem; color:#664d03;">Marque os alvos na linha de exemplo abaixo para testar o clique antes de virar a folha oficial.</div>
-        </div>
-        <div id="trainModels" style="display:flex; align-items:center; gap:6px;"></div>
-      </div>
-      <div id="trainRow" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;"></div>
-      <div id="trainFeedback" style="font-size:0.84rem; font-weight:700; color:#0f5132;"></div>
-    </div>
-
-    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-      <button class="btn btn-primary" onclick="startOfficialExam()" style="font-size:1rem; padding:11px 22px;">
-        ▶️ ATENÇÃO, COMEÇAR! (Virar Folha e Iniciar Cronômetro)
-      </button>
-      <button class="btn btn-outline" onclick="regenerateSeed()">
-        🔄 Gerar Nova Folha Aleatória
-      </button>
+    <div class="cmd-right">
+      <div class="clock" id="uiClock">00:00</div>
+      <button class="btn btn-start" id="btnStart" onclick="iniciarExame()">Iniciar Folha</button>
+      <button class="btn btn-stop" id="btnStop" onclick="encerrarExame(false)" style="display:none;">Encerrar</button>
+      <button class="btn btn-ghost" onclick="gerarNovaFolha()">Nova Semente</button>
     </div>
   </div>
 
-  <!-- FASE 2: FOLHA DE PROVA ATIVA -->
-  <div id="examPhase" style="display:none;">
-    <div class="models-banner" id="stickyBanner">
-      <div class="models-group" id="officialModelsBox"></div>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span id="liveMarkedCount" style="font-size:0.84rem; font-weight:700; color:#495057;">Marcados: 0</span>
-        <button class="btn btn-danger" id="btnFinishNow" onclick="finishExam(false)">
-          ⏹️ Entregar Folha
-        </button>
-      </div>
-    </div>
-
-    <div class="grid-scroll" id="gridViewport"></div>
+  <div class="sub-bar">
+    <div id="uiDesc"></div>
+    <div id="uiRuleTag" style="font-weight:600;"></div>
   </div>
 
-  <!-- FASE 3: LAUDO IMEDIATO & CRIVO VISUAL -->
-  <div id="resultPhase" class="results-panel" style="display:none;"></div>
+  <div class="targets-strip" id="targetsStrip"></div>
+
+  <div class="canvas-area sheet-locked" id="canvasArea"></div>
+
+  <div class="res-panel" id="resPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong id="resTitle" style="font-size:0.92rem;">Resultado da Folha</strong>
+      <span id="resBadge" class="code-pill"></span>
+    </div>
+    <div class="res-kpi-grid" id="resKpis"></div>
+    <div style="font-size:0.76rem; color:#475569; margin-bottom:4px;">
+      Crivo ativo na folha acima: verde = acerto | vermelho = erro | amarelo tracejado = omissão até o último item percorrido.
+    </div>
+    <div class="proto-bar">
+      <input type="text" class="proto-in" id="protoOut" readonly />
+      <button class="btn btn-start" onclick="copiarCodigo(this)">Copiar Código</button>
+    </div>
+  </div>
 </div>
 
 <script>
-const CFG = {cfg_json};
-let currentSeed = CFG.seed;
-function mulberry32(a) {{
-  return function() {{
-    var t = a += 0x6D2B79F5;
-    t = Math.imul(t ^ t >>> 15, t | 1);
-    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+const CFG = {config_js};
+let rngState = CFG.seed || 20270117;
+function rand() {{
+  rngState = (rngState * 1664525 + 1013904223) % 4294967296;
+  return rngState / 4294967296;
+}}
+function randInt(n) {{ return Math.floor(rand() * n); }}
+
+// Símbolos vetoriais por família
+function svgAcVetor(id, sz=24) {{
+  // 18 variações de setas/triângulos inspiradas no paradigma clássico de Cambraia
+  const rot = (id % 8) * 45;
+  const variant = Math.floor(id / 8) % 3;
+  let inner = '';
+  if (variant === 0) {{
+    // Seta sólida
+    inner = '<polygon points="16,4 26,24 16,19 6,24" fill="#0f172a"/>';
+  }} else if (variant === 1) {{
+    // Seta vazada com haste interna
+    inner = '<polygon points="16,4 26,24 16,19 6,24" fill="none" stroke="#0f172a" stroke-width="2.2"/><circle cx="16" cy="14" r="2.2" fill="#0f172a"/>';
+  }} else {{
+    // Seta bipartida
+    inner = '<polygon points="16,4 26,24 16,19" fill="#0f172a"/><polygon points="16,4 16,19 6,24" fill="none" stroke="#0f172a" stroke-width="2"/>';
   }}
+  return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 32 32"><g transform="rotate(${{rot}} 16 16)">${{inner}}</g></svg>`;
 }}
 
-function beepAlert(freq=880, dur=0.22) {{
+function svgBpa(id, sz=24) {{
+  // 16 glifos abstratos de traços e arcos (paradigma BPA)
+  const rot = (id % 4) * 90;
+  const kind = Math.floor(id / 4) % 4;
+  let g = '';
+  if (kind === 0) {{
+    g = '<path d="M8,22 L8,10 L24,10" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/><circle cx="19" cy="18" r="2.6" fill="#0f172a"/>';
+  }} else if (kind === 1) {{
+    g = '<path d="M8,10 L24,10 L24,22" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/><line x1="10" y1="18" x2="18" y2="18" stroke="#0f172a" stroke-width="2.5"/>';
+  }} else if (kind === 2) {{
+    g = '<rect x="8" y="8" width="16" height="16" fill="none" stroke="#0f172a" stroke-width="2.2"/><line x1="16" y1="8" x2="16" y2="18" stroke="#0f172a" stroke-width="2.2"/>';
+  }} else {{
+    g = '<circle cx="16" cy="16" r="8" fill="none" stroke="#0f172a" stroke-width="2.2"/><line x1="16" y1="5" x2="16" y2="15" stroke="#0f172a" stroke-width="2.4"/>';
+  }}
+  return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 32 32"><g transform="rotate(${{rot}} 16 16)">${{g}}</g></svg>`;
+}}
+
+function svgRota(id, sz=28) {{
+  // 8 símbolos internos circulares fiéis ao estilo Rotas de Atenção (┴, ┬, ┤, ├, 人, Φ, Y, ┼)
+  const glyphs = [
+    '<line x1="8" y1="21" x2="24" y2="21" stroke="#0f172a" stroke-width="2.4"/><line x1="16" y1="21" x2="16" y2="9" stroke="#0f172a" stroke-width="2.4"/>', // 0: ┴
+    '<line x1="8" y1="11" x2="24" y2="11" stroke="#0f172a" stroke-width="2.4"/><line x1="16" y1="11" x2="16" y2="23" stroke="#0f172a" stroke-width="2.4"/>', // 1: ┬
+    '<line x1="16" y1="8" x2="16" y2="16" stroke="#0f172a" stroke-width="2.3"/><line x1="16" y1="16" x2="9" y2="23" stroke="#0f172a" stroke-width="2.3"/><line x1="16" y1="16" x2="23" y2="23" stroke="#0f172a" stroke-width="2.3"/>', // 2: 人 invertido/Y inv
+    '<circle cx="16" cy="16" r="5.5" fill="none" stroke="#0f172a" stroke-width="2.2"/><line x1="16" y1="7" x2="16" y2="25" stroke="#0f172a" stroke-width="2.2"/>', // 3: Φ
+    '<line x1="9" y1="9" x2="16" y2="16" stroke="#0f172a" stroke-width="2.3"/><line x1="23" y1="9" x2="16" y2="16" stroke="#0f172a" stroke-width="2.3"/><line x1="16" y1="16" x2="16" y2="24" stroke="#0f172a" stroke-width="2.3"/>', // 4: Y
+    '<line x1="21" y1="8" x2="21" y2="24" stroke="#0f172a" stroke-width="2.4"/><line x1="9" y1="16" x2="21" y2="16" stroke="#0f172a" stroke-width="2.4"/>', // 5: ┤
+    '<line x1="11" y1="8" x2="11" y2="24" stroke="#0f172a" stroke-width="2.4"/><line x1="11" y1="16" x2="23" y2="16" stroke="#0f172a" stroke-width="2.4"/>', // 6: ├
+    '<line x1="8" y1="16" x2="24" y2="16" stroke="#0f172a" stroke-width="2.2"/><line x1="16" y1="8" x2="16" y2="24" stroke="#0f172a" stroke-width="2.2"/>' // 7: ┼
+  ];
+  return `<svg width="${{sz}}" height="${{sz}}" viewBox="0 0 32 32">${{glyphs[id % 8]}}</svg>`;
+}}
+
+let items = []; // Em ordem de varredura (0..N-1)!
+let targets = [];
+let rowTargets = [];
+let running = false;
+let finished = false;
+let timeLeft = CFG.tempoSeg;
+let timerId = null;
+
+function fmtClock(s) {{
+  const m = Math.floor(Math.max(0, s) / 60);
+  const sec = Math.max(0, s) % 60;
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}}
+
+function beep(freq=740, dur=0.16) {{
   try {{
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = freq;
-    osc.type = "sine";
-    gain.gain.setValueAtTime(0.18, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + dur);
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = freq;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.stop(ctx.currentTime + dur);
   }} catch(e) {{}}
 }}
 
-// Biblioteca de 12 Vetores Geométricos Autorais Nítidos (para AC e AA)
-function renderVectorSVG(typeId, size=24) {{
-  const dirs = [0, 90, 180, 270];
-  const rot = dirs[typeId % 4];
-  const styleGroup = Math.floor(typeId / 4); // 0: preenchido, 1: vazado c/ ponto, 2: vazado c/ traço interno
-  let inner = "";
-  if (styleGroup === 0) {{
-    inner = `<polygon points="16,3 28,27 16,21 4,27" fill="#181c20" stroke="#181c20" stroke-width="1.4"/>`;
-  }} else if (styleGroup === 1) {{
-    inner = `<polygon points="16,3 28,27 16,21 4,27" fill="none" stroke="#181c20" stroke-width="2.1"/>
-             <circle cx="16" cy="16.5" r="2.6" fill="#181c20"/>`;
-  }} else {{
-    inner = `<polygon points="16,3 28,27 16,21 4,27" fill="none" stroke="#181c20" stroke-width="2.1"/>
-             <line x1="16" y1="6" x2="16" y2="20" stroke="#181c20" stroke-width="2"/>`;
-  }}
-  return `<svg width="${{size}}" height="${{size}}" viewBox="0 0 32 32"><g transform="rotate(${{rot}} 16 16)">${{inner}}</g></svg>`;
-}}
-
-// Biblioteca de 16 Mostradores Multi-Atributo (para Atenção Dividida AD)
-function renderDialSVG(typeId, size=25) {{
-  const isSquare = (typeId % 2) === 1;
-  const angle = (Math.floor(typeId / 2) % 4) * 90; // 0, 90, 180, 270
-  const hasDot = Math.floor(typeId / 8) === 1;
-  const frame = isSquare
-    ? `<rect x="4" y="4" width="24" height="24" rx="2" fill="none" stroke="#181c20" stroke-width="2.1"/>`
-    : `<circle cx="16" cy="16" r="12" fill="none" stroke="#181c20" stroke-width="2.1"/>`;
-  const pointer = `<line x1="16" y1="16" x2="16" y2="5" stroke="#181c20" stroke-width="2.4" stroke-linecap="round"/>`;
-  const dot = hasDot
-    ? `<circle cx="16" cy="22" r="2.5" fill="#181c20"/>`
-    : `<circle cx="16" cy="16" r="2.1" fill="#181c20"/>`;
-  return `<svg width="${{size}}" height="${{size}}" viewBox="0 0 32 32">${{frame}}<g transform="rotate(${{angle}} 16 16)">${{pointer}}${{dot}}</g></svg>`;
-}}
-
-function drawSymbol(id, size=24) {{
-  return CFG.subtipo === "dividida" ? renderDialSVG(id, size) : renderVectorSVG(id, size);
-}}
-
-// Estado da Prova
-let examData = [];
-let targetModels = [];
-let rowTargets = [];
-let pairItems = [];
-let timerInterval = null;
-let remainingSec = CFG.tempoSeg;
-let startTimestamp = 0;
-let isFinished = false;
-
-function formatTime(sec) {{
-  const m = Math.floor(Math.max(0, sec) / 60);
-  const s = Math.max(0, sec) % 60;
-  return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-}}
-
-function buildExamSheet() {{
-  const rng = mulberry32(currentSeed);
-  document.getElementById("badgeSigla").textContent = `${{CFG.sigla}} • SIMULADOR CRONOMETRADO AUTORAL`;
-  document.getElementById("examTitle").textContent = CFG.nome;
-  document.getElementById("examDesc").textContent = CFG.descricao;
-  document.getElementById("timerDisplay").textContent = formatTime(CFG.tempoSeg);
-  document.getElementById("examRuleSub").textContent =
-    `${{CFG.qtdItens}} estímulos • Tempo rigoroso: ${{formatTime(CFG.tempoSeg)}} • Corte: Percentil ${{CFG.cortePercentil}}`;
-  document.getElementById("penRuleText").innerHTML = CFG.permitirAnulacao
-    ? "<strong>Marcação e Correção (Padrão Papel):</strong> 1 clique <strong>risca (/)</strong> o item; caso perceba erro, dê um 2º clique para <strong>circular e anular (⭕)</strong> (uma vez circulado, não pode mais ser refeito)."
-    : "<strong>Modo Caneta Definitiva (Hardcore):</strong> 1 clique <strong>risca (/)</strong> definitivamente o símbolo, sem possibilidade de anulação.";
-
-  examData = [];
-  targetModels = [];
+function buildData() {{
+  items = [];
+  targets = [];
   rowTargets = [];
-  pairItems = [];
+  const sub = CFG.subtipo;
+  const N = CFG.qtdItens;
 
-  if (CFG.subtipo === "diferenciacao") {{
-    document.getElementById("trainContainer").style.display = "none";
-    const alphabet = ["A","B","E","F","G","H","K","M","N","P","R","S","T","V","X","Z","2","3","4","5","6","7","8","9","Δ","Θ","Ω","Σ","Ψ"];
-    const similarMap = {{"B":"8","8":"B","E":"F","F":"E","M":"N","N":"M","P":"R","R":"P","5":"S","S":"5","2":"Z","Z":"2","6":"G","G":"6","Δ":"A","Θ":"O"}};
-    for (let i = 0; i < CFG.qtdItens; i++) {{
-      const len = 5 + (i % 3);
-      let leftArr = [];
-      for (let c = 0; c < len; c++) {{
-        leftArr.push(alphabet[Math.floor(rng() * alphabet.length)]);
+  if (sub === 'diferenciacao') {{
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for (let i = 0; i < N; i++) {{
+      const len = 6 + (i % 3);
+      let a = '';
+      for (let k = 0; k < len; k++) a += chars[randInt(chars.length)];
+      const isEq = rand() < 0.48;
+      let b = a;
+      if (!isEq) {{
+        const pos = randInt(len);
+        let rep = chars[randInt(chars.length)];
+        if (rep === a[pos]) rep = chars[(chars.indexOf(rep) + 1) % chars.length];
+        b = a.slice(0, pos) + rep + a.slice(pos + 1);
       }}
-      const isEqual = rng() < 0.48;
-      let rightArr = [...leftArr];
-      if (!isEqual) {{
-        const pos = Math.floor(rng() * len);
-        if (rng() < 0.5 && pos < len - 1 && leftArr[pos] !== leftArr[pos+1]) {{
-          // inversão sutil de posição adjacente
-          const tmp = rightArr[pos]; rightArr[pos] = rightArr[pos+1]; rightArr[pos+1] = tmp;
-        }} else {{
-          const ch = rightArr[pos];
-          if (similarMap[ch]) rightArr[pos] = similarMap[ch];
-          else {{
-            let rep = ch;
-            while (rep === ch) rep = alphabet[Math.floor(rng() * alphabet.length)];
-            rightArr[pos] = rep;
-          }}
-        }}
-      }}
-      pairItems.push({{
-        idx: i,
-        left: leftArr.join(""),
-        right: rightArr.join(""),
-        isEqual: isEqual,
-        ans: null // "eq" ou "neq"
-      }});
+      items.push({{ idx: i, a, b, isTarget: isEq, state: 0 }}); // state: 0 none, 1 '=', 2 '≠'
     }}
     return;
   }}
 
-  // Para AC, AA, AD:
-  const totalTypes = CFG.subtipo === "dividida" ? 16 : 12;
-  const numTargets = CFG.subtipo === "dividida" ? 4 : 3;
-  let pool = [];
-  for (let t = 0; t < totalTypes; t++) pool.push(t);
-  // Embaralhar pool
-  for (let i = pool.length - 1; i > 0; i--) {{
-    const j = Math.floor(rng() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }}
-
-  if (CFG.subtipo === "concentrada" || CFG.subtipo === "dividida") {{
-    targetModels = pool.slice(0, numTargets);
-  }} else {{
-    // Alternada: 1 modelo para o treino
-    targetModels = [pool[0]];
-  }}
-
-  // Montar Linha de Treino (10 itens com 3 ou 4 alvos garantidos)
-  const trainModelsEl = document.getElementById("trainModels");
-  trainModelsEl.innerHTML = `<span style="font-size:0.78rem; font-weight:700;">MODELO(S):</span>` +
-    targetModels.map(m => `<div class="model-chip" style="width:36px;height:36px;">${{drawSymbol(m, 22)}}</div>`).join("");
-
-  const nonTargetsTrain = pool.filter(x => !targetModels.includes(x));
-  let trainItems = [];
-  for (let k = 0; k < 10; k++) {{
-    const isT = (k === 1 || k === 4 || k === 7);
-    const sym = isT
-      ? targetModels[Math.floor(rng() * targetModels.length)]
-      : nonTargetsTrain[Math.floor(rng() * nonTargetsTrain.length)];
-    trainItems.push({{ sym, isTarget: isT, state: 0 }});
-  }}
-  const trainRowEl = document.getElementById("trainRow");
-  trainRowEl.innerHTML = "";
-  trainItems.forEach((it, idx) => {{
-    const d = document.createElement("div");
-    d.className = "stim-cell";
-    d.innerHTML = drawSymbol(it.sym, 22);
-    d.onclick = () => {{
-      if (it.state === 0) {{ it.state = 1; d.classList.add("marked"); }}
-      else if (it.state === 1 && CFG.permitirAnulacao) {{ it.state = 2; d.classList.remove("marked"); d.classList.add("annulled"); }}
-      const hits = trainItems.filter(x => x.isTarget && x.state === 1).length;
-      const errs = trainItems.filter(x => !x.isTarget && x.state === 1).length;
-      const fb = document.getElementById("trainFeedback");
-      if (hits === 3 && errs === 0) fb.innerHTML = "✅ Linha de treino perfeita (3/3 alvos marcados, 0 erros)! Pronto para iniciar.";
-      else fb.innerHTML = `Treino: ${{hits}}/3 alvos marcados | Erros ativos: ${{errs}}`;
-    }};
-    trainRowEl.appendChild(d);
-  }});
-
-  // Montar Grade Oficial (exatamente ~30% a 35% de alvos garantidos por linha, como nos testes reais)
-  const cols = CFG.cols;
-  const rows = Math.ceil(CFG.qtdItens / cols);
-  let globalIdx = 0;
-  for (let r = 0; r < rows; r++) {{
-    let activeTargetsForRow = targetModels;
-    if (CFG.subtipo === "alternada") {{
-      const rowTargetSym = pool[r % totalTypes];
-      rowTargets.push(rowTargetSym);
-      activeTargetsForRow = [rowTargetSym];
+  if (sub === 'rota_c' || sub === 'rota_d' || sub === 'rota_a') {{
+    if (sub === 'rota_c') {{
+      targets = [0]; // ┴
+    }} else if (sub === 'rota_d') {{
+      targets = [2, 3]; // 人 e Φ
+    }} else {{
+      targets = [0]; // inicial antes do 1º gatilho
     }}
-    const rowNonTargets = pool.filter(x => !activeTargetsForRow.includes(x));
-    const itemsInRow = Math.min(cols, CFG.qtdItens - globalIdx);
-    const targetCountInRow = Math.max(2, Math.round(itemsInRow * 0.32)); // ~6 a 7 alvos em linha de 20
-    let mask = Array(itemsInRow).fill(false);
-    for (let t = 0; t < targetCountInRow; t++) mask[t] = true;
-    for (let i = mask.length - 1; i > 0; i--) {{
-      const j = Math.floor(rng() * (i + 1));
-      [mask[i], mask[j]] = [mask[j], mask[i]];
-    }}
-    for (let c = 0; c < itemsInRow; c++) {{
-      const isT = mask[c];
-      const sym = isT
-        ? activeTargetsForRow[Math.floor(rng() * activeTargetsForRow.length)]
-        : rowNonTargets[Math.floor(rng() * rowNonTargets.length)];
-      examData.push({{
-        idx: globalIdx,
-        row: r,
-        col: c,
-        sym: sym,
-        isTarget: isT,
-        state: 0 // 0=limpo, 1=riscado, 2=circulado(anulado)
-      }});
-      globalIdx++;
-    }}
-  }}
-}}
-
-function regenerateSeed() {{
-  currentSeed = Math.floor(Math.random() * 89999999) + 10000000;
-  document.getElementById("trainFeedback").textContent = "";
-  buildExamSheet();
-}}
-
-function startOfficialExam() {{
-  isFinished = false;
-  remainingSec = CFG.tempoSeg;
-  startTimestamp = Date.now();
-  document.getElementById("setupPhase").style.display = "none";
-  document.getElementById("resultPhase").style.display = "none";
-  document.getElementById("examPhase").style.display = "block";
-  document.getElementById("btnFinishNow").style.display = "inline-block";
-
-  const modelsBox = document.getElementById("officialModelsBox");
-  if (CFG.subtipo === "concentrada" || CFG.subtipo === "dividida") {{
-    modelsBox.innerHTML = `<span style="font-weight:800; font-size:0.86rem;">MODELOS A RISCAR:</span>` +
-      targetModels.map(m => `<div class="model-chip">${{drawSymbol(m, 28)}}</div>`).join("");
-  }} else if (CFG.subtipo === "alternada") {{
-    modelsBox.innerHTML = `<span style="font-weight:800; font-size:0.86rem; color:#6f42c1;">🟣 ATENÇÃO ALTERNADA: Risque em cada linha apenas o símbolo igual ao quadro roxo à esquerda daquela linha!</span>`;
-  }} else {{
-    modelsBox.innerHTML = `<span style="font-weight:800; font-size:0.86rem;">Marque [=] para pares idênticos e [≠] para pares com diferença:</span>`;
-  }}
-
-  renderViewportGrid();
-  beepAlert(660, 0.18);
-
-  const tBox = document.getElementById("timerDisplay");
-  tBox.className = "timer-box timer-running";
-  timerInterval = setInterval(() => {{
-    const elapsed = Math.floor((Date.now() - startTimestamp) / 1000);
-    remainingSec = Math.max(0, CFG.tempoSeg - elapsed);
-    tBox.textContent = formatTime(remainingSec);
-    if (remainingSec <= 10) tBox.className = "timer-box timer-danger";
-    else if (remainingSec <= 30) tBox.className = "timer-box timer-warn";
-    if (remainingSec <= 0) {{
-      finishExam(true);
-    }}
-  }}, 200);
-}}
-
-function renderViewportGrid() {{
-  const vp = document.getElementById("gridViewport");
-  vp.innerHTML = "";
-  if (CFG.subtipo === "diferenciacao") {{
-    const pg = document.createElement("div");
-    pg.className = "pairs-grid";
-    pairItems.forEach((p) => {{
-      const card = document.createElement("div");
-      card.className = "pair-card";
-      card.id = `pcard_${{p.idx}}`;
-      card.innerHTML = `
-        <span style="font-size:0.74rem; color:#6c757d; font-weight:700; width:26px;">${{p.idx+1}}.</span>
-        <span class="pair-seq">${{p.left}}</span>
-        <span style="color:#adb5bd; font-size:0.75rem;">••••</span>
-        <span class="pair-seq">${{p.right}}</span>
-        <div class="pair-btns">
-          <button class="pair-btn" id="pbtn_eq_${{p.idx}}"> = </button>
-          <button class="pair-btn" id="pbtn_neq_${{p.idx}}"> ≠ </button>
-        </div>
-      `;
-      pg.appendChild(card);
-      setTimeout(() => {{
-        const bEq = document.getElementById(`pbtn_eq_${{p.idx}}`);
-        const bNeq = document.getElementById(`pbtn_neq_${{p.idx}}`);
-        bEq.onclick = () => selectPairAns(p, "eq", bEq, bNeq);
-        bNeq.onclick = () => selectPairAns(p, "neq", bEq, bNeq);
-      }}, 0);
-    }});
-    vp.appendChild(pg);
-    return;
-  }}
-
-  const cols = CFG.cols;
-  const rows = Math.ceil(examData.length / cols);
-  for (let r = 0; r < rows; r++) {{
-    const rowDiv = document.createElement("div");
-    rowDiv.className = "stim-row";
-    const numSpan = document.createElement("div");
-    numSpan.className = "row-num";
-    numSpan.textContent = String(r + 1).padStart(2, "0");
-    rowDiv.appendChild(numSpan);
-
-    if (CFG.subtipo === "alternada") {{
-      const rt = document.createElement("div");
-      rt.className = "row-target";
-      rt.title = `Alvo exclusivo da linha ${{r+1}}`;
-      rt.innerHTML = drawSymbol(rowTargets[r], 23);
-      rowDiv.appendChild(rt);
-    }}
-
-    const slice = examData.slice(r * cols, (r + 1) * cols);
-    slice.forEach((cell) => {{
-      const cDiv = document.createElement("div");
-      cDiv.className = "stim-cell";
-      cDiv.id = `scell_${{cell.idx}}`;
-      cDiv.innerHTML = drawSymbol(cell.sym, 22);
-      cDiv.onclick = () => onCellClick(cell, cDiv);
-      rowDiv.appendChild(cDiv);
-    }});
-    vp.appendChild(rowDiv);
-  }}
-}}
-
-function selectPairAns(p, choice, bEq, bNeq) {{
-  if (isFinished) return;
-  if (p.ans !== null && !CFG.permitirAnulacao) return;
-  p.ans = choice;
-  bEq.className = "pair-btn" + (choice === "eq" ? " sel-eq" : "");
-  bNeq.className = "pair-btn" + (choice === "neq" ? " sel-neq" : "");
-  const count = pairItems.filter(x => x.ans !== null).length;
-  document.getElementById("liveMarkedCount").textContent = `Respondidos: ${{count}}/${{pairItems.length}}`;
-}}
-
-function onCellClick(cell, el) {{
-  if (isFinished) return;
-  if (cell.state === 0) {{
-    cell.state = 1;
-    el.classList.add("marked");
-  }} else if (cell.state === 1 && CFG.permitirAnulacao) {{
-    cell.state = 2;
-    el.classList.remove("marked");
-    el.classList.add("annulled");
-  }}
-  const activeCount = examData.filter(x => x.state === 1).length;
-  document.getElementById("liveMarkedCount").textContent = `Marcados: ${{activeCount}}`;
-}}
-
-function computePercentileJS(pontos, maxAlvos, falhas) {{
-  if (maxAlvos <= 0) return 1;
-  const r = pontos / maxAlvos;
-  const tbl = [[0.15,5],[0.24,15],[0.32,25],[0.37,30],[0.43,40],[0.50,50],[0.57,60],[0.64,70],[0.70,75],[0.76,85],[0.83,90],[0.90,95],[0.96,99]];
-  let pct = 1;
-  for (const [lim, pv] of tbl) {{ if (r >= lim) pct = pv; }}
-  if (falhas > 10) pct = Math.max(5, pct - 15);
-  else if (falhas > 6) pct = Math.max(10, pct - 8);
-  return pct;
-}}
-
-function finishExam(byTimeout) {{
-  if (isFinished) return;
-  isFinished = true;
-  if (timerInterval) clearInterval(timerInterval);
-  beepAlert(440, 0.35);
-  setTimeout(() => beepAlert(330, 0.45), 220);
-
-  document.getElementById("btnFinishNow").style.display = "none";
-  const elapsedSec = Math.min(CFG.tempoSeg, Math.max(1, Math.round((Date.now() - startTimestamp) / 1000)));
-  document.getElementById("timerDisplay").className = "timer-box";
-
-  let A = 0, E = 0, O = 0, lastIdx = -1, totalAlvosFolha = 0;
-
-  if (CFG.subtipo === "diferenciacao") {{
-    totalAlvosFolha = pairItems.length;
-    pairItems.forEach((p) => {{
-      if (p.ans !== null) lastIdx = p.idx;
-    }});
-    pairItems.forEach((p) => {{
-      const card = document.getElementById(`pcard_${{p.idx}}`);
-      if (p.idx > lastIdx) {{
-        card.style.opacity = "0.45";
-        return;
-      }}
-      if (p.ans === null) {{
-        O++;
-        card.style.background = "#fff3cd";
-        card.style.borderColor = "#fd7e14";
+    let activeTarget = targets[0];
+    let nextTriggerAt = 0; // posição 0 já inicia com gatilho na Rota A
+    for (let rIdx = 0; rIdx < N; rIdx++) {{
+      if (sub === 'rota_a' && rIdx === nextTriggerAt) {{
+        activeTarget = (rIdx === 0) ? (randInt(8)) : ((activeTarget + 1 + randInt(7)) % 8);
+        nextTriggerAt = rIdx + 11 + randInt(7);
+        items.push({{ routeIdx: rIdx, sym: activeTarget, isTrigger: true, isTarget: false, state: 0 }});
       }} else {{
-        const rightChoice = p.isEqual ? "eq" : "neq";
-        if (p.ans === rightChoice) {{
-          A++;
-          card.style.background = "#d1e7dd";
-          card.style.borderColor = "#198754";
+        const wantTarget = rand() < 0.27;
+        let sym = 0;
+        if (sub === 'rota_c') {{
+          sym = wantTarget ? targets[0] : (1 + randInt(7));
+        }} else if (sub === 'rota_d') {{
+          if (wantTarget) sym = targets[randInt(2)];
+          else {{
+            const pool = [0,1,4,5,6,7];
+            sym = pool[randInt(pool.length)];
+          }}
         }} else {{
-          E++;
-          card.style.background = "#f8d7da";
-          card.style.borderColor = "#dc3545";
+          sym = wantTarget ? activeTarget : ((activeTarget + 1 + randInt(7)) % 8);
         }}
+        const isT = (sub === 'rota_c') ? (sym === targets[0])
+                  : (sub === 'rota_d') ? (targets.includes(sym))
+                  : (sym === activeTarget);
+        items.push({{ routeIdx: rIdx, sym, isTrigger: false, isTarget: isT, state: 0 }});
+      }}
+    }}
+    return;
+  }}
+
+  // AC Vetor ou BPA-2 (AC, AD, AA)
+  const poolSize = (sub === 'ac_vetor') ? 24 : 16;
+  const numTargets = (sub === 'ac_vetor' || sub === 'dividida') ? 3 : 1;
+  while (targets.length < numTargets) {{
+    const cand = randInt(poolSize);
+    if (!targets.includes(cand)) targets.push(cand);
+  }}
+
+  const rows = Math.ceil(N / CFG.cols);
+  for (let r = 0; r < rows; r++) {{
+    const rt = randInt(poolSize);
+    rowTargets.push(rt);
+    for (let c = 0; c < CFG.cols; c++) {{
+      const idx = r * CFG.cols + c;
+      if (idx >= N) break;
+      const activeSet = (sub === 'alternada') ? [rt] : targets;
+      const wantT = rand() < 0.25;
+      let sym = activeSet[randInt(activeSet.length)];
+      if (!wantT) {{
+        do {{ sym = randInt(poolSize); }} while (activeSet.includes(sym));
+      }}
+      items.push({{ idx, row: r, col: c, sym, isTarget: activeSet.includes(sym), state: 0 }});
+    }}
+  }}
+}}
+
+function renderHeader() {{
+  document.getElementById('uiSigla').textContent = CFG.sigla;
+  document.getElementById('uiNome').textContent = CFG.nome;
+  document.getElementById('uiDesc').textContent = CFG.descricao;
+  document.getElementById('uiClock').textContent = fmtClock(timeLeft);
+  document.getElementById('uiRuleTag').textContent = CFG.permitirAnulacao
+    ? '1º clique: riscar (/) | 2º clique: circular/anular'
+    : 'Modo Caneta Estrito: marcação definitiva sem anulação';
+
+  const strip = document.getElementById('targetsStrip');
+  const sub = CFG.subtipo;
+  if (sub === 'diferenciacao') {{
+    strip.innerHTML = '<span class="t-label">Instrução:</span><span style="font-size:0.8rem;">Clique em <strong>=</strong> para códigos idênticos e <strong>≠</strong> para códigos com qualquer diferença.</span>';
+  }} else if (sub === 'alternada') {{
+    strip.innerHTML = '<span class="t-label">Alvo Dinâmico:</span><span style="font-size:0.8rem;">Observe o quadro azul à esquerda de <strong>cada linha</strong> — o alvo muda a cada linha.</span>';
+  }} else if (sub === 'rota_a') {{
+    strip.innerHTML = '<span class="t-label">Regra da Rota A:</span><span style="font-size:0.8rem;">O símbolo com <strong>anel azul</strong> define o alvo ativo a partir dele (não risque o anel azul; risque os símbolos iguais a ele até o próximo anel azul).</span>';
+  }} else {{
+    const drawFn = (sub === 'ac_vetor') ? svgAcVetor : ((sub.startsWith('rota_')) ? svgRota : svgBpa);
+    let html = '<span class="t-label">Modelos-Alvo para Cancelamento:</span>';
+    targets.forEach(t => {{
+      html += `<span class="t-box">${{drawFn(t, 28)}}</span>`;
+    }});
+    strip.innerHTML = html;
+  }}
+}}
+
+function renderSheet() {{
+  const area = document.getElementById('canvasArea');
+  const sub = CFG.subtipo;
+
+  if (sub === 'diferenciacao') {{
+    let h = '<div class="tdo-grid">';
+    items.forEach((it, i) => {{
+      h += `<div class="tdo-item" id="tdo_${{i}}">
+        <span class="tdo-pair"><span style="color:#94a3b8;font-size:0.72rem;margin-right:5px;">${{String(i+1).padStart(2,'0')}}</span>${{it.a}} &nbsp;|&nbsp; ${{it.b}}</span>
+        <span class="tdo-btns">
+          <button class="tdo-b" id="tdob1_${{i}}" onclick="clickTdo(${{i}}, 1)">=</button>
+          <button class="tdo-b" id="tdob2_${{i}}" onclick="clickTdo(${{i}}, 2)">≠</button>
+        </span>
+      </div>`;
+    }});
+    h += '</div>';
+    area.innerHTML = h;
+    return;
+  }}
+
+  if (sub.startsWith('rota_')) {{
+    const cols = 8;
+    const rows = Math.ceil(items.length / cols);
+    let h = '<div class="rota-wrap">';
+    for (let r = 0; r < rows; r++) {{
+      const leftToRight = (r % 2 === 0);
+      const rowSlice = [];
+      for (let c = 0; c < cols; c++) {{
+        const rIdx = r * cols + c;
+        if (rIdx < items.length) rowSlice.push(items[rIdx]);
+      }}
+      // Na linha par (r=1,3,5..), a rota vem da direita para a esquerda, então exibimos invertida na tela!
+      const displayCells = leftToRight ? rowSlice : rowSlice.slice().reverse();
+      const leftTag = (r === 0) ? 'INÍCIO →' : (leftToRight ? `L${{r+1}} →` : ((r === rows - 1) ? '← PARE' : '←'));
+      const rightTag = (!leftToRight) ? `← L${{r+1}}` : ((r === rows - 1) ? 'PARE' : '→');
+
+      h += `<div class="rota-row"><span class="rota-dir">${{leftTag}}</span>`;
+      displayCells.forEach(it => {{
+        const trigCls = it.isTrigger ? ' gatilho' : '';
+        const titleTxt = it.isTrigger ? 'Gatilho: novo alvo ativo a partir daqui' : `Posição ${{it.routeIdx + 1}} da rota`;
+        h += `<div class="rota-cell${{trigCls}}" id="cell_${{it.routeIdx}}" title="${{titleTxt}}" onclick="clickCell(${{it.routeIdx}})">${{svgRota(it.sym, 26)}}</div>`;
+      }});
+      h += `<span class="rota-dir">${{rightTag}}</span></div>`;
+
+      if (r < rows - 1) {{
+        if (leftToRight) {{
+          h += '<div class="rota-conn"><span></span><span>↓ curva p/ esquerda</span></div>';
+        }} else {{
+          h += '<div class="rota-conn"><span>↓ curva p/ direita</span><span></span></div>';
+        }}
+      }}
+    }}
+    h += '</div>';
+    area.innerHTML = h;
+    return;
+  }}
+
+  // Grade padrão AC / BPA
+  const drawFn = (sub === 'ac_vetor') ? svgAcVetor : svgBpa;
+  const rows = Math.ceil(items.length / CFG.cols);
+  let h = '';
+  for (let r = 0; r < rows; r++) {{
+    h += `<div class="std-row"><span class="rn">${{r+1}}</span>`;
+    if (sub === 'alternada') {{
+      h += `<span class="aa-target">${{drawFn(rowTargets[r], 24)}}</span>`;
+    }}
+    for (let c = 0; c < CFG.cols; c++) {{
+      const idx = r * CFG.cols + c;
+      if (idx >= items.length) break;
+      h += `<div class="cell" id="cell_${{idx}}" onclick="clickCell(${{idx}})">${{drawFn(items[idx].sym, 22)}}</div>`;
+    }}
+    h += '</div>';
+  }}
+  area.innerHTML = h;
+}}
+
+function clickCell(idx) {{
+  if (!running || finished) return;
+  const it = items[idx];
+  if (it.isTrigger) return; // Gatilho da Rota A é apenas marcador de troca
+  if (it.state === 0) {{
+    it.state = 1;
+  }} else if (it.state === 1 && CFG.permitirAnulacao) {{
+    it.state = 2;
+  }} else if (it.state === 2 && CFG.permitirAnulacao) {{
+    it.state = 1;
+  }}
+  const el = document.getElementById('cell_' + idx);
+  el.classList.remove('st-1', 'st-2');
+  if (it.state === 1) el.classList.add('st-1');
+  if (it.state === 2) el.classList.add('st-2');
+}}
+
+function clickTdo(idx, val) {{
+  if (!running || finished) return;
+  const it = items[idx];
+  if (!CFG.permitirAnulacao && it.state !== 0) return;
+  it.state = (it.state === val) ? 0 : val;
+  document.getElementById('tdob1_' + idx).classList.toggle('sel', it.state === 1);
+  document.getElementById('tdob2_' + idx).classList.toggle('sel', it.state === 2);
+}}
+
+function iniciarExame() {{
+  if (running) return;
+  finished = false;
+  running = true;
+  timeLeft = CFG.tempoSeg;
+  document.getElementById('canvasArea').classList.remove('sheet-locked');
+  document.getElementById('btnStart').style.display = 'none';
+  document.getElementById('btnStop').style.display = 'inline-block';
+  document.getElementById('resPanel').style.display = 'none';
+  beep(820, 0.14);
+
+  timerId = setInterval(() => {{
+    timeLeft--;
+    const clk = document.getElementById('uiClock');
+    clk.textContent = fmtClock(timeLeft);
+    if (timeLeft <= 15) clk.classList.add('warn');
+    if (timeLeft <= 0) {{
+      encerrarExame(true);
+    }}
+  }}, 1000);
+}}
+
+function calcPct(pontos, maxEsp, eo) {{
+  if (maxEsp <= 0) return 1;
+  const r = pontos / Math.max(1, maxEsp);
+  const tab = [[0.15,5],[0.24,15],[0.32,25],[0.37,30],[0.43,40],[0.50,50],[0.57,60],[0.64,70],[0.70,75],[0.76,85],[0.83,90],[0.90,95],[0.96,99]];
+  let p = 1;
+  for (const [lim, val] of tab) {{ if (r >= lim) p = val; }}
+  if (eo >= 12) p = Math.max(1, p - 15);
+  else if (eo >= 7) p = Math.max(1, p - 7);
+  return p;
+}}
+
+function encerrarExame(porTempo) {{
+  if (!running && finished) return;
+  clearInterval(timerId);
+  running = false;
+  finished = true;
+  document.getElementById('btnStop').style.display = 'none';
+  document.getElementById('btnStart').style.display = 'inline-block';
+  document.getElementById('btnStart').textContent = 'Refazer Folha';
+  document.getElementById('btnStart').onclick = () => {{ buildData(); renderHeader(); renderSheet(); iniciarExame(); }};
+  if (porTempo) beep(420, 0.35);
+
+  let A = 0, E = 0, O = 0, lastReached = -1;
+  const sub = CFG.subtipo;
+
+  if (sub === 'diferenciacao') {{
+    items.forEach((it, i) => {{ if (it.state !== 0) lastReached = i; }});
+    items.forEach((it, i) => {{
+      const el = document.getElementById('tdo_' + i);
+      if (it.state === 0) {{
+        if (i <= lastReached) {{ O++; el.classList.add('cr-omp'); }}
+      }} else {{
+        const choseEq = (it.state === 1);
+        if (choseEq === it.isTarget) {{ A++; el.classList.add('cr-hit'); }}
+        else {{ E++; el.classList.add('cr-err'); }}
       }}
     }});
   }} else {{
-    totalAlvosFolha = examData.filter(x => x.isTarget).length;
-    examData.forEach((c) => {{
-      if (c.state === 1 || c.state === 2) lastIdx = c.idx;
-    }});
-    examData.forEach((c) => {{
-      const el = document.getElementById(`scell_${{c.idx}}`);
-      if (c.idx > lastIdx) {{
-        el.classList.add("crivo-unreached");
-        return;
-      }}
-      if (c.state === 1 && c.isTarget) {{
-        A++;
-        el.classList.add("crivo-hit");
-      }} else if (c.state === 1 && !c.isTarget) {{
-        E++;
-        el.classList.add("crivo-err");
-      }} else if (c.state !== 1 && c.isTarget) {{
-        O++;
-        el.classList.add("crivo-omi");
+    // Em todas as grades e rotas, `items` já está na ordem exata de percurso (0..N-1)!
+    items.forEach((it, i) => {{ if (it.state === 1 || it.state === 2) lastReached = i; }});
+    items.forEach((it, i) => {{
+      if (it.isTrigger) return;
+      const el = document.getElementById('cell_' + i);
+      if (it.state === 1) {{
+        if (it.isTarget) {{ A++; el.classList.add('cr-hit'); }}
+        else {{ E++; el.classList.add('cr-err'); }}
+      }} else {{
+        if (it.isTarget && i <= lastReached) {{
+          O++; el.classList.add('cr-omp');
+        }}
       }}
     }});
   }}
 
   const P = A - (E + O);
-  const pct = computePercentileJS(P, totalAlvosFolha, E + O);
-  const apto = pct >= CFG.cortePercentil && (E + O) <= Math.max(12, Math.round(A * 0.22));
-  const statusBadge = apto
-    ? `<span style="background:#198754;color:#fff;padding:4px 12px;border-radius:50px;font-weight:800;font-size:0.86rem;">✅ APTO NO SIMULADO (Percentil ${{pct}} ≥ ${{CFG.cortePercentil}})</span>`
-    : `<span style="background:#dc3545;color:#fff;padding:4px 12px;border-radius:50px;font-weight:800;font-size:0.86rem;">⚠️ REQUER TREINO / ABAIXO DO CORTE (Percentil ${{pct}})</span>`;
+  const totalTargets = (sub === 'diferenciacao') ? items.length : items.filter(x => x.isTarget).length;
+  const pct = calcPct(P, totalTargets, E + O);
+  const qualOk = (sub === 'diferenciacao') ? (E <= 4) : true;
+  const apto = (pct >= CFG.cortePercentil) && qualOk;
 
-  const proto = `PSICO|ATENCAO|${{CFG.subtipo}}|A=${{A}}|E=${{E}}|O=${{O}}|P=${{P}}|PCT=${{pct}}|T=${{elapsedSec}}|APTO=${{apto?1:0}}`;
-  try {{
-    const hist = JSON.parse(localStorage.getItem("pprn_psico_hist") || "[]");
-    hist.push({{ ts: new Date().toISOString(), proto, nome: CFG.nome, P, pct, apto }});
-    localStorage.setItem("pprn_psico_hist", JSON.stringify(hist.slice(-50)));
-  }} catch(e) {{}}
+  document.getElementById('resPanel').style.display = 'block';
+  const badge = document.getElementById('resBadge');
+  badge.textContent = apto ? `APTO • P${{pct}}` : (!qualOk ? `REPROVADO QUALIDADE (E=${{E}}>4)` : `ABAIXO DO CORTE • P${{pct}}`);
+  badge.style.background = apto ? '#065f46' : '#991b1b';
+  badge.style.color = '#ffffff';
 
-  const resEl = document.getElementById("resultPhase");
-  resEl.style.display = "block";
-  resEl.innerHTML = `
-    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-      <div>
-        <strong style="font-size:1.1rem;">${{byTimeout ? "⏰ TEMPO ESGOTADO — LÁPIS NA MESA!" : "✅ FOLHA ENTREGUE E CORRIGIDA!"}}</strong>
-        <div style="font-size:0.84rem; color:#6c757d;">Alcance na folha: item ${{lastIdx + 1}} de ${{CFG.qtdItens}} • Tempo gasto: ${{elapsedSec}}s</div>
-      </div>
-      ${{statusBadge}}
-    </div>
-
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-lbl">Acertos (A)</div><div class="kpi-val" style="color:#198754;">${{A}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Erros (E)</div><div class="kpi-val" style="color:#dc3545;">${{E}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Omissões (O)</div><div class="kpi-val" style="color:#fd7e14;">${{O}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Pontos [A−(E+O)]</div><div class="kpi-val" style="color:#0d6efd;">${{P}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Percentil Treino</div><div class="kpi-val" style="color:#6f42c1;">P${{pct}}</div></div>
-    </div>
-
-    <div style="font-size:0.85rem; line-height:1.5; background:#fff; padding:10px 12px; border-radius:6px; border:1px solid #dee2e6;">
-      <strong>🔍 Legenda do Crivo na Grade Acima:</strong>
-      <span style="background:#d1e7dd;padding:2px 7px;border-radius:4px;margin-left:6px;">Verde = Acerto</span>
-      <span style="background:#f8d7da;padding:2px 7px;border-radius:4px;margin-left:6px;">Vermelho = Erro (marcou indevido)</span>
-      <span style="background:#fff3cd;padding:2px 7px;border-radius:4px;margin-left:6px;">Amarelo = Omissão (pulou alvo)</span>
-      <span style="opacity:0.6;padding:2px 7px;margin-left:6px;">Esmaecido = Não alcançado (não desconta)</span>
-    </div>
-
-    <div class="proto-bar">
-      <span style="font-size:0.83rem; font-weight:700; color:#084298;">📋 Código para salvar no Boletim/Bateria:</span>
-      <input class="proto-input" id="protoOut" value="${{proto}}" readonly onclick="this.select()"/>
-      <button class="btn btn-primary" onclick="copyProto()">📋 Copiar Resultado</button>
-      <button class="btn btn-outline" onclick="resetToSetup()">🔁 Novo Treino</button>
-    </div>
-    <div id="copyMsg" style="font-size:0.8rem; color:#198754; font-weight:700; margin-top:4px;"></div>
+  document.getElementById('resKpis').innerHTML = `
+    <div class="kpi"><div class="kpi-lbl">Acertos (A)</div><div class="kpi-val">${{A}}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Erros (E)</div><div class="kpi-val">${{E}}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Omissões (O)</div><div class="kpi-val">${{O}}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Pontos Líquidos</div><div class="kpi-val">${{P}}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Alcance</div><div class="kpi-val">${{lastReached + 1}}/${{items.length}}</div></div>
+    <div class="kpi"><div class="kpi-lbl">Percentil Est.</div><div class="kpi-val">P${{pct}}</div></div>
   `;
-  resEl.scrollIntoView({{ behavior: "smooth", block: "nearest" }});
+
+  const det = `Alcance ${{lastReached+1}}/${{items.length}} | A=${{A}} E=${{E}} O=${{O}}`;
+  const proto = `PSICO|ATENCAO|${{sub.toUpperCase()}}|NOME=${{CFG.sigla}}|CAT=CAPACIDADE ATENCIONAL|A=${{A}}|E=${{E}}|O=${{O}}|P=${{P}}|PCT=${{pct}}|QOK=${{qualOk?1:0}}|DET=${{det}}`;
+  document.getElementById('protoOut').value = proto;
 }}
 
-function copyProto() {{
-  const inp = document.getElementById("protoOut");
-  inp.select();
-  navigator.clipboard.writeText(inp.value).catch(() => document.execCommand("copy"));
-  document.getElementById("copyMsg").textContent = "✅ Código copiado! Cole abaixo em 'Registrar Resultado no Boletim' para avançar.";
+function copiarCodigo(btn) {{
+  const el = document.getElementById('protoOut');
+  el.select();
+  navigator.clipboard.writeText(el.value);
+  const old = btn.textContent;
+  btn.textContent = 'Copiado!';
+  setTimeout(() => btn.textContent = old, 1400);
 }}
 
-function resetToSetup() {{
-  regenerateSeed();
-  document.getElementById("examPhase").style.display = "none";
-  document.getElementById("resultPhase").style.display = "none";
-  document.getElementById("setupPhase").style.display = "block";
+function gerarNovaFolha() {{
+  clearInterval(timerId);
+  running = false; finished = false;
+  rngState = (rngState + 9973) % 2147483647;
+  timeLeft = CFG.tempoSeg;
+  document.getElementById('uiClock').classList.remove('warn');
+  document.getElementById('canvasArea').classList.add('sheet-locked');
+  document.getElementById('btnStart').style.display = 'inline-block';
+  document.getElementById('btnStart').textContent = 'Iniciar Folha';
+  document.getElementById('btnStart').onclick = iniciarExame;
+  document.getElementById('btnStop').style.display = 'none';
+  document.getElementById('resPanel').style.display = 'none';
+  buildData(); renderHeader(); renderSheet();
 }}
 
-buildExamSheet();
+buildData();
+renderHeader();
+renderSheet();
 </script>
 </body>
 </html>"""
 
-    components.html(html_code, height=820, scrolling=True)
-
-    # Barra integrada no Streamlit para registrar o resultado no histórico da sessão / avançar etapa da bateria
-    with st.container():
-        st.markdown(
-            """<div class="card bg-light border p-3 rounded-3 mt-1">
-            <div class="fw-bold text-primary mb-1" style="font-size:0.9rem;">
-                <i class="bi bi-clipboard2-check-fill me-1"></i> Registrar Resultado no Histórico / Boletim da Bateria
-            </div>
-            <div class="text-secondary" style="font-size:0.82rem;">
-                Ao concluir a folha acima, clique em <strong>"Copiar Resultado"</strong> e cole o código abaixo (ou informe manualmente Acertos, Erros e Omissões) para gravar no seu Boletim Integrado:
-            </div>
-            </div>""",
-            unsafe_allow_html=True,
-        )
-        c1, c2 = st.columns([3, 1])
-        with c1:
-            proto_str = st.text_input(
-                "Código de Protocolo do Exame",
-                placeholder="Ex: PSICO|ATENCAO|concentrada|A=96|E=2|O=5|P=89|PCT=62|T=120|APTO=1",
-                key=f"{key_prefix}_proto_in",
-                label_visibility="collapsed",
-            )
-        with c2:
-            btn_label = "💾 Salvar e Avançar →" if modo_bateria else "💾 Salvar no Histórico"
-            if st.button(btn_label, key=f"{key_prefix}_btn_save", type="primary", width="stretch"):
-                parsed = parse_protocolo_psico(proto_str)
-                if parsed and parsed.get("tipo") == "atencao":
-                    reg = {
-                        "categoria": "Capacidade Atencional",
-                        "exame": info["nome"],
-                        "subtipo": subtipo,
-                        "acertos": parsed.get("A", 0),
-                        "erros": parsed.get("E", 0),
-                        "omissoes": parsed.get("O", 0),
-                        "pontos": parsed.get("P", 0),
-                        "percentil": parsed.get("PCT", 1),
-                        "tempo_seg": parsed.get("T", tempo_seg),
-                        "apto": bool(parsed.get("APTO", 0) == 1),
-                        "corte_percentil": corte_percentil,
-                    }
-                    st.session_state.setdefault("psico_historico", []).append(reg)
-                    if on_registro_callback:
-                        on_registro_callback(reg)
-                    else:
-                        st.success(
-                            f"✅ Resultado registrado! Pontos: {reg['pontos']} | Percentil: P{reg['percentil']} | "
-                            f"Status: {'APTO' if reg['apto'] else 'REQUER TREINO'}"
-                        )
-                else:
-                    st.warning("⚠️ Cole um Código de Protocolo válido gerado ao final do teste acima.")
+    components.html(html_app, height=690, scrolling=True)
+    render_barra_sincronizacao(
+        key_prefix=key_prefix,
+        tipo_esperado="ATENCAO",
+        corte_percentil=corte_percentil,
+        modo_bateria=modo_bateria,
+        on_registro_callback=on_registro_callback,
+    )

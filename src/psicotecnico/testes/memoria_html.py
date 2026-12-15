@@ -1,574 +1,887 @@
 """
-Motor HTML5 / JS para Testes Cronometrados de Memória (Tabela 15.1 — MEMÓRIA):
-1. Memória Visual Pictórica Categorizada (Exposição bloqueada de 60s -> Evocação de 120s
-   em 3 zonas espaciais: Ar/Monitoramento, Terra/Pátio e Água/Suporte — mecânica inspirada
-   na literatura de memória pictórica e reconhecimento visual, penalizando falsos reconhecimentos).
-2. Memória Operacional Policial Penal (Quadro de Plantão Penitenciário: galerias, viaturas,
-   prontuários, horários e ocorrências — Exposição cronometrada -> Questionário objetivo).
+Estação HTML5 / SVG / JS para Testes Cronometrados de Memória (Tabela 15.1 — MEMÓRIA):
+1. MVR / Memória de Faces (Pares Frente e Perfil):
+   - Estudo de 18 pares de retratos vetoriais monocromáticos (36 faces) por 3 min
+   - Folha de reconhecimento com 36 pares (72 faces), incluindo mudança leve de ângulo
+   - Correção oficial da folha: a cada 2 erros (falsos reconhecimentos), anula-se 1 acerto (P = A - floor(E/2)).
+2. TSP — Memória Fisionômica (Rostos e Nomes):
+   - Estudo de 16 cartões Retrato + Nome e Sobrenome (3 min)
+   - Teste com 36 itens objetivos contendo 1 retrato e 5 opções (1..4 Nomes + '5. Não foi mostrado').
+3. Memória Pictórica Espacial (Paradigma TEPIC-M):
+   - Exposição bloqueada de 1 min com figuras vetoriais distribuídas em 3 setores espaciais (Ar, Solo, Água)
+   - Evocação/Reconhecimento em 2 min penalizando falsos positivos.
+4. Memória Operacional de Plantão Policial Penal:
+   - Memorização do Quadro de Passagem de Plantão (60s) -> 10 questões objetivas (120s).
 """
 
 import json
-import streamlit as st
 import streamlit.components.v1 as components
-from src.psicotecnico.testes.atencao_html import parse_protocolo_psico
+
+from src.psicotecnico.testes.atencao_html import render_barra_sincronizacao
 
 
 SUBTIPOS_MEMORIA_INFO = {
+    "mvr_faces": {
+        "nome": "MVR / Memória de Faces (Pares em Frente e Meio-Perfil)",
+        "sigla": "MEM-FACES",
+        "tempo_memo": 180,
+        "tempo_evoc": 240,
+        "qtd_padrao": 36,
+        "descricao": (
+            "Memorize os pares de rostos durante a fase de estudo (atenção a cabelo, sobrancelhas, "
+            "óculos, bigode/barba, formato facial e gola). Na folha de teste, marque [X] apenas nos "
+            "rostos vistos (a cada 2 marcações erradas, 1 acerto é anulado)."
+        ),
+    },
+    "tsp_rostos": {
+        "nome": "TSP — Memória Fisionômica (Rostos, Nomes e 'Não Foi Mostrado')",
+        "sigla": "TSP-MEM",
+        "tempo_memo": 180,
+        "tempo_evoc": 300,
+        "qtd_padrao": 36,
+        "descricao": (
+            "Associe cada fisionomia ao seu respectivo nome e sobrenome. Na fase de teste (36 itens), "
+            "escolha entre os 4 nomes listados (1 a 4) ou marque '5. Não foi mostrado' para rostos inéditos."
+        ),
+    },
     "pictorica": {
-        "nome": "Memória Visual Categorizada (Exposição + Reconhecimento)",
-        "sigla": "MEM-V",
+        "nome": "TEPIC-M / Memória Pictórica Espacial (Ar, Solo e Água)",
+        "sigla": "MEM-PIC",
         "tempo_memo": 60,
         "tempo_evoc": 120,
         "qtd_padrao": 36,
         "descricao": (
-            "Observe atentamente o painel dividido em 3 setores espaciais durante o tempo de memorização "
-            "(sem anotar nada!). Assim que o cronômetro zerar, o painel desaparecerá automaticamente "
-            "e você terá o tempo de evocação para assinalar APENAS os itens que estavam presentes, "
-            "evitando os distratores falsos."
+            "Observe a prancha dividida em 3 ambientes espaciais por 1 minuto. Em seguida, assinale "
+            "em 2 minutos apenas os elementos presentes na cena, evitando distratores."
         ),
     },
     "operacional": {
-        "nome": "Memória Operacional de Plantão Policial Penal",
+        "nome": "Memória Operacional — Quadro de Plantão Policial Penal",
         "sigla": "MEM-OP",
         "tempo_memo": 60,
         "tempo_evoc": 120,
         "qtd_padrao": 10,
         "descricao": (
-            "Memorize os dados críticos do Quadro de Passagem de Plantão Penitenciário "
-            "(alas/pavilhões, prefixos de escolta, horários, itens apreendidos e alertas de segurança). "
-            "Quando o quadro fechar, responda às questões objetivas de evocação."
+            "Retenha os códigos de pavilhão, prefixos de viatura, horários, efetivo e ocorrências "
+            "do quadro de plantão (60s) e responda às 10 questões de evocação."
         ),
     },
 }
 
 
 def render_simulador_memoria(
-    subtipo: str = "pictorica",
-    tempo_memo_seg: int = 60,
-    tempo_evoc_seg: int = 120,
-    qtd_itens: int = 36,
+    subtipo: str = "mvr_faces",
+    tempo_memo_seg: int | None = None,
+    tempo_evoc_seg: int | None = None,
+    qtd_itens: int | None = None,
     corte_percentil: int = 30,
     seed: int = 20270117,
     key_prefix: str = "mem_solo",
     modo_bateria: bool = False,
     on_registro_callback=None,
 ):
-    """Renderiza o simulador cronometrado de Memória Visual ou Operacional."""
+    """Renderiza a estação HTML5/SVG de Memória (Faces MVR, TSP Rostos/Nomes, Pictórica ou Operacional)."""
     info = SUBTIPOS_MEMORIA_INFO.get(subtipo, SUBTIPOS_MEMORIA_INFO["pictorica"])
-    cfg_json = json.dumps({
+    t_m = int(tempo_memo_seg if tempo_memo_seg is not None else info["tempo_memo"])
+    t_e = int(tempo_evoc_seg if tempo_evoc_seg is not None else info["tempo_evoc"])
+    q_it = int(qtd_itens if qtd_itens is not None else info["qtd_padrao"])
+
+    cfg_js = json.dumps({
         "subtipo": subtipo,
         "nome": info["nome"],
         "sigla": info["sigla"],
         "descricao": info["descricao"],
-        "tempoMemo": int(tempo_memo_seg),
-        "tempoEvoc": int(tempo_evoc_seg),
-        "qtdItens": int(qtd_itens),
+        "tempoMemo": t_m,
+        "tempoEvoc": t_e,
+        "qtdItens": q_it,
         "cortePercentil": int(corte_percentil),
         "seed": int(seed),
     })
 
-    html_code = f"""<!DOCTYPE html>
+    html_template = """<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-  * {{ box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }}
-  body {{ margin: 0; padding: 8px; background: #f8f9fa; color: #212529; user-select: none; }}
-  .shell {{
-    background: #ffffff; border: 1px solid #dee2e6; border-top: 4px solid #6f42c1;
-    border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  }}
-  .top-bar {{
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-    gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #e9ecef; margin-bottom: 12px;
-  }}
-  .badge-purple {{
-    display: inline-block; background: #f3f0ff; color: #5f3dc4; border: 1px solid #d0bfff;
-    font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 50px; text-transform: uppercase;
-  }}
-  .timer-box {{
-    font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums;
-    padding: 6px 16px; border-radius: 8px; background: #f3f0ff; color: #5f3dc4; border: 2px solid #b197fc;
-    min-width: 145px; text-align: center;
-  }}
-  .btn {{
-    cursor: pointer; border: none; border-radius: 6px; font-weight: 700;
-    padding: 9px 16px; font-size: 0.9rem; transition: all 0.15s;
-  }}
-  .btn-purple {{ background: #6f42c1; color: #fff; }}
-  .btn-purple:hover {{ background: #59359a; }}
-  .btn-primary {{ background: #0d6efd; color: #fff; }}
-  .btn-danger {{ background: #dc3545; color: #fff; }}
-  .btn-outline {{ background: #fff; color: #212529; border: 1px solid #ced4da; }}
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 4px; background: #f8fafc; color: #0f172a; user-select: none; }
+  .ws { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+  .cmd-bar {
+    background: #0f172a; color: #f8fafc; padding: 10px 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .code-pill {
+    background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.74rem; font-weight: 700; padding: 3px 8px; border-radius: 4px;
+  }
+  .phase-tag {
+    font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 4px; background: #334155; color: #e2e8f0;
+  }
+  .clock {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 800;
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    padding: 4px 12px; border-radius: 4px; min-width: 94px; text-align: center;
+  }
+  .clock.warn { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+  .btn {
+    cursor: pointer; border-radius: 4px; font-weight: 600; font-size: 0.81rem;
+    padding: 6px 12px; border: 1px solid transparent;
+  }
+  .btn-primary { background: #2563eb; color: #ffffff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: #dc2626; color: #ffffff; }
+  .btn-ghost { background: #1e293b; color: #cbd5e1; border-color: #334155; }
 
-  .zone-board {{ display: grid; grid-template-columns: 1fr; gap: 10px; }}
-  .zone-card {{ border-radius: 8px; padding: 10px 12px; border: 1px solid #dee2e6; }}
-  .zone-air {{ background: #eef7ff; border-color: #b6d4fe; }}
-  .zone-land {{ background: #f4fce3; border-color: #c0eb75; }}
-  .zone-water {{ background: #e6fcf5; border-color: #96f2d7; }}
-  .zone-title {{ font-size: 0.8rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; color: #343a40; }}
-  .items-flex {{ display: flex; flex-wrap: wrap; gap: 8px; }}
-  .stim-pill {{
-    background: #ffffff; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px;
-    padding: 6px 10px; display: flex; align-items: center; gap: 6px;
-    font-size: 0.88rem; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-  }}
-  .recall-grid {{
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 7px;
-    max-height: 450px; overflow-y: auto; padding: 6px; border: 1px solid #dee2e6; border-radius: 8px;
-  }}
-  .recall-opt {{
-    padding: 8px 10px; border: 1px solid #dee2e6; border-radius: 7px; background: #fff;
-    cursor: pointer; display: flex; align-items: center; gap: 7px; font-size: 0.86rem; font-weight: 600;
-  }}
-  .recall-opt:hover {{ background: #f8f9fa; }}
-  .recall-opt.selected {{ background: #e7f1ff; border: 2px solid #0d6efd; color: #084298; }}
-  .recall-opt.hit {{ background: #d1e7dd !important; border: 2px solid #198754 !important; }}
-  .recall-opt.false-pos {{ background: #f8d7da !important; border: 2px solid #dc3545 !important; }}
-  .recall-opt.missed {{ background: #fff3cd !important; border: 2px dashed #fd7e14 !important; }}
+  .canvas { padding: 12px 14px; max-height: 530px; overflow-y: auto; }
 
-  .op-table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 6px; }}
-  .op-table th, .op-table td {{ border: 1px solid #dee2e6; padding: 8px 10px; text-align: left; }}
-  .op-table th {{ background: #f1f3f5; font-weight: 700; }}
-  .q-card {{
-    background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px;
-    padding: 10px 12px; margin-bottom: 8px;
-  }}
-  .q-opts {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin-top: 6px; }}
-  .q-btn {{
-    text-align: left; padding: 7px 10px; border: 1px solid #ced4da; border-radius: 6px;
-    background: #fff; cursor: pointer; font-size: 0.85rem; font-weight: 600;
-  }}
-  .q-btn.active {{ background: #6f42c1; color: #fff; border-color: #6f42c1; }}
-  .kpi-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }}
-  .kpi-card {{ background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px; text-align: center; }}
-  .kpi-lbl {{ font-size: 0.72rem; text-transform: uppercase; font-weight: 700; color: #6c757d; }}
-  .kpi-val {{ font-size: 1.4rem; font-weight: 800; margin-top: 2px; }}
-  .proto-bar {{
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    background: #f3f0ff; border: 1px solid #d0bfff; border-radius: 8px; padding: 10px 12px; margin-top: 10px;
-  }}
-  .proto-input {{
-    flex: 1; min-width: 200px; padding: 7px 10px; border: 1px solid #b197fc;
-    border-radius: 5px; font-family: monospace; font-size: 0.84rem; background: #fff; color: #5f3dc4; font-weight: 700;
-  }}
+  /* Grade de Pares de Faces (MVR / Memória de Faces) */
+  .pairs-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px;
+  }
+  .pair-box {
+    border: 1px solid #cbd5e1; border-radius: 5px; padding: 6px; background: #fcfcfd;
+  }
+  .pair-hdr {
+    font-size: 0.68rem; font-family: ui-monospace, monospace; font-weight: 700;
+    color: #64748b; text-align: center; margin-bottom: 4px; border-bottom: 1px solid #e2e8f0;
+  }
+  .pair-faces { display: flex; justify-content: space-around; gap: 6px; }
+  .face-slot {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 4px; border-radius: 4px; border: 1px solid transparent; cursor: pointer;
+  }
+  .face-slot:hover { background: #f1f5f9; }
+  .mark-circle {
+    width: 22px; height: 22px; border: 1.8px solid #475569; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, monospace; font-weight: 900; font-size: 0.8rem; color: #0f172a;
+    background: #ffffff;
+  }
+  .face-slot.sel .mark-circle { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+  .face-slot.cr-hit { background: #dcfce7 !important; border-color: #16a34a !important; }
+  .face-slot.cr-err { background: #fee2e2 !important; border-color: #dc2626 !important; }
+  .face-slot.cr-omp { background: #fef9c3 !important; border: 1px dashed #ca8a04 !important; }
+
+  /* TSP Memória Fisionômica (Rostos + Nomes) */
+  .tsp-study-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px;
+  }
+  .tsp-card {
+    border: 1px solid #cbd5e1; border-radius: 5px; padding: 8px; text-align: center; background: #fff;
+  }
+  .tsp-name { font-size: 0.82rem; font-weight: 700; color: #0f172a; margin-top: 5px; }
+  .tsp-test-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 10px;
+  }
+  .tsp-qcard {
+    border: 1px solid #cbd5e1; border-radius: 5px; padding: 8px 10px; background: #fff;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .tsp-qopts { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .tsp-opt-btn {
+    text-align: left; font-size: 0.76rem; padding: 3px 7px; border: 1px solid #cbd5e1;
+    border-radius: 3px; background: #f8fafc; cursor: pointer; color: #1e293b;
+  }
+  .tsp-opt-btn.sel { background: #0f172a; color: #ffffff; border-color: #0f172a; font-weight: 600; }
+  .tsp-opt-btn.ok { background: #dcfce7 !important; border-color: #16a34a !important; color: #14532d !important; font-weight: 700; }
+  .tsp-opt-btn.bad { background: #fee2e2 !important; border-color: #dc2626 !important; color: #7f1d1d !important; }
+
+  /* Memória Pictórica */
+  .sector-box { border: 1px solid #cbd5e1; border-radius: 5px; padding: 9px 12px; margin-bottom: 8px; background: #f8fafc; }
+  .sector-hdr { font-size: 0.73rem; font-weight: 800; text-transform: uppercase; color: #475569; margin-bottom: 6px; letter-spacing: 0.04em; }
+  .pic-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pic-chip {
+    border: 1px solid #94a3b8; background: #ffffff; border-radius: 4px;
+    padding: 5px 10px; font-size: 0.82rem; font-weight: 600; color: #0f172a;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .recall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 6px; }
+  .rec-item {
+    border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 9px; font-size: 0.81rem;
+    cursor: pointer; background: #ffffff; font-weight: 500;
+  }
+  .rec-item.sel { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+  .rec-item.cr-hit { background: #dcfce7 !important; border-color: #16a34a !important; color: #14532d !important; }
+  .rec-item.cr-err { background: #fee2e2 !important; border-color: #dc2626 !important; color: #7f1d1d !important; }
+  .rec-item.cr-omp { background: #fef9c3 !important; border: 1px dashed #ca8a04 !important; color: #713f12 !important; }
+
+  /* Operacional */
+  .op-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  .op-table th, .op-table td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+  .op-table th { background: #f1f5f9; font-size: 0.75rem; text-transform: uppercase; color: #334155; }
+
+  .res-bar { display: none; border-top: 2px solid #0f172a; background: #f1f5f9; padding: 12px 14px; }
+  .proto-bar { display: flex; gap: 6px; margin-top: 8px; }
+  .proto-in { flex: 1; font-family: ui-monospace, monospace; font-size: 0.76rem; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
 </style>
 </head>
 <body>
-<div class="shell">
-  <div class="top-bar">
-    <div>
-      <span class="badge-purple" id="phaseBadge">MEMÓRIA • DUPLA FASE CRONOMETRADA</span>
-      <h3 style="margin: 5px 0 2px 0; font-size: 1.16rem;" id="memTitle"></h3>
-      <div style="font-size: 0.82rem; color: #6c757d;" id="memSubtitle"></div>
+<div class="ws">
+  <div class="cmd-bar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="code-pill" id="uiSigla"></span>
+      <span style="font-size:0.92rem; font-weight:700;" id="uiNome"></span>
+      <span class="phase-tag" id="uiPhase">AGUARDANDO</span>
     </div>
-    <div class="timer-box" id="timerBox">00:00</div>
-  </div>
-
-  <div id="setupDiv">
-    <div style="background:#f8f9fa; border-left:4px solid #6f42c1; padding:12px 15px; border-radius:6px; margin-bottom:14px; font-size:0.9rem; line-height:1.55;">
-      <strong>🧠 Regra Oficial de Execução (Proibido usar papel ou celular):</strong><br>
-      <span id="memDesc"></span><br>
-      • <strong>Estratégia recomendada:</strong> Agrupe mentalmente os estímulos por setor/categoria e crie associações visuais.<br>
-      • <strong>Pontuação com controle de chute:</strong> Nos testes de reconhecimento visual, marcar itens que <em>não</em> estavam na prancha gera desconto por falso reconhecimento (<code>Pontos = Acertos − Falsos Positivos</code>).
-    </div>
-    <div style="display:flex; gap:10px; flex-wrap:wrap;">
-      <button class="btn btn-purple" onclick="startMemorization()" style="font-size:1rem; padding:11px 22px;">
-        👁️ INICIAR FASE 1: MEMORIZAÇÃO ({tempo_memo_seg}s)
-      </button>
-      <button class="btn btn-outline" onclick="newSeed()">🔄 Sortear Novo Painel</button>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <div class="clock" id="uiClock">00:00</div>
+      <button class="btn btn-primary" id="btnStart" onclick="startStudy()">Iniciar Memorização</button>
+      <button class="btn btn-primary" id="btnSkipToTest" onclick="startRecall()" style="display:none;">Ir p/ Evocação →</button>
+      <button class="btn btn-danger" id="btnFinish" onclick="finishTest()" style="display:none;">Concluir Folha</button>
+      <button class="btn btn-ghost" onclick="newSeed()">Nova Semente</button>
     </div>
   </div>
 
-  <div id="memoDiv" style="display:none;"></div>
-  <div id="evocDiv" style="display:none;"></div>
-  <div id="resDiv" style="display:none; background:#f8f9fa; border:2px solid #dee2e6; border-radius:10px; padding:16px; margin-top:12px;"></div>
+  <div id="coverArea" style="padding:24px 18px; text-align:center;">
+    <div style="max-width:560px; margin:0 auto;">
+      <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:#64748b;">Protocolo Bifásico (Exposição + Reconhecimento)</div>
+      <h3 style="margin:6px 0 8px 0; font-size:1.08rem;" id="covTitle"></h3>
+      <p style="font-size:0.86rem; color:#334155; line-height:1.5; margin-bottom:16px;" id="covDesc"></p>
+      <button class="btn btn-primary" style="padding:9px 22px;" onclick="startStudy()">Iniciar Fase 1 (Memorização)</button>
+    </div>
+  </div>
+
+  <div class="canvas" id="mainCanvas" style="display:none;"></div>
+
+  <div class="res-bar" id="resBar">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong id="resText" style="font-size:0.9rem;"></strong>
+      <span class="code-pill" id="resBadge"></span>
+    </div>
+    <div class="proto-bar">
+      <input type="text" class="proto-in" id="protoOut" readonly />
+      <button class="btn btn-primary" onclick="copyCode(this)">Copiar Código</button>
+    </div>
+  </div>
 </div>
 
 <script>
-const CFG = {cfg_json};
-let seed = CFG.seed;
-function mulberry32(a) {{
-  return function() {{
-    var t = a += 0x6D2B79F5;
-    t = Math.imul(t ^ t >>> 15, t | 1);
-    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  }}
-}}
+const CFG = __CFG_JSON__;
+let seedVal = CFG.seed || 20270117;
+function rand() {
+  seedVal = (seedVal * 1664525 + 1013904223) % 4294967296;
+  return seedVal / 4294967296;
+}
+function randInt(n) { return Math.floor(rand() * n); }
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
-// Banco Pictórico Categorizado (96 itens concretos distintos: 32 Ar/Alto, 32 Terra/Pátio, 32 Água/Suporte)
-const BANK_AIR = [
-  ["🚁","Helicóptero"],["🦅","Águia"],["🛰️","Satélite"],["🎈","Balão"],["✈️","Avião"],["🦉","Coruja"],
-  ["🪁","Pipa"],["☁️","Nuvem"],["🌙","Lua Crescente"],["☀️","Sol"],["⚡","Raio"],["🦜","Papagaio"],
-  ["🦇","Morcego"],["🕊️","Pomba"],["🚀","Foguete"],["🛸","Drone"],["🌈","Arco-íris"],["⭐","Estrela"],
-  ["🔭","Luneta"],["📡","Antena"],["🪂","Paraquedas"],["🐝","Abelha"],["🦋","Borboleta"],["🌩️","Tempestade"]
-];
-const BANK_LAND = [
-  ["🚓","Viatura"],["🐕","Cão Policial"],["🔑","Molho de Chaves"],["🛡️","Escudo"],["🔦","Lanterna"],["📻","Rádio HT"],
-  ["🔒","Cadeado"],["🚒","Caminhão"],["🏍️","Motocicleta"],["🚲","Bicicleta"],["🌳","Árvore"],["🏠","Guarita"],
-  ["🧱","Muralha"],["🪑","Cadeira"],["📚","Livros"],["⏰","Relógio"],["🧭","Bússola"],["🧰","Maleta"],
-  ["🪓","Machado"],["🪜","Escada"],["🧯","Extintor"],["📷","Câmera"],["🔔","Sino"],["🚧","Barreira"],
-  ["🐎","Cavalo"],["🐈","Gato"],["🎒","Mochila"],["🕶️","Óculos"],["🧤","Luvas"],["⛑️","Capacete"]
-];
-const BANK_WATER = [
-  ["⚓","Âncora"],["🚤","Lancha"],["⛵","Veleiro"],["🛟","Boia"],["🐟","Peixe"],["🦈","Tubarão"],
-  ["🐢","Tartaruga"],["🦀","Caranguejo"],["🐙","Polvo"],["🐬","Golfinho"],["🐳","Baleia"],["🛶","Canoa"],
-  ["🌉","Ponte"],["🏝️","Ilha"],["🪣","Balde"],["🚰","Torneira"],["🧊","Cubo de Gelo"],["🤿","Máscara Mergulho"],
-  ["🪝","Anzol"],["🐚","Concha"],["🦆","Pato"],["🦢","Cisne"],["🐸","Sapo"],["🐊","Jacaré"]
-];
+// GERADOR PARAMÉTRICO DE RETRATOS HUMANOS EM SVG MONOCROMÁTICO (Frente e Meio-Perfil)
+// Atributos: head(0..3), hair(0..7), brow(0..3), glasses(0..2), beard(0..3), collar(0..3), shade(0..2), scarOrMole(0..2)
+function makeFaceDNA(idNum) {
+  // Mapeamento bijetivo sobre espaço de >3.000 fisionomias únicas
+  let x = idNum * 2654435761 >>> 0;
+  return {
+    id: idNum,
+    head: idNum % 4,
+    hair: Math.floor(idNum / 4) % 8,
+    brow: Math.floor(idNum / 32) % 4,
+    glasses: (x % 5 === 0) ? 1 : ((x % 5 === 1) ? 2 : 0),
+    beard: (Math.floor(idNum / 128) % 4),
+    collar: (x >> 4) % 4,
+    shade: (x >> 7) % 3,
+    mole: (x >> 10) % 3
+  };
+}
 
-let timerInt = null;
-let selectedTargets = [];
-let recallPool = [];
-let userSelectedSet = new Set();
+function drawPortraitSvg(dna, poseAngle=0, sz=66) {
+  // poseAngle: 0 = frente, 1 = meio-perfil direito (+4px deslocamento dos traços faciais)
+  const dx = poseAngle === 1 ? 3.8 : (poseAngle === -1 ? -3.8 : 0);
+  const skin = ['#ffffff', '#f8fafc', '#f1f5f9'][dna.shade];
+
+  // Gola / Ombros
+  let collar = '';
+  if (dna.collar === 0) {
+    collar = '<path d="M18,96 C20,79 80,79 82,96 Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>';
+  } else if (dna.collar === 1) {
+    // Paletó e gravata
+    collar = '<path d="M16,96 C19,78 81,78 84,96 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><polygon points="44,80 56,80 50,95" fill="#ffffff"/><polygon points="48,82 52,82 51,95 49,95" fill="#0f172a"/>';
+  } else if (dna.collar === 2) {
+    // Camisa gola aberta
+    collar = '<path d="M18,96 C20,79 80,79 82,96 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/><polyline points="39,80 50,91 61,80" fill="none" stroke="#0f172a" stroke-width="2"/>';
+  } else {
+    // Gola alta escura listrada
+    collar = '<path d="M18,96 C20,79 80,79 82,96 Z" fill="#475569" stroke="#0f172a" stroke-width="2"/><rect x="40" y="74" width="20" height="8" fill="#1e293b" stroke="#0f172a" stroke-width="1.6"/>';
+  }
+
+  // Orelhas
+  const earL = poseAngle === 1 ? '' : '<ellipse cx="23" cy="52" rx="3.5" ry="7" fill="' + skin + '" stroke="#0f172a" stroke-width="1.8"/>';
+  const earR = poseAngle === -1 ? '' : '<ellipse cx="77" cy="52" rx="3.5" ry="7" fill="' + skin + '" stroke="#0f172a" stroke-width="1.8"/>';
+
+  // Formato craniofacial
+  let headShape = '';
+  if (dna.head === 0) headShape = `<ellipse cx="50" cy="50" rx="25" ry="30" fill="${skin}" stroke="#0f172a" stroke-width="2.2"/>`;
+  else if (dna.head === 1) headShape = `<rect x="26" y="21" width="48" height="57" rx="16" fill="${skin}" stroke="#0f172a" stroke-width="2.2"/>`;
+  else if (dna.head === 2) headShape = `<path d="M26,44 C26,22 74,22 74,44 C73,63 60,79 50,80 C40,79 27,63 26,44 Z" fill="${skin}" stroke="#0f172a" stroke-width="2.2"/>`;
+  else headShape = `<ellipse cx="50" cy="51" rx="26.5" ry="27.5" fill="${skin}" stroke="#0f172a" stroke-width="2.2"/>`;
+
+  // Cabelo (8 estilos distintos)
+  let hairBack = '', hairTop = '';
+  if (dna.hair === 0) {
+    // Cabelo curto militar
+    hairTop = '<path d="M25,42 C26,20 74,20 75,42 C70,29 30,29 25,42 Z" fill="#0f172a"/>';
+  } else if (dna.hair === 1) {
+    // Repartido lateral
+    hairTop = '<path d="M24,45 C24,18 76,18 76,43 C66,28 44,26 36,34 C31,29 27,36 24,45 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>';
+  } else if (dna.hair === 2) {
+    // Crespo/Cacheado volumoso
+    hairBack = '<circle cx="32" cy="28" r="10" fill="#0f172a"/><circle cx="50" cy="22" r="12" fill="#0f172a"/><circle cx="68" cy="28" r="10" fill="#0f172a"/><circle cx="24" cy="39" r="8" fill="#0f172a"/><circle cx="76" cy="39" r="8" fill="#0f172a"/>';
+  } else if (dna.hair === 3) {
+    // Calvo no topo com laterais
+    hairTop = '<path d="M24,46 C23,37 26,33 29,34 L28,48 Z M76,46 C77,37 74,33 71,34 L72,48 Z" fill="#334155"/>';
+  } else if (dna.hair === 4) {
+    // Longo até os ombros
+    hairBack = '<path d="M21,42 C21,16 79,16 79,42 L82,78 L18,78 Z" fill="#0f172a"/>';
+    hairTop = '<path d="M25,40 C35,25 65,25 75,40 C66,22 34,22 25,40 Z" fill="#0f172a"/>';
+  } else if (dna.hair === 5) {
+    // Coque alto + franja
+    hairBack = '<circle cx="50" cy="14" r="9" fill="#1e293b" stroke="#0f172a" stroke-width="1.8"/>';
+    hairTop = '<path d="M25,43 C27,20 73,20 75,43 C62,31 38,31 25,43 Z" fill="#1e293b"/>';
+  } else if (dna.hair === 6) {
+    // Grisalho claro penteado para trás
+    hairTop = '<path d="M24,43 C25,17 75,17 76,43 C68,27 32,27 24,43 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="1.8"/>';
+  } else {
+    // Topete angular
+    hairTop = '<polygon points="25,42 32,20 52,16 70,22 75,42 66,30 34,30" fill="#0f172a"/>';
+  }
+
+  // Sobrancelhas e Olhos
+  const exL = 40 + dx, exR = 60 + dx;
+  let brows = '';
+  if (dna.brow === 0) brows = `<line x1="${exL-6}" y1="43" x2="${exL+5}" y2="43" stroke="#0f172a" stroke-width="2.6"/><line x1="${exR-5}" y1="43" x2="${exR+6}" y2="43" stroke="#0f172a" stroke-width="2.6"/>`;
+  else if (dna.brow === 1) brows = `<path d="M${exL-6},44 Q${exL},39 ${exL+5},44" fill="none" stroke="#0f172a" stroke-width="1.8"/><path d="M${exR-5},44 Q${exR},39 ${exR+6},44" fill="none" stroke="#0f172a" stroke-width="1.8"/>`;
+  else if (dna.brow === 2) brows = `<line x1="${exL-6}" y1="41" x2="${exL+5}" y2="44" stroke="#0f172a" stroke-width="2.4"/><line x1="${exR-5}" y1="44" x2="${exR+6}" y2="41" stroke="#0f172a" stroke-width="2.4"/>`;
+  else brows = `<line x1="${exL-5}" y1="44" x2="${exL+5}" y2="42" stroke="#0f172a" stroke-width="2"/> <line x1="${exR-5}" y1="42" x2="${exR+5}" y2="44" stroke="#0f172a" stroke-width="2"/>`;
+
+  const eyes = `<ellipse cx="${exL}" cy="49" rx="3.8" ry="2.4" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><circle cx="${exL+dx*0.2}" cy="49" r="1.7" fill="#0f172a"/>
+                <ellipse cx="${exR}" cy="49" rx="3.8" ry="2.4" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><circle cx="${exR+dx*0.2}" cy="49" r="1.7" fill="#0f172a"/>`;
+
+  // Nariz
+  const nx = 50 + dx * 1.25;
+  const nose = `<path d="M${nx},49 L${nx + (poseAngle ? poseAngle*3 : 1.5)},59 L${nx-2.5},60" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>`;
+
+  // Óculos
+  let glasses = '';
+  if (dna.glasses === 1) {
+    glasses = `<circle cx="${exL}" cy="49" r="6.8" fill="none" stroke="#0f172a" stroke-width="1.8"/><circle cx="${exR}" cy="49" r="6.8" fill="none" stroke="#0f172a" stroke-width="1.8"/><line x1="${exL+6.8}" y1="49" x2="${exR-6.8}" y2="49" stroke="#0f172a" stroke-width="1.8"/>`;
+  } else if (dna.glasses === 2) {
+    glasses = `<rect x="${exL-7}" y="44" width="14" height="10" rx="1.5" fill="none" stroke="#0f172a" stroke-width="2.2"/><rect x="${exR-7}" y="44" width="14" height="10" rx="1.5" fill="none" stroke="#0f172a" stroke-width="2.2"/><line x1="${exL+7}" y1="48" x2="${exR-7}" y2="48" stroke="#0f172a" stroke-width="2.2"/>`;
+  }
+
+  // Boca / Bigode / Barba
+  const mx = 50 + dx;
+  let mouthBeard = `<line x1="${mx-6}" y1="68" x2="${mx+6}" y2="68" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>`;
+  if (dna.beard === 1 && dna.hair !== 4 && dna.hair !== 5) {
+    // Bigode espesso
+    mouthBeard = `<path d="M${mx-9},66 Q${mx},61 ${mx+9},66 Q${mx},68 ${mx-9},66 Z" fill="#0f172a"/>` + mouthBeard;
+  } else if (dna.beard === 2 && dna.hair !== 4 && dna.hair !== 5) {
+    // Cavanhaque/Barba curta
+    mouthBeard += `<path d="M${mx-9},67 C${mx-9},79 ${mx+9},79 ${mx+9},67" fill="none" stroke="#1e293b" stroke-width="3.5"/>`;
+  } else if (dna.beard === 3) {
+    // Leve sorriso
+    mouthBeard = `<path d="M${mx-7},67 Q${mx},72 ${mx+7},67" fill="none" stroke="#0f172a" stroke-width="2"/>`;
+  }
+
+  let mark = '';
+  if (dna.mole === 1) mark = `<circle cx="${mx+11}" cy="62" r="1.4" fill="#0f172a"/>`;
+
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;">
+    ${hairBack}${collar}${earL}${earR}${headShape}${hairTop}${brows}${eyes}${glasses}${nose}${mouthBeard}${mark}
+  </svg>`;
+}
+
+// DADOS GLOBAIS DA SESSÃO
+let phase = 'idle'; // idle | study | recall | done
+let timeLeft = CFG.tempoMemo;
+let timerId = null;
+
+// Estruturas por subtipo
+let mvrTargets = [];
+let mvrTestFaces = [];
+let tspStudyCards = [];
+let tspQuestions = [];
+let picTargets = [];
+let picPool = [];
+let opData = null;
 let opQuestions = [];
 
-document.getElementById("memTitle").textContent = CFG.nome;
-document.getElementById("memDesc").textContent = CFG.descricao;
-document.getElementById("memSubtitle").textContent =
-  `Exposição: ${{CFG.tempoMemo}}s • Evocação: ${{CFG.tempoEvoc}}s • Corte: Percentil ${{CFG.cortePercentil}}`;
-document.getElementById("timerBox").textContent = `MEMO ${{CFG.tempoMemo}}s`;
+const FIRST_M = ["Haroldo","Paulo","Tadeu","Felipe","Renato","Carlos","Gustavo","Marcelo","Artur","Vicente","Samuel","Diogo"];
+const FIRST_F = ["Helena","Marta","Camila","Beatriz","Lúcia","Renata","Simone","Elisa"];
+const LAST_NAMES = ["Alves","Barros","Santos","Silva","Moura","Costa","Ferreira","Rocha","Nunes","Mendes"];
 
-function newSeed() {{
-  seed = Math.floor(Math.random() * 89999999) + 10000000;
-  document.getElementById("resDiv").style.display = "none";
-}}
+const PIC_ITEMS = {
+  ar: ["Helicóptero","Torre de Vigia","Drone","Satélite","Pássaro","Balão","Holofote","Antena","Nuvem","Avião","Paraquedas","Semáforo Alto","Câmera Aérea","Estrela","Bandeira","Pipa"],
+  solo: ["Viatura","Cadeado","Muralha","Portão","Rádio HT","Lanterna","Escudo","Chaveiro","Sirene","Relógio","Prancheta","Extintor","Cone","Ambulância","Motocicleta","Cofre"],
+  agua: ["Barco","Âncora","Ponte","Farol","Boia","Submarino","Peixe","Cais","Balsa","Mergulhador","Canoa","Remo","Ilha","Guindaste Naval","Rede","Bússola Naval"]
+};
 
-function shuffle(arr, rng) {{
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {{
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }}
-  return a;
-}}
+function fmtClock(s) {
+  const m = Math.floor(Math.max(0, s) / 60);
+  const sec = Math.max(0, s) % 60;
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
 
-function startMemorization() {{
-  const rng = mulberry32(seed);
-  document.getElementById("setupDiv").style.display = "none";
-  document.getElementById("resDiv").style.display = "none";
-  document.getElementById("evocDiv").style.display = "none";
-  const memoDiv = document.getElementById("memoDiv");
-  memoDiv.style.display = "block";
-  userSelectedSet = new Set();
+function buildDataset() {
+  const sub = CFG.subtipo;
+  if (sub === 'mvr_faces') {
+    const nStudy = Math.max(12, Math.min(36, CFG.qtdItens));
+    const allIds = [];
+    for (let k = 1; k <= 140; k++) allIds.push(k);
+    const picked = shuffle(allIds);
+    mvrTargets = picked.slice(0, nStudy).map((id, idx) => ({
+      dna: makeFaceDNA(id),
+      studyPose: (idx % 3 === 0) ? 1 : 0
+    }));
+    const distractorCount = nStudy; // Proporção 1:1 (ex: 36 vistos + 36 inéditos = 72 faces = 36 pares!)
+    const dists = picked.slice(nStudy, nStudy + distractorCount).map((id, idx) => ({
+      dna: makeFaceDNA(id),
+      testPose: (idx % 3 === 1) ? 1 : 0,
+      isTarget: false,
+      marked: false
+    }));
+    const targsInTest = mvrTargets.map((t, idx) => ({
+      dna: t.dna,
+      // Metade muda sutilmente entre frente e meio-perfil como no teste real!
+      testPose: (idx % 2 === 0) ? t.studyPose : (t.studyPose === 0 ? 1 : 0),
+      isTarget: true,
+      marked: false
+    }));
+    mvrTestFaces = shuffle([...targsInTest, ...dists]);
+    return;
+  }
 
-  if (CFG.subtipo === "pictorica") {{
-    const totalT = Math.min(48, Math.max(18, CFG.qtdItens));
-    const perZone = Math.floor(totalT / 3);
-    const rem = totalT - perZone * 3;
-    const sAir = shuffle(BANK_AIR, rng);
-    const sLand = shuffle(BANK_LAND, rng);
-    const sWater = shuffle(BANK_WATER, rng);
+  if (sub === 'tsp_rostos') {
+    const nCards = 16;
+    const ids = [];
+    for (let k = 10; k <= 130; k++) ids.push(k);
+    const shIds = shuffle(ids);
+    const usedNames = new Set();
+    tspStudyCards = [];
 
-    const tAir = sAir.slice(0, perZone);
-    const tLand = sLand.slice(0, perZone + rem);
-    const tWater = sWater.slice(0, perZone);
+    for (let i = 0; i < nCards; i++) {
+      const dna = makeFaceDNA(shIds[i]);
+      const isFem = (dna.hair === 4 || dna.hair === 5);
+      const poolFirst = isFem ? FIRST_F : FIRST_M;
+      let fullName = '';
+      let guard = 0;
+      do {
+        fullName = poolFirst[randInt(poolFirst.length)] + ' ' + LAST_NAMES[randInt(LAST_NAMES.length)];
+        guard++;
+      } while (usedNames.has(fullName) && guard < 40);
+      usedNames.add(fullName);
+      tspStudyCards.push({ dna, name: fullName, isFem });
+    }
 
-    const dAir = sAir.slice(perZone, perZone + Math.ceil(perZone * 0.65));
-    const dLand = sLand.slice(perZone + rem, perZone + rem + Math.ceil((perZone + rem) * 0.65));
-    const dWater = sWater.slice(perZone, perZone + Math.ceil(perZone * 0.65));
+    const totalQ = CFG.qtdItens || 36;
+    tspQuestions = [];
+    const allStudyNames = tspStudyCards.map(c => c.name);
+    let extraPtr = nCards;
 
-    selectedTargets = [...tAir, ...tLand, ...tWater].map(x => x[1]);
-    const distractors = [...dAir, ...dLand, ...dWater];
-    recallPool = shuffle([
-      ...[...tAir, ...tLand, ...tWater].map(x => ({{ icon: x[0], label: x[1], isTarget: true }})),
-      ...distractors.map(x => ({{ icon: x[0], label: x[1], isTarget: false }}))
-    ], rng);
+    for (let q = 0; q < totalQ; q++) {
+      const showSeen = (q < Math.round(totalQ * 0.62));
+      if (showSeen) {
+        const card = tspStudyCards[q % tspStudyCards.length];
+        const wrongNames = shuffle(allStudyNames.filter(n => n !== card.name)).slice(0, 3);
+        const fourNames = shuffle([card.name, ...wrongNames]);
+        const ansIdx = fourNames.indexOf(card.name);
+        tspQuestions.push({
+          dna: card.dna,
+          pose: (q >= tspStudyCards.length) ? 1 : 0,
+          opts: [...fourNames, 'Não foi mostrado'],
+          ansIdx,
+          userAns: null
+        });
+      } else {
+        const dnaNew = makeFaceDNA(shIds[extraPtr++]);
+        const fourNames = shuffle(allStudyNames).slice(0, 4);
+        tspQuestions.push({
+          dna: dnaNew,
+          pose: (q % 3 === 0) ? 1 : 0,
+          opts: [...fourNames, 'Não foi mostrado'],
+          ansIdx: 4, // 5ª opção: Não foi mostrado!
+          userAns: null
+        });
+      }
+    }
+    tspQuestions = shuffle(tspQuestions);
+    return;
+  }
 
-    memoDiv.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <strong style="color:#5f3dc4;">👁️ FASE 1: Memorize os ${{selectedTargets.length}} elementos distribuídos nos 3 setores abaixo!</strong>
-        <button class="btn btn-outline" onclick="startRecallPhase()" style="padding:5px 12px; font-size:0.8rem;">Avançar p/ Evocação →</button>
-      </div>
-      <div class="zone-board">
-        <div class="zone-card zone-air">
-          <div class="zone-title">☁️ Setor Superior (Ar / Monitoramento Aéreo — ${{tAir.length}} itens)</div>
-          <div class="items-flex">${{tAir.map(x => `<div class="stim-pill"><span>${{x[0]}}</span><span>${{x[1]}}</span></div>`).join("")}}</div>
-        </div>
-        <div class="zone-card zone-land">
-          <div class="zone-title">🛡️ Setor Central (Solo / Pátio & Equipamentos — ${{tLand.length}} itens)</div>
-          <div class="items-flex">${{tLand.map(x => `<div class="stim-pill"><span>${{x[0]}}</span><span>${{x[1]}}</span></div>`).join("")}}</div>
-        </div>
-        <div class="zone-card zone-water">
-          <div class="zone-title">⚓ Setor Inferior (Água / Suporte Fluvial — ${{tWater.length}} itens)</div>
-          <div class="items-flex">${{tWater.map(x => `<div class="stim-pill"><span>${{x[0]}}</span><span>${{x[1]}}</span></div>`).join("")}}</div>
-        </div>
-      </div>
-    `;
-  }} else {{
-    // Memória Operacional Policial Penal (gerada algoritmicamente por seed)
-    const pavs = shuffle(["Pavilhão Alfa", "Pavilhão Bravo", "Pavilhão Charlie", "Pavilhão Delta", "Ala de Triagem", "Enfermaria Central"], rng);
-    const vtrs = shuffle(["VTR-401", "VTR-208", "VTR-519", "VTR-312", "ESC-704", "ESC-115"], rng);
-    const chefes = shuffle(["Insp. Medeiros", "Insp. Moura", "Ag. Fernandes", "Ag. Bezerra", "Insp. Dantas", "Ag. Queiroz"], rng);
-    const horas = shuffle(["06h15", "07h40", "09h20", "11h05", "14h30", "16h50"], rng);
-    const itensApr = shuffle(["1 celular + 2 chips", "estilete artesanal", "corda trançada (teresa)", "anotação cifrada", "carregador improvisado", "chave micha metálica"], rng);
-    const efetivos = shuffle(["14 internos", "18 internos", "22 internos", "09 internos", "26 internos", "12 internos"], rng);
+  if (sub === 'pictorica') {
+    const perZone = Math.max(4, Math.floor(CFG.qtdItens / 3));
+    const arSh = shuffle(PIC_ITEMS.ar), soSh = shuffle(PIC_ITEMS.solo), agSh = shuffle(PIC_ITEMS.agua);
+    const tAr = arSh.slice(0, perZone), tSo = soSh.slice(0, perZone), tAg = agSh.slice(0, perZone);
+    picTargets = { ar: tAr, solo: tSo, agua: tAg };
+    const tSet = new Set([...tAr, ...tSo, ...tAg]);
+    const dPool = [
+      ...arSh.slice(perZone, perZone + Math.ceil(perZone*0.7)),
+      ...soSh.slice(perZone, perZone + Math.ceil(perZone*0.7)),
+      ...agSh.slice(perZone, perZone + Math.ceil(perZone*0.7))
+    ];
+    picPool = shuffle([
+      ...[...tSet].map(name => ({ name, isTarget: true, sel: false })),
+      ...dPool.map(name => ({ name, isTarget: false, sel: false }))
+    ]);
+    return;
+  }
 
-    const rows = [0, 1, 2, 3].map(i => ({{
-      pav: pavs[i], vtr: vtrs[i], chefe: chefes[i], hora: horas[i], item: itensApr[i], efetivo: efetivos[i]
-    }}));
-    const codigoAlerta = `RN-${{100 + Math.floor(rng()*899)}}-${{["AZUL","ÂMBAR","LARANJA","VERMELHO"][Math.floor(rng()*4)]}}`;
-    const postoMuralha = `Guarita 0${{2 + Math.floor(rng()*6)}} (Setor ${{["Norte","Sul","Leste","Oeste"][Math.floor(rng()*4)]}})`;
+  // Operacional Policial Penal
+  const alas = ['Pavilhão Alfa', 'Pavilhão Bravo', 'Pavilhão Charlie', 'Ala de Triagem'];
+  const vtr = `VTR-${110 + randInt(80)}`;
+  const horEscolta = `0${6 + randInt(3)}:${['15','30','45'][randInt(3)]}`;
+  const celIsolada = `Cela ${12 + randInt(18)}`;
+  const chefe = ['Insp. Moura', 'Insp. Tavares', 'Insp. Dantas', 'Insp. Queiroz'][randInt(4)];
+  const radioCh = `Canal 0${2 + randInt(7)}`;
+  const efetivo = 14 + randInt(9);
+  const itemApr = ['2 aparelhos celulares', '1 carregador artesanal', '3 chaves improvisadas', '1 roteador portátil'][randInt(4)];
+  const alaOcorr = alas[randInt(alas.length)];
+  const hospital = ['Hosp. Walfredo Gurgel', 'Hosp. Tarcísio Maia', 'Hosp. Regional do Seridó'][randInt(3)];
+  const lacre = `LC-${4100 + randInt(800)}`;
 
-    memoDiv.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <strong style="color:#5f3dc4;">📋 QUADRO DE PASSAGEM DE PLANTÃO PENITENCIÁRIO (Memorize todos os detalhes!):</strong>
-        <button class="btn btn-outline" onclick="startRecallPhase()" style="padding:5px 12px; font-size:0.8rem;">Ir p/ Perguntas →</button>
-      </div>
-      <div style="background:#fff3cd; border:1px solid #ffecb5; padding:8px 12px; border-radius:6px; margin-bottom:8px; font-size:0.9rem;">
-        <strong>🚨 Código Tático do Turno:</strong> <code>${{codigoAlerta}}</code> &nbsp;|&nbsp;
-        <strong>🔭 Reforço Prioritário de Muralha:</strong> <strong>${{postoMuralha}}</strong>
-      </div>
-      <table class="op-table">
-        <thead><tr><th>Setor / Pavilhão</th><th>Prefixo Escolta</th><th>Responsável</th><th>Horário Revista</th><th>Movimentação</th><th>Ocorrência / Apreensão</th></tr></thead>
-        <tbody>
-          ${{rows.map(r => `<tr><td><strong>${{r.pav}}</strong></td><td><code>${{r.vtr}}</code></td><td>${{r.chefe}}</td><td>${{r.hora}}</td><td>${{r.efetivo}}</td><td>${{r.item}}</td></tr>`).join("")}}
-        </tbody>
-      </table>
-    `;
+  opData = { vtr, horEscolta, celIsolada, chefe, radioCh, efetivo, itemApr, alaOcorr, hospital, lacre };
+  const rawQs = [
+    ['Qual o prefixo da viatura designada para a escolta externa?', vtr, [`VTR-${210+randInt(50)}`, `VTR-${310+randInt(50)}`, `VTR-${102}`]],
+    ['Qual o horário exato de saída da escolta?', horEscolta, ['05:30', '09:20', '10:00']],
+    ['Qual cela permanece interditada para manutenção de tranca?', celIsolada, ['Cela 04', 'Cela 33', 'Cela 09']],
+    ['Quem responde pela chefia de plantão do turno?', chefe, ['Insp. Peixoto', 'Insp. Macedo', 'Insp. Farias']],
+    ['Qual canal de rádio tático foi definido para a equipe?', radioCh, ['Canal 01', 'Canal 11', 'Canal 14']],
+    ['Qual o efetivo total em serviço no turno?', `${efetivo} policiais`, [`${efetivo+3} policiais`, `${efetivo-2} policiais`, `${efetivo+5} policiais`]],
+    ['Qual material foi apreendido na revista matinal?', itemApr, ['4 baterias avulsas', '1 corda artesanal', '2 chips avulsos']],
+    ['Em qual setor ocorreu a apreensão registrada?', alaOcorr, ['Setor de Cozinha', 'Portaria Principal', 'Parlatório 2']],
+    ['Qual o destino hospitalar da escolta médica?', hospital, ['UPA Zona Norte', 'Hosp. Universitário', 'Pronto-Socorro Central']],
+    ['Qual o número do lacre do malote de custódia?', lacre, [`LC-${5200+randInt(400)}`, `LC-${3100+randInt(400)}`, `LC-${1980}`]]
+  ];
+  opQuestions = rawQs.map(([qTxt, ans, wrongs]) => {
+    const opts = shuffle([ans, ...wrongs]);
+    return { stem: qTxt, opts, ansIdx: opts.indexOf(ans), userAns: null };
+  });
+}
 
-    // Gerar 10 perguntas objetivas verificáveis
-    opQuestions = [
-      {{ q: `Qual era o Código Tático do Turno informado no cabeçalho?`, ans: codigoAlerta, opts: shuffle([codigoAlerta, codigoAlerta.replace(/\\d+/, String(100+Math.floor(rng()*899))), `RN-${{200+Math.floor(rng()*700)}}-VERDE`, `RN-${{300+Math.floor(rng()*600)}}-PRETO`], rng) }},
-      {{ q: `Qual posto recebeu Reforço Prioritário de Muralha?`, ans: postoMuralha, opts: shuffle([postoMuralha, "Guarita 01 (Portão Principal)", "Guarita 09 (Pátio Externo)", "Guarita 05 (Subsolo)"], rng) }},
-      {{ q: `Qual prefixo de escolta estava alocado no ${{rows[0].pav}}?`, ans: rows[0].vtr, opts: shuffle([rows[0].vtr, rows[1].vtr, rows[2].vtr, vtrs[4]], rng) }},
-      {{ q: `O que foi apreendido/registrado durante a revista em ${{rows[1].pav}}?`, ans: rows[1].item, opts: shuffle([rows[1].item, rows[0].item, rows[2].item, itensApr[4]], rng) }},
-      {{ q: `Quem era o responsável designado para ${{rows[2].pav}}?`, ans: rows[2].chefe, opts: shuffle([rows[2].chefe, rows[0].chefe, rows[3].chefe, chefes[4]], rng) }},
-      {{ q: `Qual foi o horário exato da revista em ${{rows[3].pav}}?`, ans: rows[3].hora, opts: shuffle([rows[3].hora, rows[1].hora, rows[2].hora, horas[4]], rng) }},
-      {{ q: `Qual setor registrou movimentação de ${{rows[2].efetivo}}?`, ans: rows[2].pav, opts: shuffle([rows[2].pav, rows[0].pav, rows[1].pav, rows[3].pav], rng) }},
-      {{ q: `A ocorrência "${{rows[0].item}}" aconteceu em qual horário?`, ans: rows[0].hora, opts: shuffle([rows[0].hora, rows[1].hora, rows[2].hora, rows[3].hora], rng) }},
-      {{ q: `Qual viatura/escolta estava sob responsabilidade de ${{rows[1].chefe}}?`, ans: rows[1].vtr, opts: shuffle([rows[1].vtr, rows[0].vtr, rows[3].vtr, vtrs[5]], rng) }},
-      {{ q: `Quantos internos foram movimentados no setor atendido pela ${{rows[3].vtr}}?`, ans: rows[3].efetivo, opts: shuffle([rows[3].efetivo, rows[0].efetivo, rows[1].efetivo, efetivos[4]], rng) }}
-    ].map((item, idx) => ({{ ...item, idx, chosen: null }}));
-  }}
+function initUI() {
+  document.getElementById('uiSigla').textContent = CFG.sigla;
+  document.getElementById('uiNome').textContent = CFG.nome;
+  document.getElementById('covTitle').textContent = `${CFG.nome} (${CFG.tempoMemo}s Estudo + ${CFG.tempoEvoc}s Teste)`;
+  document.getElementById('covDesc').textContent = CFG.descricao;
+  document.getElementById('uiClock').textContent = fmtClock(CFG.tempoMemo);
+  buildDataset();
+}
 
-  let rem = CFG.tempoMemo;
-  const tb = document.getElementById("timerBox");
-  document.getElementById("phaseBadge").textContent = "FASE 1 DE 2 • MEMORIZAÇÃO ATIVA";
-  tb.textContent = `MEMO ${{rem}}s`;
-  if (timerInt) clearInterval(timerInt);
-  const t0 = Date.now();
-  timerInt = setInterval(() => {{
-    rem = Math.max(0, CFG.tempoMemo - Math.floor((Date.now() - t0) / 1000));
-    tb.textContent = `MEMO ${{rem}}s`;
-    if (rem <= 0) {{
-      startRecallPhase();
-    }}
-  }}, 200);
-}}
+function startStudy() {
+  clearInterval(timerId);
+  phase = 'study';
+  timeLeft = CFG.tempoMemo;
+  document.getElementById('coverArea').style.display = 'none';
+  document.getElementById('mainCanvas').style.display = 'block';
+  document.getElementById('resBar').style.display = 'none';
+  document.getElementById('btnStart').style.display = 'none';
+  document.getElementById('btnSkipToTest').style.display = 'inline-block';
+  document.getElementById('btnFinish').style.display = 'none';
+  document.getElementById('uiPhase').textContent = 'FASE 1 • MEMORIZAÇÃO';
+  document.getElementById('uiClock').classList.remove('warn');
+  renderStudyView();
 
-function startRecallPhase() {{
-  if (timerInt) clearInterval(timerInt);
-  // Remove completamente o estímulo do DOM (impossível colar inspecionando!)
-  const memoDiv = document.getElementById("memoDiv");
-  memoDiv.innerHTML = "";
-  memoDiv.style.display = "none";
+  timerId = setInterval(() => {
+    timeLeft--;
+    const clk = document.getElementById('uiClock');
+    clk.textContent = fmtClock(timeLeft);
+    if (timeLeft <= 10) clk.classList.add('warn');
+    if (timeLeft <= 0) startRecall();
+  }, 1000);
+}
 
-  const evocDiv = document.getElementById("evocDiv");
-  evocDiv.style.display = "block";
-  document.getElementById("phaseBadge").textContent = "FASE 2 DE 2 • EVOCAÇÃO / RECONHECIMENTO";
+function renderStudyView() {
+  const box = document.getElementById('mainCanvas');
+  const sub = CFG.subtipo;
 
-  if (CFG.subtipo === "pictorica") {{
-    evocDiv.innerHTML = `
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-        <div>
-          <strong>✍️ Folha de Evocação: Clique APENAS nos itens que estavam presentes no painel!</strong>
-          <div style="font-size:0.8rem; color:#6c757d;">Selecionados: <span id="selCount">0</span> (Total real no painel: ${{selectedTargets.length}} itens)</div>
-        </div>
-        <button class="btn btn-danger" id="btnEndEvoc" onclick="finishMemoryExam()">⏹️ Finalizar Evocação</button>
-      </div>
-      <div class="recall-grid" id="recallGrid"></div>
-    `;
-    const rg = document.getElementById("recallGrid");
-    recallPool.forEach((it, idx) => {{
-      const d = document.createElement("div");
-      d.className = "recall-opt";
-      d.id = `ropt_${{idx}}`;
-      d.innerHTML = `<span>${{it.icon}}</span><span>${{it.label}}</span>`;
-      d.onclick = () => {{
-        if (d.dataset.locked === "1") return;
-        if (userSelectedSet.has(idx)) {{ userSelectedSet.delete(idx); d.classList.remove("selected"); }}
-        else {{ userSelectedSet.add(idx); d.classList.add("selected"); }}
-        document.getElementById("selCount").textContent = userSelectedSet.size;
-      }};
-      rg.appendChild(d);
-    }});
-  }} else {{
-    evocDiv.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong>✍️ Responda com base no Quadro de Plantão memorizado:</strong>
-        <button class="btn btn-danger" id="btnEndEvoc" onclick="finishMemoryExam()">⏹️ Entregar Respostas</button>
-      </div>
-      <div id="opQList"></div>
-    `;
-    const ql = document.getElementById("opQList");
-    opQuestions.forEach((q) => {{
-      const qc = document.createElement("div");
-      qc.className = "q-card";
-      qc.id = `qcard_${{q.idx}}`;
-      qc.innerHTML = `<div style="font-weight:700; font-size:0.9rem;">${{q.idx+1}}. ${{q.q}}</div><div class="q-opts" id="qopts_${{q.idx}}"></div>`;
-      ql.appendChild(qc);
-      const qo = document.getElementById(`qopts_${{q.idx}}`);
-      q.opts.forEach((opt) => {{
-        const b = document.createElement("button");
-        b.className = "q-btn";
-        b.textContent = opt;
-        b.onclick = () => {{
-          if (qc.dataset.locked === "1") return;
-          q.chosen = opt;
-          Array.from(qo.children).forEach(ch => ch.classList.remove("active"));
-          b.classList.add("active");
-        }};
-        qo.appendChild(b);
-      }});
-    }});
-  }}
+  if (sub === 'mvr_faces') {
+    let h = '<div style="font-size:0.78rem;color:#475569;margin-bottom:8px;"><strong>Folha de Memorização:</strong> Observe os traços fisionômicos de todos os rostos abaixo. Não faça anotações externas.</div><div class="pairs-grid">';
+    for (let i = 0; i < mvrTargets.length; i += 2) {
+      const f1 = mvrTargets[i], f2 = mvrTargets[i+1];
+      h += `<div class="pair-box"><div class="pair-hdr">PAR ${String(Math.floor(i/2)+1).padStart(2,'0')}</div><div class="pair-faces">`;
+      h += `<div>${drawPortraitSvg(f1.dna, f1.studyPose, 70)}</div>`;
+      if (f2) h += `<div>${drawPortraitSvg(f2.dna, f2.studyPose, 70)}</div>`;
+      h += `</div></div>`;
+    }
+    h += '</div>';
+    box.innerHTML = h;
+    return;
+  }
 
-  let rem = CFG.tempoEvoc;
-  const tb = document.getElementById("timerBox");
-  tb.textContent = `EVOC ${{rem}}s`;
-  const t0 = Date.now();
-  timerInt = setInterval(() => {{
-    rem = Math.max(0, CFG.tempoEvoc - Math.floor((Date.now() - t0) / 1000));
-    tb.textContent = `EVOC ${{rem}}s`;
-    if (rem <= 0) {{
-      finishMemoryExam();
-    }}
-  }}, 200);
-}}
+  if (sub === 'tsp_rostos') {
+    let h = '<div style="font-size:0.78rem;color:#475569;margin-bottom:8px;"><strong>Quadros de Estudo Fisionômico:</strong> Memorize o rosto associado a cada nome completo.</div><div class="tsp-study-grid">';
+    tspStudyCards.forEach(c => {
+      h += `<div class="tsp-card">${drawPortraitSvg(c.dna, 0, 74)}<div class="tsp-name">${c.name}</div></div>`;
+    });
+    h += '</div>';
+    box.innerHTML = h;
+    return;
+  }
 
-function finishMemoryExam() {{
-  if (timerInt) clearInterval(timerInt);
-  const btn = document.getElementById("btnEndEvoc");
-  if (btn) btn.style.display = "none";
+  if (sub === 'pictorica') {
+    const renderZone = (title, items) =>
+      `<div class="sector-box"><div class="sector-hdr">${title} (${items.length} elementos)</div><div class="pic-chips">` +
+      items.map(x => `<span class="pic-chip">${x}</span>`).join('') + '</div></div>';
+    box.innerHTML =
+      renderZone('Setor I • Espaço Aéreo e Monitoramento Superior', picTargets.ar) +
+      renderZone('Setor II • Solo, Pátio e Perímetro Terrestre', picTargets.solo) +
+      renderZone('Setor III • Ambiente Aquático e Suporte Fluvial', picTargets.agua);
+    return;
+  }
 
-  let A = 0, E = 0, O = 0, P = 0, totalTargets = 0;
-
-  if (CFG.subtipo === "pictorica") {{
-    totalTargets = selectedTargets.length;
-    recallPool.forEach((it, idx) => {{
-      const el = document.getElementById(`ropt_${{idx}}`);
-      el.dataset.locked = "1";
-      const marked = userSelectedSet.has(idx);
-      if (marked && it.isTarget) {{ A++; el.classList.add("hit"); }}
-      else if (marked && !it.isTarget) {{ E++; el.classList.add("false-pos"); }}
-      else if (!marked && it.isTarget) {{ O++; el.classList.add("missed"); }}
-    }});
-    P = Math.max(0, A - E);
-  }} else {{
-    totalTargets = opQuestions.length;
-    opQuestions.forEach((q) => {{
-      const qc = document.getElementById(`qcard_${{q.idx}}`);
-      qc.dataset.locked = "1";
-      if (q.chosen === null) {{
-        O++;
-        qc.style.borderColor = "#fd7e14";
-        qc.style.background = "#fff3cd";
-      }} else if (q.chosen === q.ans) {{
-        A++;
-        qc.style.borderColor = "#198754";
-        qc.style.background = "#d1e7dd";
-      }} else {{
-        E++;
-        qc.style.borderColor = "#dc3545";
-        qc.style.background = "#f8d7da";
-      }}
-      const gab = document.createElement("div");
-      gab.style.fontSize = "0.8rem";
-      gab.style.marginTop = "5px";
-      gab.innerHTML = `<strong>Gabarito:</strong> ${{q.ans}}`;
-      qc.appendChild(gab);
-    }});
-    P = A;
-  }}
-
-  const ratio = P / Math.max(1, totalTargets);
-  const tbl = [[0.20,10],[0.35,20],[0.45,30],[0.55,45],[0.64,60],[0.72,70],[0.80,80],[0.88,90],[0.95,98]];
-  let pct = 5;
-  for (const [lim, pv] of tbl) {{ if (ratio >= lim) pct = pv; }}
-  const apto = pct >= CFG.cortePercentil;
-  const proto = `PSICO|MEMORIA|${{CFG.subtipo}}|A=${{A}}|E=${{E}}|O=${{O}}|P=${{P}}|PCT=${{pct}}|APTO=${{apto?1:0}}`;
-
-  const resDiv = document.getElementById("resDiv");
-  resDiv.style.display = "block";
-  resDiv.innerHTML = `
-    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-      <strong style="font-size:1.08rem;">🧠 Resultado da Prova de Memória (${{CFG.sigla}})</strong>
-      <span style="background:${{apto?'#198754':'#dc3545'}}; color:#fff; padding:4px 12px; border-radius:50px; font-weight:800; font-size:0.85rem;">
-        ${{apto ? `✅ APTO NO SIMULADO (P${{pct}})` : `⚠️ ABAIXO DO CORTE (P${{pct}} < P${{CFG.cortePercentil}})`}}
-      </span>
-    </div>
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-lbl">Recordados (A)</div><div class="kpi-val" style="color:#198754;">${{A}}/${{totalTargets}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Falsos / Erros (E)</div><div class="kpi-val" style="color:#dc3545;">${{E}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Esquecidos (O)</div><div class="kpi-val" style="color:#fd7e14;">${{O}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Escore Líquido</div><div class="kpi-val" style="color:#0d6efd;">${{P}}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">Percentil</div><div class="kpi-val" style="color:#6f42c1;">P${{pct}}</div></div>
-    </div>
-    <div class="proto-bar">
-      <span style="font-size:0.83rem; font-weight:700;">📋 Código para salvar no Boletim:</span>
-      <input class="proto-input" id="memProtoOut" value="${{proto}}" readonly onclick="this.select()"/>
-      <button class="btn btn-purple" onclick="copyMemProto()">📋 Copiar Resultado</button>
-      <button class="btn btn-outline" onclick="resetMem()">🔁 Novo Painel</button>
-    </div>
-    <div id="memCopyMsg" style="font-size:0.8rem; color:#198754; font-weight:700; margin-top:4px;"></div>
+  // Operacional
+  box.innerHTML = `
+    <div style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:8px; text-transform:uppercase;">Quadro Oficial de Passagem de Plantão — Unidade Prisional RN</div>
+    <table class="op-table">
+      <tr><th>Parâmetro Operacional</th><th>Registro Oficial do Turno</th></tr>
+      <tr><td>Chefia de Plantão & Efetivo</td><td><strong>${opData.chefe}</strong> • Efetivo ativo: <strong>${opData.efetivo} policiais</strong></td></tr>
+      <tr><td>Canal de Rádio Tático</td><td><strong>${opData.radioCh}</strong></td></tr>
+      <tr><td>Escolta Médica Externa</td><td>Viatura <strong>${opData.vtr}</strong> • Saída às <strong>${opData.horEscolta}</strong> • Destino: <strong>${opData.hospital}</strong></td></tr>
+      <tr><td>Ocorrência da Revista Matinal</td><td>Apreensão de <strong>${opData.itemApr}</strong> no <strong>${opData.alaOcorr}</strong></td></tr>
+      <tr><td>Interdição Estrutural & Malote</td><td><strong>${opData.celIsolada}</strong> interditada • Malote sob lacre <strong>${opData.lacre}</strong></td></tr>
+    </table>
   `;
-  resDiv.scrollIntoView({{ behavior: "smooth", block: "nearest" }});
-}}
+}
 
-function copyMemProto() {{
-  const inp = document.getElementById("memProtoOut");
-  inp.select();
-  navigator.clipboard.writeText(inp.value).catch(() => document.execCommand("copy"));
-  document.getElementById("memCopyMsg").textContent = "✅ Código copiado! Cole abaixo para registrar no Boletim/Bateria.";
-}}
+function startRecall() {
+  clearInterval(timerId);
+  phase = 'recall';
+  timeLeft = CFG.tempoEvoc;
+  document.getElementById('btnSkipToTest').style.display = 'none';
+  document.getElementById('btnFinish').style.display = 'inline-block';
+  document.getElementById('uiPhase').textContent = 'FASE 2 • RECONHECIMENTO';
+  document.getElementById('uiClock').classList.remove('warn');
+  document.getElementById('uiClock').textContent = fmtClock(timeLeft);
+  renderRecallView();
 
-function resetMem() {{
-  newSeed();
-  document.getElementById("evocDiv").style.display = "none";
-  document.getElementById("resDiv").style.display = "none";
-  document.getElementById("setupDiv").style.display = "block";
-}}
+  timerId = setInterval(() => {
+    timeLeft--;
+    const clk = document.getElementById('uiClock');
+    clk.textContent = fmtClock(timeLeft);
+    if (timeLeft <= 15) clk.classList.add('warn');
+    if (timeLeft <= 0) finishTest();
+  }, 1000);
+}
+
+function renderRecallView() {
+  const box = document.getElementById('mainCanvas');
+  const sub = CFG.subtipo;
+  const done = (phase === 'done');
+
+  if (sub === 'mvr_faces') {
+    let h = '<div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">Clique para marcar <strong>X</strong> apenas nos rostos que estavam na folha de estudo (lembre-se: a cada 2 erros, 1 acerto é anulado):</div><div class="pairs-grid">';
+    for (let i = 0; i < mvrTestFaces.length; i += 2) {
+      h += `<div class="pair-box"><div class="pair-hdr">ITEM ${String(Math.floor(i/2)+1).padStart(2,'0')}</div><div class="pair-faces">`;
+      for (let k = 0; k < 2; k++) {
+        const idx = i + k;
+        if (idx >= mvrTestFaces.length) break;
+        const f = mvrTestFaces[idx];
+        let cls = 'face-slot';
+        if (f.marked) cls += ' sel';
+        if (done) {
+          if (f.marked && f.isTarget) cls += ' cr-hit';
+          else if (f.marked && !f.isTarget) cls += ' cr-err';
+          else if (!f.marked && f.isTarget) cls += ' cr-omp';
+        }
+        h += `<div class="${cls}" onclick="toggleMvr(${idx})">${drawPortraitSvg(f.dna, f.testPose, 66)}<div class="mark-circle">${f.marked ? 'X' : ''}</div></div>`;
+      }
+      h += '</div></div>';
+    }
+    h += '</div>';
+    box.innerHTML = h;
+    return;
+  }
+
+  if (sub === 'tsp_rostos') {
+    let h = '<div class="tsp-test-grid">';
+    tspQuestions.forEach((q, qi) => {
+      h += `<div class="tsp-qcard">
+        <div style="text-align:center;">
+          <div style="font-size:0.7rem;font-family:ui-monospace,monospace;font-weight:800;color:#64748b;margin-bottom:2px;">#${String(qi+1).padStart(2,'0')}</div>
+          ${drawPortraitSvg(q.dna, q.pose, 68)}
+        </div>
+        <div class="tsp-qopts">`;
+      q.opts.forEach((op, oi) => {
+        let cls = 'tsp-opt-btn';
+        if (q.userAns === oi) cls += ' sel';
+        if (done) {
+          if (oi === q.ansIdx) cls += ' ok';
+          else if (q.userAns === oi) cls += ' bad';
+        }
+        h += `<button class="${cls}" onclick="pickTspMem(${qi}, ${oi})">${oi+1}. ${op}</button>`;
+      });
+      h += '</div></div>';
+    });
+    h += '</div>';
+    box.innerHTML = h;
+    return;
+  }
+
+  if (sub === 'pictorica') {
+    let h = '<div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">Selecione apenas os elementos presentes nos 3 setores da prancha (falsos reconhecimentos descontam pontuação):</div><div class="recall-grid">';
+    picPool.forEach((it, idx) => {
+      let cls = 'rec-item';
+      if (it.sel) cls += ' sel';
+      if (done) {
+        if (it.sel && it.isTarget) cls += ' cr-hit';
+        else if (it.sel && !it.isTarget) cls += ' cr-err';
+        else if (!it.sel && it.isTarget) cls += ' cr-omp';
+      }
+      h += `<div class="${cls}" onclick="togglePic(${idx})">${it.name}</div>`;
+    });
+    h += '</div>';
+    box.innerHTML = h;
+    return;
+  }
+
+  // Operacional
+  let h = '';
+  opQuestions.forEach((q, qi) => {
+    h += `<div style="border-bottom:1px solid #e2e8f0; padding:8px 4px;">
+      <div style="font-size:0.84rem; font-weight:700; margin-bottom:6px;">${qi+1}. ${q.stem}</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:6px;">`;
+    q.opts.forEach((op, oi) => {
+      let cls = 'tsp-opt-btn';
+      if (q.userAns === oi) cls += ' sel';
+      if (done) {
+        if (oi === q.ansIdx) cls += ' ok';
+        else if (q.userAns === oi) cls += ' bad';
+      }
+      h += `<button class="${cls}" style="padding:6px 9px;" onclick="pickOp(${qi}, ${oi})">${['A','B','C','D'][oi]}) ${op}</button>`;
+    });
+    h += '</div></div>';
+  });
+  box.innerHTML = h;
+}
+
+function toggleMvr(idx) {
+  if (phase !== 'recall') return;
+  mvrTestFaces[idx].marked = !mvrTestFaces[idx].marked;
+  renderRecallView();
+}
+function pickTspMem(qi, oi) {
+  if (phase !== 'recall') return;
+  tspQuestions[qi].userAns = oi;
+  renderRecallView();
+}
+function togglePic(idx) {
+  if (phase !== 'recall') return;
+  picPool[idx].sel = !picPool[idx].sel;
+  renderRecallView();
+}
+function pickOp(qi, oi) {
+  if (phase !== 'recall') return;
+  opQuestions[qi].userAns = oi;
+  renderRecallView();
+}
+
+function finishTest() {
+  if (phase === 'done') return;
+  clearInterval(timerId);
+  phase = 'done';
+  document.getElementById('btnFinish').style.display = 'none';
+  document.getElementById('uiPhase').textContent = 'CORRIGIDO';
+
+  let A = 0, E = 0, O = 0, P = 0, maxRef = 1;
+  const sub = CFG.subtipo;
+
+  if (sub === 'mvr_faces') {
+    mvrTestFaces.forEach(f => {
+      if (f.marked && f.isTarget) A++;
+      else if (f.marked && !f.isTarget) E++;
+      else if (!f.marked && f.isTarget) O++;
+    });
+    // Regra oficial do caderno de Memória de Faces: a cada 2 erros, anula-se 1 acerto
+    P = Math.max(0, A - Math.floor(E / 2));
+    maxRef = mvrTargets.length;
+  } else if (sub === 'tsp_rostos') {
+    tspQuestions.forEach(q => {
+      if (q.userAns === null) O++;
+      else if (q.userAns === q.ansIdx) A++;
+      else E++;
+    });
+    P = A;
+    maxRef = tspQuestions.length;
+  } else if (sub === 'pictorica') {
+    picPool.forEach(it => {
+      if (it.sel && it.isTarget) A++;
+      else if (it.sel && !it.isTarget) E++;
+      else if (!it.sel && it.isTarget) O++;
+    });
+    P = Math.max(0, A - E);
+    maxRef = picPool.filter(x => x.isTarget).length;
+  } else {
+    opQuestions.forEach(q => {
+      if (q.userAns === null) O++;
+      else if (q.userAns === q.ansIdx) A++;
+      else E++;
+    });
+    P = A;
+    maxRef = opQuestions.length;
+  }
+
+  const ratio = P / Math.max(1, maxRef);
+  const tab = [[0.20,5],[0.32,15],[0.42,25],[0.48,30],[0.56,45],[0.64,55],[0.72,70],[0.80,82],[0.88,92],[0.95,98]];
+  let pct = 1;
+  for (const [lim, pv] of tab) if (ratio >= lim) pct = pv;
+  const apto = pct >= CFG.cortePercentil;
+
+  renderRecallView();
+
+  document.getElementById('resBar').style.display = 'block';
+  document.getElementById('resText').textContent = `${CFG.sigla}: Acertos=${A} | Erros=${E} | Omissões=${O} | Pontuação Líquida=${P}/${maxRef}`;
+  const b = document.getElementById('resBadge');
+  b.textContent = apto ? `APTO • P${pct}` : `ABAIXO DO CORTE • P${pct}`;
+  b.style.background = apto ? '#065f46' : '#991b1b';
+  b.style.color = '#ffffff';
+
+  const proto = `PSICO|MEMORIA|${sub.toUpperCase()}|NOME=${CFG.sigla}|CAT=MEMORIA|A=${A}|E=${E}|O=${O}|P=${P}|PCT=${pct}|QOK=1|DET=Liquido ${P}/${maxRef} (A=${A} E=${E})`;
+  document.getElementById('protoOut').value = proto;
+}
+
+function copyCode(btn) {
+  const el = document.getElementById('protoOut');
+  el.select();
+  navigator.clipboard.writeText(el.value);
+  const old = btn.textContent;
+  btn.textContent = 'Copiado!';
+  setTimeout(() => btn.textContent = old, 1400);
+}
+
+function newSeed() {
+  clearInterval(timerId);
+  phase = 'idle';
+  seedVal = (seedVal + 8191) % 2147483647;
+  document.getElementById('coverArea').style.display = 'block';
+  document.getElementById('mainCanvas').style.display = 'none';
+  document.getElementById('resBar').style.display = 'none';
+  document.getElementById('btnStart').style.display = 'inline-block';
+  document.getElementById('btnSkipToTest').style.display = 'none';
+  document.getElementById('btnFinish').style.display = 'none';
+  document.getElementById('uiPhase').textContent = 'AGUARDANDO';
+  document.getElementById('uiClock').classList.remove('warn');
+  initUI();
+}
+
+initUI();
 </script>
 </body>
 </html>"""
 
-    components.html(html_code, height=740, scrolling=True)
-
-    c1, c2 = st.columns([3, 1])
-    with c1:
-        proto_str = st.text_input(
-            "Código de Protocolo de Memória",
-            placeholder="Cole aqui o código copiado (Ex: PSICO|MEMORIA|pictorica|A=26|E=1|...)",
-            key=f"{key_prefix}_proto_in",
-            label_visibility="collapsed",
-        )
-    with c2:
-        btn_label = "💾 Salvar e Avançar →" if modo_bateria else "💾 Salvar no Histórico"
-        if st.button(btn_label, key=f"{key_prefix}_btn_save", type="primary", width="stretch"):
-            parsed = parse_protocolo_psico(proto_str)
-            if parsed and parsed.get("tipo") == "memoria":
-                reg = {
-                    "categoria": "Memória",
-                    "exame": info["nome"],
-                    "subtipo": subtipo,
-                    "acertos": parsed.get("A", 0),
-                    "erros": parsed.get("E", 0),
-                    "omissoes": parsed.get("O", 0),
-                    "pontos": parsed.get("P", 0),
-                    "percentil": parsed.get("PCT", 1),
-                    "tempo_seg": tempo_memo_seg + tempo_evoc_seg,
-                    "apto": bool(parsed.get("APTO", 0) == 1),
-                    "corte_percentil": corte_percentil,
-                }
-                st.session_state.setdefault("psico_historico", []).append(reg)
-                if on_registro_callback:
-                    on_registro_callback(reg)
-                else:
-                    st.success(
-                        f"✅ Memória registrada! Escore Líquido: {reg['pontos']} | Percentil: P{reg['percentil']}"
-                    )
-            else:
-                st.warning("⚠️ Cole um Código de Protocolo de Memória válido gerado acima.")
+    html_app = html_template.replace("__CFG_JSON__", cfg_js)
+    components.html(html_app, height=660, scrolling=True)
+    render_barra_sincronizacao(
+        key_prefix=key_prefix,
+        tipo_esperado="MEMORIA",
+        corte_percentil=corte_percentil,
+        modo_bateria=modo_bateria,
+        on_registro_callback=on_registro_callback,
+    )
