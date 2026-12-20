@@ -1,10 +1,11 @@
 """
 Estação do Teste Palográfico (Expressivo / Ritmo Psicomotor):
-- Fiscal Sonoro com Voz (Treino 5x30s e Exame Oficial 5x60s com comando "SINAL! / TRAÇO!")
-- Gerador de Folha Padrão A4 para Impressão (com os traços-modelo superiores à esquerda
-  e a grade 1º | 2º | 3º | 4º | 5º | Total à direita, fiel ao modelo de aplicação com Lápis nº 2)
-- Aferidor Digital de Cadência na Tela (barra de espaço / clique)
-- Calculadora de Produtividade Total, Índice NOR (Nível de Oscilação Rítmica) e Curva de Trabalho.
+- Fiscal Sonoro com Voz (Treino 5x30s e Exame Oficial 5x60s com comando "ATENÇÃO... COMEÇAR... TRAÇO... PARE!")
+- Prancha Digital Interativa em HTML5 Canvas (suporte a Mouse, Trackpad e Caneta Stylus/Touch),
+  com traços-modelo superiores à esquerda, contagem automática de traços por intervalo, medição de
+  altura média/regularidade e cálculo instantâneo do NOR!
+- Gerador de Folha Padrão A4 para Impressão (para treino real em papel sulfite com Lápis Preto nº 2)
+- Calculadora Científica de Produtividade Total, Índice NOR e Diagnóstico da Curva de Trabalho.
 """
 
 import plotly.graph_objects as go
@@ -88,18 +89,16 @@ def render_fiscal_palografico(
     key_prefix: str = "palo_solo",
     on_registro_callback=None,
 ):
-    """Renderiza o Fiscal Sonoro + Folha Padrão A4 Imprimível + Calculadora NOR."""
+    """Renderiza o Fiscal Sonoro + Prancha Digital Canvas + Folha A4 Imprimível + Calculadora NOR."""
     st.markdown(
         """
         <div class="ws-panel">
             <div class="ws-panel-header">
-                <span class="ws-panel-title">Execução Real em Papel Sulfite A4 + Lápis Preto nº 2 (Item 15.5.1)</span>
+                <span class="ws-panel-title">Palográfico • Fiscal Sonoro, Prancha de Desenho (Mouse/Caneta) e Folha A4</span>
                 <span class="ws-code">PALO • 5×60s</span>
             </div>
             <div style="font-size:0.84rem; color:#334155; line-height:1.5;">
-                Utilize folha sem pauta (ou imprima a <strong>Folha Padrão de Treino</strong> no botão abaixo) e lápis preto nº 2.
-                Execute traços verticais contínuos (~7 mm de altura, ~2,5 a 3 mm de espaçamento) da esquerda para a direita.
-                A cada comando sonoro <strong>"TRAÇO!"</strong> do fiscal, faça um pequeno traço horizontal (<code>—</code>) e prossiga sem interromper o ritmo.
+                Treine de duas formas: <strong>(1) No papel sulfite A4 com Lápis Preto nº 2</strong> (obrigatório pelo Item 15.5.1 do Edital PPRN — clique em <em>Folha A4 p/ Impressão</em>) ouvindo o fiscal sonoro; ou <strong>(2) Diretamente na Prancha Digital abaixo</strong> desenhando traços verticais com mouse, trackpad ou caneta stylus (com contagem automática por minuto, análise de altura/regularidade e cálculo instantâneo do índice <code>NOR</code>).
             </div>
         </div>
         """,
@@ -112,31 +111,44 @@ def render_fiscal_palografico(
 <meta charset="UTF-8">
 <style>
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; padding: 2px; background: #f8fafc; color: #0f172a; }
-  .box { background: #0f172a; color: #f8fafc; border-radius: 6px; padding: 14px 16px; border: 1px solid #1e293b; }
-  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  body { margin: 0; padding: 2px; background: #f8fafc; color: #0f172a; user-select: none; }
+  .box { background: #0f172a; color: #f8fafc; border-radius: 6px 6px 0 0; padding: 12px 14px; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
   .clock {
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #93c5fd;
+    font-size: 1.85rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #93c5fd;
   }
   .btn {
-    cursor: pointer; border-radius: 4px; font-weight: 600; font-size: 0.81rem;
-    padding: 7px 13px; border: 1px solid transparent;
+    cursor: pointer; border-radius: 4px; font-weight: 600; font-size: 0.8rem;
+    padding: 6px 11px; border: 1px solid transparent;
   }
   .b-blue { background: #2563eb; color: #fff; }
   .b-slate { background: #1e293b; color: #e2e8f0; border-color: #334155; }
   .b-red { background: #dc2626; color: #fff; }
-  .intervals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+  .intervals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
   .iv {
-    background: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 7px;
-    text-align: center; font-family: ui-monospace, monospace; font-size: 0.8rem;
+    background: #1e293b; border: 1px solid #334155; border-radius: 4px; padding: 6px;
+    text-align: center; font-family: ui-monospace, monospace; font-size: 0.78rem;
   }
   .iv.act { border-color: #60a5fa; background: #1e3a8a; color: #fff; font-weight: 700; }
   .iv.done { border-color: #10b981; color: #6ee7b7; }
-  .tap-bar {
-    margin-top: 10px; padding-top: 10px; border-top: 1px solid #1e293b;
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-    font-size: 0.79rem; color: #94a3b8;
+
+  .sheet-wrap {
+    background: #ffffff; border: 1px solid #cbd5e1; border-top: none;
+    border-radius: 0 0 6px 6px; padding: 10px 12px;
+  }
+  .sheet-toolbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 8px; margin-bottom: 8px; font-size: 0.78rem; color: #475569;
+  }
+  canvas {
+    width: 100%; height: 295px; border: 1.5px solid #94a3b8; border-radius: 4px;
+    background: #ffffff; cursor: crosshair; touch-action: none; display: block;
+  }
+  .live-stats {
+    display: none; margin-top: 8px; padding: 8px 10px; border-radius: 4px;
+    background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 0.8rem;
+    font-family: ui-monospace, monospace; color: #0f172a;
   }
 </style>
 </head>
@@ -144,8 +156,8 @@ def render_fiscal_palografico(
 <div class="box">
   <div class="top">
     <div>
-      <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:#94a3b8; font-weight:700;">Fiscal Sonoro Automatizado</div>
-      <div id="statusLbl" style="font-size:0.95rem; font-weight:700; margin-top:2px;">Pronto para iniciar</div>
+      <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.06em; color:#94a3b8; font-weight:700;">Fiscal Sonoro &amp; Captura Gráfica</div>
+      <div id="statusLbl" style="font-size:0.92rem; font-weight:700; margin-top:2px;">Pronto para iniciar</div>
     </div>
     <div class="clock" id="clk">00:00</div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -157,29 +169,103 @@ def render_fiscal_palografico(
   </div>
 
   <div class="intervals">
-    <div class="iv" id="iv0">1º Tempo<br><span id="c0">—</span></div>
-    <div class="iv" id="iv1">2º Tempo<br><span id="c1">—</span></div>
-    <div class="iv" id="iv2">3º Tempo<br><span id="c2">—</span></div>
-    <div class="iv" id="iv3">4º Tempo<br><span id="c3">—</span></div>
-    <div class="iv" id="iv4">5º Tempo<br><span id="c4">—</span></div>
-  </div>
-
-  <div class="tap-bar">
-    <span>Cadência digital opcional (aperte <strong>ESPAÇO</strong> ou clique no botão durante a execução para medir ritmo na tela):</span>
-    <button class="btn b-slate" onmousedown="registrarTraco()">Registrar Traço [Espaço]</button>
+    <div class="iv" id="iv0">1º Tempo<br><span id="c0">0 tr.</span></div>
+    <div class="iv" id="iv1">2º Tempo<br><span id="c1">0 tr.</span></div>
+    <div class="iv" id="iv2">3º Tempo<br><span id="c2">0 tr.</span></div>
+    <div class="iv" id="iv3">4º Tempo<br><span id="c3">0 tr.</span></div>
+    <div class="iv" id="iv4">5º Tempo<br><span id="c4">0 tr.</span></div>
   </div>
 </div>
 
+<div class="sheet-wrap">
+  <div class="sheet-toolbar">
+    <span><strong>Prancha Digital (Mouse / Stylus / Toque):</strong> desenhe os palos verticais (<code>|</code>) continuamente ou aperte <code>ESPAÇO</code> para cadência por teclado. Ao comando <strong>"TRAÇO!"</strong>, a cor do marcador muda automaticamente por tempo.</span>
+    <div style="display:flex; gap:6px;">
+      <button class="btn b-slate" style="background:#f1f5f9;color:#0f172a;border-color:#cbd5e1;" onclick="registrarCadenciaTecla()">+1 Traço [Espaço]</button>
+      <button class="btn b-slate" style="background:#fff;color:#0f172a;border-color:#cbd5e1;" onclick="limparCanvas()">Limpar Folha</button>
+    </div>
+  </div>
+  <canvas id="paloCanvas" width="960" height="300"></canvas>
+  <div class="live-stats" id="liveStats"></div>
+</div>
+
 <script>
+const canvas = document.getElementById('paloCanvas');
+const ctx = canvas.getContext('2d');
 let timer = null, dur = 60, left = 0, step = 0, running = false;
 let counts = [0,0,0,0,0];
+let heights = [];
+let drawing = false, startX = 0, startY = 0, lastX = 0, lastY = 0;
+
+const STEP_COLORS = ['#0f172a', '#1d4ed8', '#0f766e', '#7c2d12', '#4c1d95'];
+
+function desenharModeloTopo() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Linhas-guia muito sutis (apenas referência visual opcional)
+  ctx.strokeStyle = '#f1f5f9';
+  ctx.lineWidth = 1;
+  for (let y = 55; y < canvas.height; y += 44) {
+    ctx.beginPath(); ctx.moveTo(14, y); ctx.lineTo(canvas.width - 14, y); ctx.stroke();
+  }
+  // Traços-modelo impressos no canto superior esquerdo (fiel à folha oficial: ||| e |)
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  [22, 32, 42].forEach(x => { ctx.moveTo(x, 16); ctx.lineTo(x, 42); });
+  ctx.moveTo(22, 60); ctx.lineTo(22, 86);
+  ctx.stroke();
+}
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+  return { x: (e.clientX - rect.left) * sx, y: (e.clientY - rect.top) * sy };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!running || step > 4) return;
+  canvas.setPointerCapture(e.pointerId);
+  drawing = true;
+  const p = getPos(e);
+  startX = lastX = p.x; startY = lastY = p.y;
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const p = getPos(e);
+  ctx.strokeStyle = STEP_COLORS[step % 5];
+  ctx.lineWidth = 2.1;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(p.x, p.y); ctx.stroke();
+  lastX = p.x; lastY = p.y;
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  if (!drawing) return;
+  drawing = false;
+  const dy = Math.abs(lastY - startY), dx = Math.abs(lastX - startX);
+  // Conta apenas traços verticais reais (evita contar micro-toques ou o traço horizontal separador)
+  if (dy >= 6 && dy >= dx * 0.8) {
+    counts[step]++;
+    heights.push(dy);
+    document.getElementById('c' + step).textContent = counts[step] + ' tr.';
+  }
+});
+
+function limparCanvas() {
+  desenharModeloTopo();
+  counts = [0,0,0,0,0];
+  heights = [];
+  atualizarCaixas();
+  document.getElementById('liveStats').style.display = 'none';
+}
 
 function falar(txt, freq=880) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
-    o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.2); o.stop(ctx.currentTime + 0.2);
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; o.connect(g); g.connect(ac.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.18); o.stop(ac.currentTime + 0.18);
   } catch(e) {}
   try {
     if ('speechSynthesis' in window) {
@@ -198,12 +284,12 @@ function fmt(s) {
 function iniciar(segPorTempo, rotulo) {
   clearInterval(timer);
   dur = segPorTempo; left = dur; step = 0; running = true;
-  counts = [0,0,0,0,0];
+  limparCanvas();
   document.getElementById('btnStop').style.display = 'inline-block';
   document.getElementById('statusLbl').textContent = rotulo + ' — 1º Tempo em curso';
   document.getElementById('clk').textContent = fmt(left);
   atualizarCaixas();
-  falar('Começar!', 780);
+  falar('Atenção. Começar!', 780);
 
   timer = setInterval(() => {
     left--;
@@ -222,35 +308,75 @@ function iniciar(segPorTempo, rotulo) {
         step = 5;
         atualizarCaixas();
         document.getElementById('btnStop').style.display = 'none';
-        document.getElementById('statusLbl').textContent = 'Tempo encerrado. Preencha a contagem dos 5 tempos abaixo.';
+        document.getElementById('statusLbl').textContent = 'Tempo encerrado! Confira a análise rítmica abaixo.';
         falar('Pare! Largue o lápis.', 440);
+        exibirResumoDigital();
       }
     }
   }, 1000);
+}
+
+function exibirResumoDigital() {
+  const tot = counts.reduce((a,b) => a+b, 0);
+  if (tot <= 0) return;
+  let diffs = 0;
+  for (let i = 0; i < 4; i++) diffs += Math.abs(counts[i+1] - counts[i]);
+  const nor = ((diffs * 100) / tot).toFixed(2);
+  let avgH = '—', cvH = '—';
+  if (heights.length >= 5) {
+    const m = heights.reduce((a,b)=>a+b,0) / heights.length;
+    const sd = Math.sqrt(heights.reduce((s,v)=>s + (v-m)*(v-m), 0) / heights.length);
+    avgH = m.toFixed(1) + ' px';
+    cvH = ((sd / Math.max(1,m)) * 100).toFixed(1) + '% variação';
+  }
+  const el = document.getElementById('liveStats');
+  el.style.display = 'block';
+  el.innerHTML = `<strong>Captura Digital:</strong> T1=${counts[0]} | T2=${counts[1]} | T3=${counts[2]} | T4=${counts[3]} | T5=${counts[4]} &nbsp;•&nbsp; Total=${tot} &nbsp;•&nbsp; NOR=${nor} &nbsp;•&nbsp; Altura média=${avgH} (${cvH})`;
+
+  // Auto-salva no localStorage se teve produção real
+  if (tot >= 20) {
+    try {
+      const KEY = 'pprn_psico_auto_hist_v2';
+      const arr = JSON.parse(localStorage.getItem(KEY) || '[]');
+      const norNum = parseFloat(nor);
+      const apto = (norNum >= 0.9 && norNum <= 13.0);
+      arr.push({
+        data: new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
+        sigla: 'PALO-DIG',
+        cat: 'CONTROLE EMOCIONAL / RITMO',
+        P: tot,
+        pct: apto ? 75 : 25,
+        apto,
+        det: `NOR=${nor} (${counts.join('/')})`
+      });
+      localStorage.setItem(KEY, JSON.stringify(arr.slice(-100)));
+    } catch(e) {}
+  }
 }
 
 function parar() {
   clearInterval(timer); running = false;
   document.getElementById('btnStop').style.display = 'none';
   document.getElementById('statusLbl').textContent = 'Sessão interrompida.';
+  exibirResumoDigital();
 }
 
 function atualizarCaixas() {
   for (let i = 0; i < 5; i++) {
     const el = document.getElementById('iv' + i);
     el.className = 'iv' + (i === step && running ? ' act' : (i < step ? ' done' : ''));
-    document.getElementById('c' + i).textContent = counts[i] > 0 ? (counts[i] + ' tr.') : '—';
+    document.getElementById('c' + i).textContent = counts[i] + ' tr.';
   }
 }
 
-function registrarTraco() {
+function registrarCadenciaTecla() {
   if (!running || step > 4) return;
   counts[step]++;
   document.getElementById('c' + step).textContent = counts[step] + ' tr.';
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && running) { e.preventDefault(); registrarTraco(); }
+  if (e.code === 'Space' && running) { e.preventDefault(); registrarCadenciaTecla(); }
 });
 
 function imprimirFolha() {
@@ -275,13 +401,15 @@ function imprimirFolha() {
   </body></html>`);
   w.document.close();
 }
+
+desenharModeloTopo();
 </script>
 </body>
 </html>"""
 
-    components.html(html_fiscal, height=205, scrolling=False)
+    components.html(html_fiscal, height=560, scrolling=False)
 
-    st.markdown("**Contagem dos 5 Tempos (insira a soma de traços de cada minuto para cálculo do NOR)**")
+    st.markdown("**Calculadora de Produtividade & NOR (para folha em papel A4 com Lápis nº 2)**")
     cols_t = st.columns(5)
     padroes = [124, 128, 125, 127, 126]
     tempos_input = []
@@ -327,7 +455,7 @@ function imprimirFolha() {
         ),
         xaxis=dict(gridcolor="#e2e8f0"),
         template="plotly_white",
-        height=230,
+        height=220,
         margin=dict(l=15, r=15, t=18, b=18),
     )
     st.plotly_chart(fig, width="stretch")
@@ -337,7 +465,7 @@ function imprimirFolha() {
         f"Oscilação: {res['faixa_nor'][0]} ({res['faixa_nor'][2]})"
     )
 
-    rotulo_btn = "Registrar Palográfico e Avançar Etapa" if modo_bateria else "Salvar Resultado no Histórico"
+    rotulo_btn = "Registrar Palográfico e Avançar Etapa" if modo_bateria else "Salvar Resultado no Histórico da Sessão"
     if st.button(rotulo_btn, type="primary", width="stretch", key=f"{key_prefix}_save"):
         reg = {
             "categoria": "CONTROLE EMOCIONAL / INICIATIVA",

@@ -15,6 +15,27 @@ from src.psicotecnico.testes.atencao_html import render_barra_sincronizacao
 
 
 SUBTIPOS_PERSONALIDADE = {
+    "bfp": {
+        "nome": "BFP — Bateria Fatorial de Personalidade (Big Five • Escala 1 a 7)",
+        "sigla": "BFP-5",
+        "qtd_padrao": 35,
+        "tempo_padrao": 900,
+        "descricao": (
+            "35 itens em escala Likert de 1 a 7 avaliando os 5 Grandes Fatores (Neuroticismo, Extroversão, "
+            "Socialização, Realização e Abertura) frente às faixas de referência policial (N baixo, R alto, E/S/A equilibrados)."
+        ),
+    },
+    "ifp2": {
+        "nome": "IFP-II — Inventário Fatorial de Personalidade (13 Fatores • Escala 1 a 7)",
+        "sigla": "IFP-II",
+        "qtd_padrao": 39,
+        "tempo_padrao": 1080,
+        "descricao": (
+            "39 afirmações em escala Likert de 1 a 7 cobrindo os 13 fatores clássicos de necessidades psicológicas "
+            "(Assistência, Deferência, Afiliação, Desempenho, Persistência, Ordem, Intracepção, Mudança, Dominância, "
+            "Autonomia, Agressividade, Afago e Exibição)."
+        ),
+    },
     "esavi": {
         "nome": "ESAVI-B — Escala de Avaliação de Impulsividade (4 Fatores)",
         "sigla": "ESAVI-B",
@@ -216,6 +237,90 @@ ITENS_ICSPP = [
 ]
 
 
+# 4. BFP (35 itens em escala 1..7 -> 5 Grandes Fatores: N, E, S, R, A)
+# Referência policial: N (Baixo: 1.0–3.2), E (Médio/Bom: 3.6–6.2), S (Médio/Bom: 4.2–6.5), R (Bom/Alto: 4.8–6.8), A (Médio: 3.2–5.8)
+ITENS_BFP = [
+    [1, "Sinto-me facilmente abalado e inseguro quando recebo críticas severas no trabalho.", "N"],
+    [2, "Oscilo de humor com rapidez diante de imprevistos pequenos do dia a dia.", "N"],
+    [3, "Costumo desistir ou paralisar quando enfrento tarefas difíceis e demoradas.", "N"],
+    [4, "Frequentemente me sinto desanimado e sem perspectiva em relação ao meu futuro.", "N"],
+    [5, "Preocupo-me excessivamente com problemas que ainda nem aconteceram.", "N"],
+    [6, "Tenho dificuldade em controlar a irritação quando sou contrariado sob pressão.", "N"],
+    [7, "Sinto-me vulnerável e dependente da aprovação constante de outras pessoas.", "N"],
+    [8, "Comunico-me com clareza e facilidade em reuniões e passagens de serviço.", "E"],
+    [9, "Mantenho ritmo dinâmico e disposição ativa ao longo de jornadas exigentes.", "E"],
+    [10, "Integro-me naturalmente a grupos novos de trabalho sem isolamento.", "E"],
+    [11, "Gosto de participar de atividades coletivas e manter bom diálogo com colegas.", "E"],
+    [12, "Apresento minhas ideias com objetividade e segurança diante da equipe.", "E"],
+    [13, "Tenho energia constante para dar conta de demandas operacionais simultâneas.", "E"],
+    [14, "Sinto-me confortável conduzindo conversas difíceis com equilíbrio.", "E"],
+    [15, "Trato todas as pessoas com urbanidade, respeito e senso de justiça.", "S"],
+    [16, "Cumpro rigorosamente regras institucionais e compromissos assumidos com a equipe.", "S"],
+    [17, "Procuro cooperar com colegas sempre que o serviço exige esforço conjunto.", "S"],
+    [18, "Evito prejudicar terceiros ou usar de vantagem indevida em qualquer situação.", "S"],
+    [19, "Escuto pontos de vista diferentes antes de julgar a conduta de alguém.", "S"],
+    [20, "Confio na coordenação técnica da equipe quando há divisão clara de funções.", "S"],
+    [21, "Valorizo relações profissionais leais, transparentes e éticas.", "S"],
+    [22, "Planejo minhas tarefas com antecedência e reviso detalhes antes da entrega.", "R"],
+    [23, "Pondero cuidadosamente os riscos e consequências legais antes de agir.", "R"],
+    [24, "Mantenho disciplina e constância mesmo em rotinas repetitivas e cansativas.", "R"],
+    [25, "Levo até a conclusão tudo aquilo que assumo como responsabilidade.", "R"],
+    [26, "Sigo procedimentos padronizados sem improvisar atalhos imprudentes.", "R"],
+    [27, "Busco constantemente aperfeiçoar minha competência técnica no cargo.", "R"],
+    [28, "Organizo documentos, horários e materiais de trabalho com rigor.", "R"],
+    [29, "Tenho interesse em aprender novos métodos e tecnologias úteis ao serviço.", "A"],
+    [30, "Consigo analisar problemas complexos sob mais de uma perspectiva lógica.", "A"],
+    [31, "Adapto-me bem a novos protocolos quando são tecnicamente fundamentados.", "A"],
+    [32, "Respeito diferenças culturais e sociais mantendo imparcialidade funcional.", "A"],
+    [33, "Gosto de ler e me atualizar sobre temas ligados à segurança e cidadania.", "A"],
+    [34, "Busco soluções criativas dentro dos limites estritos da legalidade.", "A"],
+    [35, "Encaro mudanças de posto ou rotina como oportunidade de aprendizado.", "A"],
+]
+
+# 5. IFP-II (39 itens em escala 1..7 -> 13 Fatores de Necessidades, 3 itens por fator)
+ITENS_IFP2 = [
+    [1, "Procuro auxiliar colegas e cidadãos em situação de dificuldade quando está ao meu alcance.", "ASSIST"],
+    [2, "Trato com solidariedade e respeito quem precisa de orientação técnica.", "ASSIST"],
+    [3, "Sinto satisfação em contribuir para o bem-estar coletivo da equipe.", "ASSIST"],
+    [4, "Respeito rigorosamente a cadeia hierárquica e as instruções legítimas de superiores.", "DEFER"],
+    [5, "Sigo fielmente as diretrizes institucionais mesmo quando exigem maior esforço.", "DEFER"],
+    [6, "Aceito correções técnicas de chefias com maturidade e postura disciplinada.", "DEFER"],
+    [7, "Valorizo o espírito de corpo e o trabalho integrado em equipe.", "AFIL"],
+    [8, "Mantenho vínculos cordiais e cooperativos com meus companheiros de turno.", "AFIL"],
+    [9, "Prefiro construir ambiente colaborativo a atuar de modo isolado.", "AFIL"],
+    [10, "Esforço-me para superar metas técnicas com excelência e responsabilidade.", "DESEMP"],
+    [11, "Encaro desafios profissionais exigentes com foco em resultado consistente.", "DESEMP"],
+    [12, "Busco executar cada procedimento no mais alto padrão possível.", "DESEMP"],
+    [13, "Mantenho-me firme em tarefas longas até concluí-las integralmente.", "PERSIST"],
+    [14, "Não abandono um objetivo profissional diante dos primeiros obstáculos.", "PERSIST"],
+    [15, "Consigo sustentar a atenção e o esforço em rotinas de longa duração.", "PERSIST"],
+    [16, "Mantenho meus equipamentos, registros e horários sistematicamente organizados.", "ORDEM"],
+    [17, "Gosto de trabalhar com planejamento claro, etapas definidas e método.", "ORDEM"],
+    [18, "Conferir padrões e manter o posto em ordem é natural para mim.", "ORDEM"],
+    [19, "Observo atentamente o comportamento das pessoas para antecipar conflitos.", "INTRAC"],
+    [20, "Procuro compreender as motivações alheias antes de intervir em uma situação.", "INTRAC"],
+    [21, "Analiso os detalhes emocionais e contextuais de cada ocorrência.", "INTRAC"],
+    [22, "Adapto-me com facilidade a alterações de escala, local ou procedimento.", "MUDANC"],
+    [23, "Acolho atualizações operacionais sem rigidez excessiva.", "MUDANC"],
+    [24, "Lido bem com ambientes dinâmicos que exigem ajuste rápido de conduta.", "MUDANC"],
+    [25, "Assumo a coordenação de uma equipe com serenidade quando a situação exige.", "DOMIN"],
+    [26, "Consigo influenciar decisões do grupo por meio de argumentos claros e firmes.", "DOMIN"],
+    [27, "Tomo decisões assertivas sob pressão sem hesitação paralisante.", "DOMIN"],
+    [28, "Consigo resolver atribuições sob minha alçada com iniciativa independente.", "AUTON"],
+    [29, "Penso criticamente sobre situações operacionais sem perder respeito às normas.", "AUTON"],
+    [30, "Assumo responsabilidade integral pelas escolhas técnicas que faço.", "AUTON"],
+    [31, "Sinto forte impulso de revidar de forma ríspida quando sou provocado.", "AGRESS"],
+    [32, "Costumo discutir de modo áspero para impor meu ponto de vista.", "AGRESS"],
+    [33, "Guardo rancor e desejo de retaliação contra quem me contraria.", "AGRESS"],
+    [34, "Preciso constantemente de apoio emocional e proteção de outras pessoas para decidir.", "AFAGO"],
+    [35, "Sinto-me desamparado quando tenho de enfrentar dificuldades sem ajuda imediata.", "AFAGO"],
+    [36, "Busco atenção e consolação frequentes diante de pequenas frustrações.", "AFAGO"],
+    [37, "Gosto de chamar atenção sobre mim e ser o centro dos olhares em qualquer ambiente.", "EXIB"],
+    [38, "Faço questão de exibir meus feitos para receber aplausos e admiração constante.", "EXIB"],
+    [39, "Sinto incômodo quando não sou o destaque principal em conversas de grupo.", "EXIB"],
+]
+
+
 def render_simulador_personalidade(
     subtipo: str = "completo_66",
     qtd_itens: int = 66,
@@ -231,7 +336,11 @@ def render_simulador_personalidade(
         subtipo = "compacto_36" if qtd_itens == 36 else "completo_66"
 
     info = SUBTIPOS_PERSONALIDADE[subtipo]
-    if subtipo == "esavi":
+    if subtipo == "bfp":
+        itens_payload = ITENS_BFP
+    elif subtipo == "ifp2":
+        itens_payload = ITENS_IFP2
+    elif subtipo == "esavi":
         itens_payload = ITENS_ESAVI
     elif subtipo == "eata":
         itens_payload = ITENS_EATA
@@ -247,6 +356,7 @@ def render_simulador_personalidade(
         "descricao": info["descricao"],
         "tempoSeg": int(tempo_seg),
         "itens": itens_payload,
+        "modoBateria": bool(modo_bateria),
     }, ensure_ascii=False)
 
     html_template = """<!DOCTYPE html>
@@ -365,6 +475,8 @@ function init() {
 
   if (CFG.subtipo === 'eata') {
     document.getElementById('legendScale').innerHTML = '<strong>Escala:</strong> 0 = Nunca ou raramente &nbsp;|&nbsp; 1 = Às vezes &nbsp;|&nbsp; 2 = Muito frequentemente';
+  } else if (CFG.subtipo === 'bfp' || CFG.subtipo === 'ifp2') {
+    document.getElementById('legendScale').innerHTML = '<strong>Escala Likert (1 a 7):</strong> 1 = Não me descreve nada &nbsp;...&nbsp; 4 = Moderado &nbsp;...&nbsp; 7 = Descreve-me perfeitamente';
   } else if (CFG.subtipo === 'esavi') {
     document.getElementById('legendScale').innerHTML = '<strong>Escala:</strong> 1 = Nunca &nbsp;|&nbsp; 2 = Poucas vezes &nbsp;|&nbsp; 3 = Às vezes &nbsp;|&nbsp; 4 = Muitas vezes &nbsp;|&nbsp; 5 = Sempre';
   } else {
@@ -382,7 +494,8 @@ function init() {
 
 function renderList() {
   const box = document.getElementById('listArea');
-  const scaleVals = (CFG.subtipo === 'eata') ? [0, 1, 2] : [1, 2, 3, 4, 5];
+  const scaleVals = (CFG.subtipo === 'eata') ? [0, 1, 2]
+                  : ((CFG.subtipo === 'bfp' || CFG.subtipo === 'ifp2') ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5]);
   let h = '';
   CFG.itens.forEach((it, idx) => {
     const id = it[0];
@@ -414,7 +527,74 @@ function avaliarProtocolo() {
   let note = '';
   let scoreNum = 0;
 
-  if (sub === 'esavi') {
+  if (sub === 'bfp') {
+    const sums = { N: [], E: [], S: [], R: [], A: [] };
+    CFG.itens.forEach(it => {
+      const v = (answers[it[0]] !== undefined) ? answers[it[0]] : 4;
+      sums[it[2]].push(v);
+    });
+    const avg = k => sums[k].reduce((a,b)=>a+b,0) / Math.max(1, sums[k].length);
+    const meta = [
+      ['Neuroticismo (N1–N4)', avg('N'), 1.0, 3.3, 'Perfil policial: Reduzido (1,0 a 3,3)'],
+      ['Extroversão (E1–E4)', avg('E'), 3.6, 6.4, 'Perfil policial: Médio a Bom (3,6 a 6,4)'],
+      ['Socialização (S1–S3)', avg('S'), 4.2, 6.6, 'Perfil policial: Médio-Alto a Bom (4,2 a 6,6)'],
+      ['Realização (R1–R3)', avg('R'), 4.8, 6.9, 'Perfil policial: Elevado/Bom (4,8 a 6,9)'],
+      ['Abertura (A1–A3)', avg('A'), 3.2, 6.0, 'Perfil policial: Médio equilibrado (3,2 a 6,0)']
+    ];
+    let ok = 0;
+    meta.forEach(([nm, val, lo, hi, tip]) => {
+      const inside = (val >= lo && val <= hi);
+      if (inside) ok++;
+      const w = Math.round(((val - 1) / 6) * 100);
+      cardsHtml += `<div class="fac-card">
+        <div class="fac-name">${nm}</div>
+        <div class="fac-val" style="color:${inside?'#065f46':'#991b1b'};">${val.toFixed(2)} / 7 <span style="font-size:0.74rem;">(${inside?'Adequado':'Ajustar'})</span></div>
+        <div class="bar-bg"><div class="bar-fg" style="width:${w}%;background:${inside?'#16a34a':'#dc2626'};"></div></div>
+        <div style="font-size:0.72rem;color:#64748b;margin-top:4px;">${tip}</div>
+      </div>`;
+    });
+    apto = (ok >= 4 && avg('N') <= 3.5 && avg('R') >= 4.5);
+    pctGlobal = apto ? 78 : 26;
+    scoreNum = ok;
+    note = `Big Five compatíveis com a referência policial: ${ok}/5 fatores. Atenção principal em manter Neuroticismo reduzido e Realização/Ponderação elevadas.`;
+  } else if (sub === 'ifp2') {
+    const facs = {
+      ASSIST: ['Assistência', [], 4.5, 6.9, 'Meta: Bom (B)'],
+      DEFER:  ['Deferência (Hierarquia)', [], 4.8, 6.9, 'Meta: Bom (B)'],
+      AFIL:   ['Afiliação (Equipe)', [], 4.5, 6.9, 'Meta: Bom (B)'],
+      DESEMP: ['Desempenho', [], 4.8, 6.9, 'Meta: Bom (B)'],
+      PERSIST:['Persistência', [], 4.8, 6.9, 'Meta: Bom (B)'],
+      ORDEM:  ['Ordem / Organização', [], 4.6, 6.9, 'Meta: Bom (B)'],
+      INTRAC: ['Intracepção', [], 3.2, 6.0, 'Meta: Médio (M)'],
+      MUDANC: ['Mudança / Adaptab.', [], 3.2, 6.0, 'Meta: Médio (M)'],
+      DOMIN:  ['Dominância / Lider.', [], 3.2, 5.8, 'Meta: Médio (M)'],
+      AUTON:  ['Autonomia', [], 3.0, 5.8, 'Meta: Médio (M)'],
+      AGRESS: ['Agressividade', [], 1.0, 3.6, 'Meta: Reduzida/Média (R/M)'],
+      AFAGO:  ['Afago (Dependência)', [], 1.0, 3.2, 'Meta: Reduzida (R)'],
+      EXIB:   ['Exibição', [], 1.0, 3.2, 'Meta: Reduzida (R)']
+    };
+    CFG.itens.forEach(it => {
+      const v = (answers[it[0]] !== undefined) ? answers[it[0]] : 4;
+      if (facs[it[2]]) facs[it[2]][1].push(v);
+    });
+    let ok = 0;
+    Object.values(facs).forEach(([nm, arr, lo, hi, tip]) => {
+      const m = arr.reduce((a,b)=>a+b,0) / Math.max(1, arr.length);
+      const inside = (m >= lo && m <= hi);
+      if (inside) ok++;
+      const w = Math.round(((m - 1) / 6) * 100);
+      cardsHtml += `<div class="fac-card">
+        <div class="fac-name">${nm}</div>
+        <div class="fac-val" style="color:${inside?'#065f46':'#991b1b'};">${m.toFixed(1)} / 7</div>
+        <div class="bar-bg"><div class="bar-fg" style="width:${w}%;background:${inside?'#16a34a':'#dc2626'};"></div></div>
+        <div style="font-size:0.7rem;color:#64748b;margin-top:3px;">${tip}</div>
+      </div>`;
+    });
+    apto = (ok >= 10);
+    pctGlobal = apto ? Math.min(92, 40 + ok * 4) : 25;
+    scoreNum = ok;
+    note = `IFP-II: ${ok} de 13 necessidades dentro das faixas referenciais policiais (B = Bom/Alto, M = Médio, R = Reduzido).`;
+  } else if (sub === 'esavi') {
     const sums = { F1: 0, F2: 0, F3: 0, F4: 0 };
     CFG.itens.forEach(it => {
       const v = (answers[it[0]] !== undefined) ? answers[it[0]] : 3;
@@ -544,6 +724,17 @@ function avaliarProtocolo() {
   const om = Math.max(0, CFG.itens.length - answeredCount);
   const proto = `PSICO|PERSONALIDADE|${sub.toUpperCase()}|NOME=${CFG.sigla}|CAT=PERFIL COMPORTAMENTAL|A=${answeredCount}|E=0|O=${om}|P=${scoreNum}|PCT=${pctGlobal}|QOK=${apto?1:0}|DET=${CFG.sigla} (${apto?'Compativel':'Ajustar'})`;
   document.getElementById('protoOut').value = proto;
+  const pb = document.querySelector('.proto-bar');
+  if (pb) pb.style.display = CFG.modoBateria ? 'flex' : 'none';
+  try {
+    const KEY = 'pprn_psico_auto_hist_v2';
+    const arr = JSON.parse(localStorage.getItem(KEY) || '[]');
+    arr.push({
+      data: new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
+      sigla: CFG.sigla, cat: 'PERFIL COMPORTAMENTAL', P: scoreNum, pct: pctGlobal, apto, det: `${CFG.sigla} (${apto?'Compativel':'Ajustar'})`
+    });
+    localStorage.setItem(KEY, JSON.stringify(arr.slice(-100)));
+  } catch(e) {}
 }
 
 function limparRespostas() {

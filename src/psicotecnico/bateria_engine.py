@@ -2,7 +2,7 @@
 Motor Central de Baterias Sequenciais e Catálogo Direto de Testes Psicotécnicos:
 - Execução sequencial encadeada de Baterias Prontas (Padrão PPRN, Clássica Policial,
   Expressa Diária e Sob Pressão) e Baterias Personalizadas Sob Medida.
-- Catálogo Direto de 27 Instrumentos Interativos agrupados por família cognitiva/comportamental,
+- Catálogo Direto de 41 Instrumentos Interativos (+ Palográfico = 42 modos) agrupados por família cognitiva/comportamental,
   com ajuste fino de tempo, quantidade de itens, modo caneta e percentil de corte.
 """
 
@@ -20,11 +20,11 @@ from src.psicotecnico.testes.raciocinio_matrizes import SUBTIPOS_RACIOCINIO_NV, 
 
 
 FAMILIAS_CATALOGO = [
-    ("atencao", "Atenção e Rotas Serpenteadas (8 instrumentos)"),
-    ("raciocinio_nv", "Matrizes, Dominós e Relógios (10 instrumentos)"),
-    ("bpr_tsp", "Bateria BPR-5, TSP-Julgamento e Inferência (5 instrumentos)"),
-    ("memoria", "Memória de Faces, Rostos/Nomes e Pictórica (4 instrumentos)"),
-    ("personalidade", "Impulsividade (ESAVI-B), Agressividade (EATA) e Perfil (4 instrumentos)"),
+    ("atencao", "Atenção, Rotas e Códigos (12 instrumentos)"),
+    ("raciocinio_nv", "Matrizes, TRI, TRL, Dominós e Relógios (12 instrumentos)"),
+    ("bpr_tsp", "Bateria BPR-5, TSP (Julg./Fluência) e Dedução (6 instrumentos)"),
+    ("memoria", "Memória de Faces, Rostos/Nomes, TMR e Pictórica (5 instrumentos)"),
+    ("personalidade", "BFP, IFP-II, ESAVI-B, EATA e ICSPP-RN (6 instrumentos)"),
 ]
 
 
@@ -304,19 +304,29 @@ def render_secao_baterias():
         ("att_rota_a", "Rotas de Atenção — Rota A Alternada (2m30s)", "atencao", "rota_a", 150, 240, "CAPACIDADE ATENCIONAL", True),
         ("att_rota_d", "Rotas de Atenção — Rota D Dividida (3m30s)", "atencao", "rota_d", 210, 240, "CAPACIDADE ATENCIONAL", False),
         ("att_ac_vet", "AC Clássico Setas 21×21 (5m)", "atencao", "ac_vetor", 300, 441, "CAPACIDADE ATENCIONAL", False),
+        ("att_teadi", "TEADI • Atenção Dividida Serpenteada (5m)", "atencao", "teadi", 300, 450, "CAPACIDADE ATENCIONAL", False),
+        ("att_teaco", "TEACO-FF • Atenção Vertical ↓/↑ (4m)", "atencao", "teaco_ff", 240, 360, "CAPACIDADE ATENCIONAL", False),
+        ("att_toul", "Toulouse-Piéron • Quadrados Orientados (5m)", "atencao", "toulouse", 300, 400, "CAPACIDADE ATENCIONAL", False),
+        ("att_bcod", "BETA-III Códigos • Velocidade (2m)", "atencao", "beta3_cod", 120, 120, "CAPACIDADE ATENCIONAL", False),
         ("att_tdo", "TAC / TDO • Diferenciação de Pares (2m)", "atencao", "diferenciacao", 120, 80, "CAPACIDADE ATENCIONAL", False),
         ("mem_mvr", "MVR • Memória de Faces (3m + 4m)", "memoria", "mvr_faces", 420, 36, "MEMÓRIA", True),
         ("mem_tsp", "TSP • Memória Rostos e Nomes (3m + 5m)", "memoria", "tsp_rostos", 480, 36, "MEMÓRIA", False),
+        ("mem_tmr", "BGFM-4 TMR • Memória Geométrica Colorida (1m + 2m)", "memoria", "bgfm_tmr", 180, 12, "MEMÓRIA", False),
         ("mem_pic", "TEPIC-M • Memória Pictórica (1m + 2m)", "memoria", "pictorica", 180, 36, "MEMÓRIA", False),
         ("rac_g38", "G-38 • Matrizes Não-Verbais (20 itens • 15m)", "raciocinio", "g38", 900, 20, "INTELIGÊNCIA GERAL", True),
+        ("rac_tri", "TRI • Teste Rápido de Inteligência (15 itens • 5m)", "raciocinio", "tri_visual", 300, 15, "INTELIGÊNCIA GERAL", False),
+        ("rac_trl", "TRL • Raciocínio Lógico (15 tarefas • 10m)", "raciocinio", "trl", 600, 15, "INTELIGÊNCIA GERAL", False),
         ("rac_raven", "Raven • Matrizes Progressivas (24 itens • 18m)", "raciocinio", "raven", 1080, 24, "INTELIGÊNCIA GERAL", False),
         ("rac_d70", "D-70 • Dominós (22 itens • 13m)", "raciocinio", "d70", 780, 22, "INTELIGÊNCIA GERAL", False),
         ("rac_rel", "Relógios Forma C (20 itens • 12m)", "raciocinio", "relogios_c", 720, 20, "INTELIGÊNCIA GERAL", False),
         ("bpr_tspj", "TSP • Julgamento Rápido (54 itens • 5m)", "bpr_tsp", "tsp_julgamento", 300, 54, "INTELIGÊNCIA GERAL", False),
+        ("bpr_tspf", "TSP • Fluência Verbal Cronometrada (4m)", "bpr_tsp", "tsp_fluencia", 240, 40, "INTELIGÊNCIA GERAL", False),
         ("bpr_re", "BPR-5 RE • Cubos Espaciais 3D (15 itens • 14m)", "bpr_tsp", "bpr5_re", 840, 15, "INTELIGÊNCIA GERAL", False),
         ("bpr_ra", "BPR-5 RA • Raciocínio Abstrato (20 itens • 10m)", "bpr_tsp", "bpr5_ra", 600, 20, "INTELIGÊNCIA GERAL", False),
         ("bpr_rv", "BPR-5 RV • Raciocínio Verbal (20 itens • 8m)", "bpr_tsp", "bpr5_rv", 480, 20, "INTELIGÊNCIA GERAL", False),
         ("palo_5", "Palográfico • 5 Tempos de 1 Minuto", "palografico", "padrao_5min", 300, 5, "CONTROLE EMOCIONAL", False),
+        ("per_bfp", "BFP • Bateria Big Five (35 itens • Escala 1–7)", "personalidade", "bfp", 900, 35, "PERFIL COMPORTAMENTAL", False),
+        ("per_ifp", "IFP-II • 13 Necessidades (39 itens • Escala 1–7)", "personalidade", "ifp2", 1080, 39, "PERFIL COMPORTAMENTAL", False),
         ("per_esavi", "ESAVI-B • Escala de Impulsividade (31 itens)", "personalidade", "esavi", 720, 31, "CONTROLE DE IMPULSOS", False),
         ("per_eata", "EATA • Tendência à Agressividade (40 itens)", "personalidade", "eata", 720, 40, "AGRESSIVIDADE CONTROLADA", False),
         ("per_icspp", "ICSPP-RN • Perfil Completo Tabela 15.1 (66 itens)", "personalidade", "completo_66", 1080, 66, "PERFIL COMPORTAMENTAL", True),
@@ -386,7 +396,7 @@ def render_secao_baterias():
 
 
 def render_secao_catalogo():
-    """Seção 2 da Estação: Catálogo Direto com Execução Imediata de Todos os 31 Modos."""
+    """Seção 2 da Estação: Catálogo Direto com Execução Imediata de Todos os 41 Modos (+ Palográfico)."""
     preset_jump = st.session_state.pop("psico_catalogo_preset", None)
     if preset_jump:
         st.session_state["cat_fam_sel"] = preset_jump[0]
@@ -441,6 +451,12 @@ def render_secao_catalogo():
                 q_it = st.slider("Qtd. de pares:", 40, 120, 80, 10, key="p_q_tdo")
             elif sub.startswith("rota_"):
                 q_it = st.select_slider("Posições na rota:", options=[120, 160, 200, 240, 280], value=240, key=f"p_q_{sub}")
+            elif sub == "teaco_ff":
+                q_it = st.select_slider("Estímulos (18 col. verticais):", options=[216, 288, 360, 432], value=360, key="p_q_teaco")
+            elif sub == "teadi":
+                q_it = st.select_slider("Estímulos (15 col. serpenteadas):", options=[300, 375, 450], value=450, key="p_q_teadi")
+            elif sub == "beta3_cod":
+                q_it = st.select_slider("Caixas de codificação:", options=[80, 100, 120, 140], value=120, key="p_q_bcod")
             elif sub == "ac_vetor":
                 q_it = st.select_slider("Estímulos (21 col.):", options=[210, 315, 441], value=441, key="p_q_acv")
             else:
@@ -463,7 +479,7 @@ def render_secao_catalogo():
         q_def = int(info["qtd_padrao"])
         t_def_min = max(3, int(round(info["tempo_padrao"] / 60)))
         with c1:
-            q_it = st.slider("Quantidade de itens:", min_value=8, max_value=max(44, q_def), value=q_def, step=2, key=f"p_q_{sub}")
+            q_it = st.slider("Quantidade de itens:", min_value=8, max_value=max(44, q_def), value=q_def, step=1, key=f"p_q_{sub}")
         with c2:
             t_min = st.slider("Tempo limite (minutos):", min_value=3, max_value=45, value=t_def_min, step=1, key=f"p_tm_{sub}")
 
@@ -479,9 +495,10 @@ def render_secao_catalogo():
         c1, c2 = st.columns(2)
         q_def = int(info["qtd_padrao"])
         t_def_min = max(3, int(round(info["tempo_padrao"] / 60)))
-        max_q = 54 if sub == "tsp_julgamento" else (28 if sub == "bpr5_rv" else (20 if sub == "tri" else 25))
+        max_q = 54 if sub == "tsp_julgamento" else (40 if sub == "tsp_fluencia" else (28 if sub == "bpr5_rv" else (20 if sub == "tri" else 25)))
         with c1:
-            q_it = st.slider("Quantidade de questões:", min_value=9, max_value=max_q, value=min(q_def, max_q), step=1, key=f"p_qb_{sub}")
+            lbl_q = "Meta de palavras válidas (referência):" if sub == "tsp_fluencia" else "Quantidade de questões:"
+            q_it = st.slider(lbl_q, min_value=9, max_value=max_q, value=min(q_def, max_q), step=1, key=f"p_qb_{sub}")
         with c2:
             t_min = st.slider("Tempo limite (minutos):", min_value=2, max_value=30, value=t_def_min, step=1, key=f"p_tb_{sub}")
 
@@ -503,6 +520,8 @@ def render_secao_catalogo():
             if sub == "operacional":
                 qm = 10
                 st.caption("Quadro fixo: 10 questões de plantão")
+            elif sub == "bgfm_tmr":
+                qm = st.select_slider("Figuras geométricas alvo:", options=[8, 12, 16, 20], value=12, key="p_mq_tmr")
             else:
                 qm = st.select_slider("Itens / Faces:", options=[16, 24, 30, 36, 48], value=int(info["qtd_padrao"]), key=f"p_mq_{sub}")
 

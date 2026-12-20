@@ -18,10 +18,10 @@ from src.psicotecnico.wordwall_hub import render_secao_wordwall
 
 TITULOS_SECAO = {
     "baterias": ("Baterias de Simulado", "Simulações completas encadeadas e construtor sob medida"),
-    "catalogo": ("Catálogo de Testes", "Execução direta de 31 modalidades de atenção, matrizes, dominós, cubos, memória e escalas"),
-    "palografico": ("Estação Palográfica e NOR", "Fiscal sonoro (5×30s / 5×60s), folha A4 imprimível e análise rítmica"),
-    "wordwall": ("Prática Wordwall", "17 cadernos externos pareados aos simuladores nativos cronometrados"),
-    "historico": ("Histórico da Sessão", "Curva de evolução de percentis e exportação/restauração em JSON"),
+    "catalogo": ("Catálogo de Testes", "Execução direta de 41 modalidades: Atenção/Rotas/TEADI/TEACO-FF/Códigos, Matrizes/TRI/TRL/D-70/Relógios, BPR-5/TSP, Memória/TMR e BFP/IFP-II/ESAVI/EATA"),
+    "palografico": ("Estação Palográfica e NOR", "Fiscal sonoro, prancha digital de desenho (mouse/stylus), folha A4 imprimível e análise NOR"),
+    "wordwall": ("Prática Wordwall", "15 atividades oficiais embutidas (/embed/) + simuladores nativos cronometrados"),
+    "historico": ("Histórico da Sessão", "Registro automático de todos os testes no navegador, curva de evolução e backup JSON"),
     "edital": ("Edital PPRN e Referência Técnica", "Regras oficiais de 17/01/2027, toxicológico, Tabela 15.1 e paradigmas SATEPSI"),
 }
 

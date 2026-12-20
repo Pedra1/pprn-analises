@@ -55,6 +55,17 @@ SUBTIPOS_MEMORIA_INFO = {
             "em 2 minutos apenas os elementos presentes na cena, evitando distratores."
         ),
     },
+    "bgfm_tmr": {
+        "nome": "BGFM-4 TMR — Memória de Reconhecimento Geométrico Colorido",
+        "sigla": "BGFM-TMR",
+        "tempo_memo": 60,
+        "tempo_evoc": 120,
+        "qtd_padrao": 12,
+        "descricao": (
+            "Memorize as 12 figuras geométricas compostas e coloridas durante 1 minuto (forma externa, cor e núcleo). "
+            "Na prancha de teste (48 figuras), assinale apenas as idênticas (falsos positivos descontam acertos)."
+        ),
+    },
     "operacional": {
         "nome": "Memória Operacional — Quadro de Plantão Policial Penal",
         "sigla": "MEM-OP",
@@ -96,6 +107,7 @@ def render_simulador_memoria(
         "qtdItens": q_it,
         "cortePercentil": int(corte_percentil),
         "seed": int(seed),
+        "modoBateria": bool(modo_bateria),
     })
 
     html_template = """<!DOCTYPE html>
@@ -411,8 +423,28 @@ let tspStudyCards = [];
 let tspQuestions = [];
 let picTargets = [];
 let picPool = [];
+let tmrTargets = [];
+let tmrPool = [];
 let opData = null;
 let opQuestions = [];
+
+function drawTmrSvg(spec, sz=58) {
+  const colors = ['#dc2626', '#2563eb', '#16a34a', '#eab308', '#7c3aed'];
+  const col = colors[spec.c % 5];
+  let outer = '';
+  if (spec.s === 0) outer = `<circle cx="50" cy="50" r="34" fill="${col}" stroke="#0f172a" stroke-width="2.6"/>`;
+  else if (spec.s === 1) outer = `<rect x="18" y="18" width="64" height="64" fill="${col}" stroke="#0f172a" stroke-width="2.6"/>`;
+  else if (spec.s === 2) outer = `<polygon points="50,14 86,82 14,82" fill="${col}" stroke="#0f172a" stroke-width="2.6"/>`;
+  else if (spec.s === 3) outer = `<polygon points="50,12 86,38 72,82 28,82 14,38" fill="${col}" stroke="#0f172a" stroke-width="2.6"/>`;
+  else outer = `<polygon points="50,12 86,50 50,88 14,50" fill="${col}" stroke="#0f172a" stroke-width="2.6"/>`;
+
+  let inner = '';
+  if (spec.i === 1) inner = '<circle cx="50" cy="54" r="13" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>';
+  else if (spec.i === 2) inner = '<rect x="38" y="42" width="24" height="24" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>';
+  else if (spec.i === 3) inner = '<polygon points="50,38 64,64 36,64" fill="#ffffff" stroke="#0f172a" stroke-width="2.2"/>';
+  else inner = '<line x1="28" y1="50" x2="72" y2="50" stroke="#ffffff" stroke-width="4.5"/>';
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100">${outer}${inner}</svg>`;
+}
 
 const FIRST_M = ["Haroldo","Paulo","Tadeu","Felipe","Renato","Carlos","Gustavo","Marcelo","Artur","Vicente","Samuel","Diogo"];
 const FIRST_F = ["Helena","Marta","Camila","Beatriz","Lúcia","Renata","Simone","Elisa"];
@@ -513,6 +545,22 @@ function buildDataset() {
       }
     }
     tspQuestions = shuffle(tspQuestions);
+    return;
+  }
+
+  if (sub === 'bgfm_tmr') {
+    const allSpecs = [];
+    for (let s = 0; s < 5; s++)
+      for (let c = 0; c < 5; c++)
+        for (let i = 0; i < 4; i++) allSpecs.push({ s, c, i, key: `${s}-${c}-${i}` });
+    const sh = shuffle(allSpecs);
+    const nT = Math.max(8, Math.min(20, CFG.qtdItens || 12));
+    tmrTargets = sh.slice(0, nT);
+    const dists = sh.slice(nT, nT * 4);
+    tmrPool = shuffle([
+      ...tmrTargets.map(sp => ({ spec: sp, isTarget: true, sel: false })),
+      ...dists.map(sp => ({ spec: sp, isTarget: false, sel: false }))
+    ]);
     return;
   }
 
@@ -626,6 +674,15 @@ function renderStudyView() {
     return;
   }
 
+  if (sub === 'bgfm_tmr') {
+    let h = '<div style="font-size:0.78rem;color:#475569;margin-bottom:8px;"><strong>Prancha de Memorização BGFM-4 TMR:</strong> Grave forma externa, cor e figura interna de cada item abaixo.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px;">';
+    tmrTargets.forEach(sp => {
+      h += `<div style="border:1px solid #cbd5e1;border-radius:5px;padding:8px;display:flex;justify-content:center;background:#fff;">${drawTmrSvg(sp, 60)}</div>`;
+    });
+    box.innerHTML = h + '</div>';
+    return;
+  }
+
   if (sub === 'pictorica') {
     const renderZone = (title, items) =>
       `<div class="sector-box"><div class="sector-hdr">${title} (${items.length} elementos)</div><div class="pic-chips">` +
@@ -725,6 +782,22 @@ function renderRecallView() {
     return;
   }
 
+  if (sub === 'bgfm_tmr') {
+    let h = '<div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">Clique para assinalar APENAS as figuras geométricas coloridas idênticas às mostradas na fase de estudo:</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;">';
+    tmrPool.forEach((it, idx) => {
+      let cls = 'face-slot';
+      if (it.sel) cls += ' sel';
+      if (done) {
+        if (it.sel && it.isTarget) cls += ' cr-hit';
+        else if (it.sel && !it.isTarget) cls += ' cr-err';
+        else if (!it.sel && it.isTarget) cls += ' cr-omp';
+      }
+      h += `<div class="${cls}" style="border:1px solid #cbd5e1;background:#fff;" onclick="toggleTmr(${idx})">${drawTmrSvg(it.spec, 56)}<div class="mark-circle">${it.sel ? 'X' : ''}</div></div>`;
+    });
+    box.innerHTML = h + '</div>';
+    return;
+  }
+
   if (sub === 'pictorica') {
     let h = '<div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">Selecione apenas os elementos presentes nos 3 setores da prancha (falsos reconhecimentos descontam pontuação):</div><div class="recall-grid">';
     picPool.forEach((it, idx) => {
@@ -772,6 +845,11 @@ function pickTspMem(qi, oi) {
   tspQuestions[qi].userAns = oi;
   renderRecallView();
 }
+function toggleTmr(idx) {
+  if (phase !== 'recall') return;
+  tmrPool[idx].sel = !tmrPool[idx].sel;
+  renderRecallView();
+}
 function togglePic(idx) {
   if (phase !== 'recall') return;
   picPool[idx].sel = !picPool[idx].sel;
@@ -810,6 +888,14 @@ function finishTest() {
     });
     P = A;
     maxRef = tspQuestions.length;
+  } else if (sub === 'bgfm_tmr') {
+    tmrPool.forEach(it => {
+      if (it.sel && it.isTarget) A++;
+      else if (it.sel && !it.isTarget) E++;
+      else if (!it.sel && it.isTarget) O++;
+    });
+    P = Math.max(0, A - E);
+    maxRef = tmrTargets.length;
   } else if (sub === 'pictorica') {
     picPool.forEach(it => {
       if (it.sel && it.isTarget) A++;
@@ -845,6 +931,17 @@ function finishTest() {
 
   const proto = `PSICO|MEMORIA|${sub.toUpperCase()}|NOME=${CFG.sigla}|CAT=MEMORIA|A=${A}|E=${E}|O=${O}|P=${P}|PCT=${pct}|QOK=1|DET=Liquido ${P}/${maxRef} (A=${A} E=${E})`;
   document.getElementById('protoOut').value = proto;
+  const pb = document.querySelector('.proto-bar');
+  if (pb) pb.style.display = CFG.modoBateria ? 'flex' : 'none';
+  try {
+    const KEY = 'pprn_psico_auto_hist_v2';
+    const arr = JSON.parse(localStorage.getItem(KEY) || '[]');
+    arr.push({
+      data: new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
+      sigla: CFG.sigla, cat: 'MEMORIA', P, pct, apto, det: `Liquido ${P}/${maxRef} (A=${A} E=${E})`
+    });
+    localStorage.setItem(KEY, JSON.stringify(arr.slice(-100)));
+  } catch(e) {}
 }
 
 function copyCode(btn) {

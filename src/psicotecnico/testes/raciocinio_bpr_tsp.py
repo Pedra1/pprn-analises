@@ -56,13 +56,23 @@ SUBTIPOS_BPR_TSP = {
         ),
     },
     "tri": {
-        "nome": "TRI — Teste de Raciocínio Inferencial e Dedução",
-        "sigla": "TRI",
+        "nome": "RLD — Raciocínio Lógico Dedutivo e Inferencial",
+        "sigla": "RLD",
         "qtd_padrao": 20,
         "tempo_padrao": 900,
         "descricao": (
             "20 problemas de inferência dedutiva, condicionais, quantificadores e ordenação "
             "relacional em 15 minutos (5 alternativas A a E)."
+        ),
+    },
+    "tsp_fluencia": {
+        "nome": "TSP — Fluência Verbal Cronometrada (2 Blocos × 2 min)",
+        "sigla": "TSP-FLU",
+        "qtd_padrao": 40,
+        "tempo_padrao": 240,
+        "descricao": (
+            "Escreva o maior número possível de palavras válidas e distintas iniciadas pela letra-alvo "
+            "sorteada dentro do tempo cronometrado (validação automática de letra inicial e duplicatas)."
         ),
     },
 }
@@ -92,6 +102,7 @@ def render_simulador_bpr_tsp(
         "tempoSeg": t_final,
         "cortePercentil": int(corte_percentil),
         "seed": int(seed),
+        "modoBateria": bool(modo_bateria),
     })
 
     html_template = """<!DOCTYPE html>
@@ -216,6 +227,18 @@ def render_simulador_bpr_tsp(
   </div>
 
   <div id="tspContainer" class="tsp-sheet" style="display:none;"></div>
+  <div id="fluContainer" style="display:none; padding:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div id="fluPrompt" style="font-size:0.98rem; font-weight:700; color:#0f172a;"></div>
+      <span id="fluCounter" class="code-pill">0 palavras válidas</span>
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input type="text" id="fluInput" placeholder="Digite a palavra e aperte ENTER..." style="flex:1; padding:8px 12px; border:1.5px solid #94a3b8; border-radius:4px; font-size:0.92rem;" />
+      <button class="btn btn-primary" onclick="addFluWord()">Adicionar [Enter]</button>
+    </div>
+    <div id="fluMsg" style="font-size:0.78rem; color:#b91c1c; min-height:18px; margin-bottom:6px;"></div>
+    <div id="fluList" style="display:flex; flex-wrap:wrap; gap:6px; max-height:330px; overflow-y:auto; padding:8px; border:1px solid #e2e8f0; border-radius:5px; background:#f8fafc;"></div>
+  </div>
 
   <div id="itemContainer" class="layout" style="display:none;">
     <div class="stage">
@@ -866,8 +889,18 @@ function fmtClock(s) {
   return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
 }
 
+let fluTargetLetter = 'P';
+let fluWords = [];
+const FLU_LETTERS = ['P', 'M', 'C', 'A', 'S', 'F', 'R', 'T'];
+
 function buildExam() {
   const sub = CFG.subtipo;
+  if (sub === 'tsp_fluencia') {
+    fluTargetLetter = FLU_LETTERS[randInt(FLU_LETTERS.length)];
+    fluWords = [];
+    questions = [];
+    return;
+  }
   if (sub === 'tsp_julgamento') {
     questions = genTspJulgamento(CFG.qtd);
   } else if (sub === 'bpr5_rv') {
@@ -943,7 +976,13 @@ function startExam() {
   document.getElementById('btnFinish').style.display = 'inline-block';
   document.getElementById('resBar').style.display = 'none';
 
-  if (CFG.subtipo === 'tsp_julgamento') {
+  if (CFG.subtipo === 'tsp_fluencia') {
+    document.getElementById('fluContainer').style.display = 'block';
+    document.getElementById('fluPrompt').innerHTML = `Digite palavras reais em português iniciadas pela letra <span style="font-size:1.25rem;color:#2563eb;padding:1px 8px;border:1.5px solid #2563eb;border-radius:4px;">${fluTargetLetter}</span> (evite nomes próprios ou plurais repetidos):`;
+    document.getElementById('fluInput').disabled = false;
+    document.getElementById('fluInput').focus();
+    renderFlu();
+  } else if (CFG.subtipo === 'tsp_julgamento') {
     document.getElementById('tspContainer').style.display = 'block';
     renderTspSheet();
   } else {
@@ -1057,6 +1096,46 @@ function renderPal() {
   document.getElementById('palGrid').innerHTML = h;
 }
 
+function normWord(w) {
+  return w.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function addFluWord() {
+  if (!running || finished) return;
+  const inp = document.getElementById('fluInput');
+  const raw = inp.value.trim();
+  const norm = normWord(raw);
+  const msg = document.getElementById('fluMsg');
+  if (!norm || norm.length < 3 || !/^[A-Z]+$/.test(norm)) {
+    msg.textContent = 'Digite uma palavra válida com ao menos 3 letras (sem números ou espaços).';
+    return;
+  }
+  if (!norm.startsWith(fluTargetLetter)) {
+    msg.textContent = `A palavra deve começar com a letra "${fluTargetLetter}".`;
+    return;
+  }
+  if (fluWords.includes(norm)) {
+    msg.textContent = `"${raw}" já foi registrada.`;
+    inp.value = '';
+    return;
+  }
+  msg.textContent = '';
+  fluWords.push(norm);
+  inp.value = '';
+  inp.focus();
+  renderFlu();
+}
+function renderFlu() {
+  document.getElementById('fluCounter').textContent = `${fluWords.length} palavras válidas`;
+  document.getElementById('fluList').innerHTML = fluWords.map((w, i) =>
+    `<span style="background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;font-size:0.8rem;font-family:ui-monospace,monospace;">${i+1}. ${w}</span>`
+  ).join('');
+}
+document.addEventListener('keydown', (e) => {
+  if (CFG.subtipo === 'tsp_fluencia' && e.key === 'Enter' && running && !finished) {
+    e.preventDefault(); addFluWord();
+  }
+});
+
 function finishExam() {
   if (finished) return;
   clearInterval(timerId);
@@ -1064,14 +1143,20 @@ function finishExam() {
   document.getElementById('btnFinish').style.display = 'none';
 
   let A = 0, E = 0, O = 0;
-  questions.forEach(q => {
-    if (q.userAns === null) O++;
-    else if (q.userAns === q.ansIdx) A++;
-    else E++;
-  });
+  if (CFG.subtipo === 'tsp_fluencia') {
+    document.getElementById('fluInput').disabled = true;
+    A = fluWords.length;
+  } else {
+    questions.forEach(q => {
+      if (q.userAns === null) O++;
+      else if (q.userAns === q.ansIdx) A++;
+      else E++;
+    });
+  }
 
   // No TSP-Julgamento (54 itens em 5 min), atingir ~26-30 acertos já é ~P50!
-  const denom = (CFG.subtipo === 'tsp_julgamento') ? Math.min(questions.length, 44) : questions.length;
+  const denom = (CFG.subtipo === 'tsp_fluencia') ? 36
+              : ((CFG.subtipo === 'tsp_julgamento') ? Math.min(questions.length, 44) : questions.length);
   const ratio = A / Math.max(1, denom);
   const tab = [[0.20,5],[0.30,15],[0.38,25],[0.45,30],[0.54,45],[0.62,55],[0.70,70],[0.80,85],[0.90,95]];
   let pct = 1;
@@ -1079,17 +1164,31 @@ function finishExam() {
   const apto = pct >= CFG.cortePercentil;
 
   document.getElementById('resBar').style.display = 'block';
-  document.getElementById('resText').textContent = `${CFG.sigla}: ${A} acertos de ${questions.length} | Erros: ${E} | Em branco: ${O}`;
+  document.getElementById('resText').textContent = (CFG.subtipo === 'tsp_fluencia')
+    ? `${CFG.sigla} (Letra ${fluTargetLetter}): ${A} palavras válidas distintas registradas.`
+    : `${CFG.sigla}: ${A} acertos de ${questions.length} | Erros: ${E} | Em branco: ${O}`;
   const b = document.getElementById('resBadge');
   b.textContent = apto ? `APTO • P${pct}` : `ABAIXO DO CORTE • P${pct}`;
   b.style.background = apto ? '#065f46' : '#991b1b';
   b.style.color = '#ffffff';
 
-  const proto = `PSICO|RACIOCINIO|${CFG.subtipo.toUpperCase()}|NOME=${CFG.sigla}|CAT=INTELIGENCIA GERAL|A=${A}|E=${E}|O=${O}|P=${A}|PCT=${pct}|QOK=1|DET=${A}/${questions.length} acertos`;
+  const detTxt = (CFG.subtipo === 'tsp_fluencia') ? `${A} palavras (letra ${fluTargetLetter})` : `${A}/${questions.length} acertos`;
+  const proto = `PSICO|RACIOCINIO|${CFG.subtipo.toUpperCase()}|NOME=${CFG.sigla}|CAT=INTELIGENCIA GERAL|A=${A}|E=${E}|O=${O}|P=${A}|PCT=${pct}|QOK=1|DET=${detTxt}`;
   document.getElementById('protoOut').value = proto;
+  const pb = document.querySelector('.proto-bar');
+  if (pb) pb.style.display = CFG.modoBateria ? 'flex' : 'none';
+  try {
+    const KEY = 'pprn_psico_auto_hist_v2';
+    const arr = JSON.parse(localStorage.getItem(KEY) || '[]');
+    arr.push({
+      data: new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
+      sigla: CFG.sigla, cat: 'INTELIGENCIA GERAL', P: A, pct, apto, det: detTxt
+    });
+    localStorage.setItem(KEY, JSON.stringify(arr.slice(-100)));
+  } catch(e) {}
 
   if (CFG.subtipo === 'tsp_julgamento') renderTspSheet();
-  else { renderSingleItem(); renderPal(); }
+  else if (CFG.subtipo !== 'tsp_fluencia') { renderSingleItem(); renderPal(); }
 }
 
 function copyCode(btn) {
@@ -1109,6 +1208,7 @@ function resetSeed() {
   document.getElementById('uiClock').classList.remove('warn');
   document.getElementById('coverBox').style.display = 'block';
   document.getElementById('tspContainer').style.display = 'none';
+  document.getElementById('fluContainer').style.display = 'none';
   document.getElementById('itemContainer').style.display = 'none';
   document.getElementById('btnBegin').style.display = 'inline-block';
   document.getElementById('btnFinish').style.display = 'none';

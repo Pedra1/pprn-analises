@@ -102,6 +102,22 @@ SUBTIPOS_RACIOCINIO_NV = {
         "opcoes": 4,
         "descricao": "Analise a lei de movimento independente do ponteiro curto (horas) e do ponteiro longo (minutos) e assinale o próximo relógio (A a D).",
     },
+    "tri_visual": {
+        "nome": "TRI — Teste Rápido de Inteligência (Matrizes 5 min)",
+        "sigla": "TRI-VIS",
+        "qtd_padrao": 15,
+        "tempo_padrao": 300,
+        "opcoes": 4,
+        "descricao": "15 matrizes rápidas visuais (2×2 e 3×3) em apenas 5 minutos com 4 alternativas (a, b, c, d), fiel ao formato clássico do Teste Rápido de Inteligência.",
+    },
+    "trl": {
+        "nome": "TRL — Teste de Raciocínio Lógico (15 Tarefas / 10 min)",
+        "sigla": "TRL",
+        "qtd_padrao": 15,
+        "tempo_padrao": 600,
+        "opcoes": 6,
+        "descricao": "15 tarefas visuais 3×3 de progressão e permutação em faixas de símbolos (estrelas, polígonos e vetores) com 6 alternativas (A a F) em 10 minutos.",
+    },
 }
 
 
@@ -131,6 +147,7 @@ def render_simulador_raciocinio(
         "tempoSeg": t_final,
         "cortePercentil": int(corte_percentil),
         "seed": int(seed),
+        "modoBateria": bool(modo_bateria),
     })
 
     html_app = f"""<!DOCTYPE html>
@@ -656,11 +673,12 @@ function genQuestions() {{
     return qs;
   }}
 
-  // Matrizes: G-38, G-36, Raven, WMT-2, BETA-3, MIG, R1-B
+  // Matrizes: G-38, G-36, Raven, WMT-2, BETA-3, MIG, R1-B, TRI-VIS (4 opcoes), TRL (6 opcoes)
   for (let i = 0; i < N; i++) {{
     const frac = i / Math.max(1, N);
-    const is2x2 = (sub === 'beta3') || (frac < 0.25 && (sub === 'g38' || sub === 'g36' || sub === 'r1_b' || sub === 'mig'));
-    const numOpts = (sub === 'beta3' || sub === 'mig') ? 5
+    const is2x2 = (sub === 'beta3') || (sub === 'tri_visual' && frac < 0.35) || (frac < 0.25 && (sub === 'g38' || sub === 'g36' || sub === 'r1_b' || sub === 'mig'));
+    const numOpts = (sub === 'tri_visual') ? 4
+                  : (sub === 'beta3' || sub === 'mig') ? 5
                   : (sub === 'wmt2') ? 8
                   : (sub === 'raven' ? (frac < 0.34 ? 6 : 8) : 6);
     const slotStyle = (sub === 'g38' || sub === 'g36') ? 'g38' : (sub === 'raven' ? 'raven' : 'std');
@@ -1023,6 +1041,17 @@ function finishExam(byTimeout) {{
 
   const proto = `PSICO|RACIOCINIO|${{CFG.subtipo.toUpperCase()}}|NOME=${{CFG.sigla}}|CAT=INTELIGENCIA GERAL|A=${{A}}|E=${{E}}|O=${{O}}|P=${{A}}|PCT=${{pct}}|QOK=1|DET=${{A}}/${{questions.length}} acertos`;
   document.getElementById('protoOut').value = proto;
+  const pb = document.querySelector('.proto-bar');
+  if (pb) pb.style.display = CFG.modoBateria ? 'flex' : 'none';
+  try {{
+    const KEY = 'pprn_psico_auto_hist_v2';
+    const arr = JSON.parse(localStorage.getItem(KEY) || '[]');
+    arr.push({{
+      data: new Date().toLocaleString('pt-BR', {{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}}),
+      sigla: CFG.sigla, cat: 'INTELIGENCIA GERAL', P: A, pct, apto, det: `${{A}}/${{questions.length}} acertos`
+    }});
+    localStorage.setItem(KEY, JSON.stringify(arr.slice(-100)));
+  }} catch(e) {{}}
 
   renderQuestion();
   renderPalette();

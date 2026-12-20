@@ -55,10 +55,23 @@ def render_aba_enciclopedia():
             """,
         ),
         (
-            "5. Palográfico e Escalas Comportamentais (ESAVI-B, EATA e Inventários Fatoriais)",
+            "5. Palográfico e Escalas Comportamentais (BFP, IFP-II, ESAVI-B e EATA)",
             """
             - **Palográfico:** Busque cadência orgânica e confortável do punho (sem contar traços mentalmente), mantendo altura uniforme (~7 mm), pressão média constante, margens alinhadas e `NOR` estável entre `0,9` e `8,5`.
-            - **ESAVI-B, EATA e Inventários:** Evite a armadilha da "perfeição artificial" (marcar zero absoluto em todas as questões humanas de irritação leve ou nota máxima utópica em escalas de desejabilidade social). O perfil policial penal exige **autocontrole firme, persistência, planejamento e assertividade proporcional** (nem hostilidade explosiva, nem passividade submissa — Item 15.10.1-III).
+            - **BFP (Big Five — Escala 1 a 7):** O perfil policial combina **Neuroticismo reduzido** (baixa vulnerabilidade, baixa instabilidade emocional e baixa passividade), **Realização elevada** (competência, ponderação e comprometimento) e **Extroversão, Socialização e Abertura equilibradas**.
+            - **IFP-II (13 Fatores — Escala 1 a 7):** Favoráveis altos (`B`): *Assistência, Deferência (respeito a normas/hierarquia), Afiliação, Desempenho, Persistência e Ordem*; moderados (`M`): *Intracepção, Mudança, Dominância e Autonomia*; reduzidos/controlados (`R/M` e `R`): *Agressividade controlada, baixo Afago (dependência) e baixa Exibição*.
+            - **ESAVI-B e EATA:** Evite a negação zero artificial (que sinaliza defensividade ou passividade excessiva — Item 15.10.1-III). O foco é autocontrole cognitivo, persistência, planejamento de futuro e assertividade proporcional.
+            """,
+        ),
+        (
+            "6. Testes Projetivos de Manchas (Zulliger — 3 Cartões & Rorschach)",
+            """
+            - **Estrutura do Zulliger (Z-Teste Coletivo/Individual):** Composto por **3 cartões** (Cartão I acromático escuro; Cartão II policromático com vermelho/verde/branco; Cartão III preto e vermelho propício a figuras humanas/movimento).
+            - **Indicadores técnicos observados pelo psicólogo:**
+              - **Qualidade Formal (`F+` / `Fo`):** A resposta precisa corresponder objetivamente ao contorno real da mancha (evite respostas arbitrárias sem suporte visual).
+              - **Localização (`G` global e `D` detalhe usual):** Alterne percepções globais integradas com detalhes claros e bem delimitados.
+              - **Integração Forma-Cor (`FC`) e Movimento Humano (`M`):** Priorize respostas bem estruturadas pela forma antes da cor, e figuras humanas/animais íntegras em ações construtivas ou neutras.
+              - **O que evitar:** Nunca decore respostas prontas artificiais da internet e evite conteúdos mórbidos, sangue puro sem forma, anatomia visceral ou destruição caótica.
             """,
         ),
     ]
