@@ -19,6 +19,8 @@ from src.config import (
     TOTAL_CONVOCADOS_AMPLA_OFICIAL,
     TOTAL_CONVOCADOS_ETNICO_OFICIAL,
     TOTAL_CONVOCADOS_PCD_OFICIAL,
+    TOTAL_CONVOCADOS_SUB_JUDICE,
+    TOTAL_CONVOCADOS_TAF_TOTAL,
     CORTE_TAF_AMPLA,
     CORTE_TAF_ETNICO,
     CORTE_TAF_PCD,
@@ -29,19 +31,19 @@ from src.config import (
 
 def render_tab_regras():
     """Renderiza a aba de regras do edital, resultados definitivos e cortes do TAF."""
-    st.subheader("🎯 Regras Oficiais do Edital, Resultados Definitivos e Cortes do TAF (Atualizado em 17/11/2026)")
+    st.subheader("🎯 Regras Oficiais do Edital, Resultados Definitivos e Cortes do TAF (Atualizado em 20/12/2026)")
 
     st.markdown(f"""<div class="card bg-success-subtle border-start border-4 border-success p-3 rounded-3 shadow-sm mb-3">
     <div class="d-flex align-items-center gap-2 mb-1 fw-bold text-success-emphasis text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.04em;">
-        <i class="bi bi-patch-check-fill text-success fs-5"></i> RESULTADOS DAS BANCAS DE COTAS & CONVOCAÇÃO DO TAF (ATUALIZADO EM 17/11/2026)
+        <i class="bi bi-patch-check-fill text-success fs-5"></i> RESULTADOS DAS BANCAS DE COTAS &amp; CONVOCAÇÃO DO TAF (ATUALIZADO EM 20/12/2026)
     </div>
     <div style="font-size: 0.93rem; color: #0f5132; line-height: 1.6;">
-        A banca <strong>Instituto Avalia</strong> e a <strong>SEAD/SEAP</strong> republicaram a convocação oficial para o TAF e o 1º Termo de Retificação em <strong>17 de novembro de 2026</strong>:<br>
+        Sincronizado com as publicações oficiais do <strong>Instituto Avalia</strong> e da <strong>SEAD/SEAP</strong> até <strong>20 de dezembro de 2026</strong>:<br>
         • <strong>Recursos Deferidos:</strong> Foram acolhidos <strong>{RECURSOS_ETNICO_PROVIDOS} recursos</strong> na Cota Étnico-Racial e <strong>{RECURSOS_PCD_PROVIDOS} recursos</strong> na Perícia PCD, totalizando <strong>383 candidatos reclassificados</strong>.<br>
         • <strong>Convocação Oficial para o TAF:</strong> Confirmada a convocação de <strong>{TOTAL_CONVOCADOS_TAF_OFICIAL:,} candidatos</strong> (Anexo I republicado em 17/11/2026).<br>
-        • <strong>Cumprimento Liminar (Sub Judice):</strong> Em cumprimento a decisões judiciais liminares, <strong>23 candidatos</strong> foram convocados ao TAF (Edital de Cumprimento Liminar), totalizando <strong>1.907 convocados ao todo</strong>.<br>
-        • <strong>Nova Data Oficial do TAF:</strong> Reagendado para os dias <strong>19 e 20 de dezembro de 2026</strong>.<br>
-        • <strong>Atestados Médicos (Item 14.4 "c"):</strong> Validade retificada para atestados emitidos a partir de <strong>15 de outubro de 2026</strong> (quem já havia emitido atestado para novembro não precisará emitir outro!).
+        • <strong>Cumprimento Liminar (Sub Judice):</strong> Consolidados todos os editais liminares de 18/11 a 20/12/2026, somando <strong>{TOTAL_CONVOCADOS_SUB_JUDICE} candidatos Sub Judice</strong> convocados ao TAF, totalizando <strong>{TOTAL_CONVOCADOS_TAF_TOTAL:,} convocados ao todo</strong>.<br>
+        • <strong>Data Oficial do TAF:</strong> Realizado em <strong>19 e 20 de dezembro de 2026</strong> (resultado preliminar previsto para <strong>29/12/2026</strong>).<br>
+        • <strong>Atestados Médicos (Item 14.4 "c"):</strong> Validade retificada para atestados emitidos a partir de <strong>15 de outubro de 2026</strong>.
     </div>
     </div>""".replace(",", "."), unsafe_allow_html=True)
 
@@ -71,7 +73,7 @@ def render_tab_regras():
         st.markdown(f"""<div class="stat-card">
 <div class="stat-label"><i class="bi bi-award-fill text-warning me-1"></i> Total Habilitados no TAF</div>
 <div class="stat-value text-warning">{TOTAL_CONVOCADOS_TAF_OFICIAL:,}</div>
-<div class="stat-sub text-secondary fw-bold">1.884 regulares + 23 sub judice</div>
+<div class="stat-sub text-secondary fw-bold">1.884 regulares + {TOTAL_CONVOCADOS_SUB_JUDICE} sub judice</div>
 </div>""".replace(",", "."), unsafe_allow_html=True)
 
     st.write("")

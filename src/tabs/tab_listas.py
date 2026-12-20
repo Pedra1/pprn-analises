@@ -5,23 +5,56 @@ Atualizado com as relações oficiais de 04 de novembro de 2026 (Convocação TA
 
 import pandas as pd
 import streamlit as st
-from src.config import TOTAL_AMPLA_FMT
+from src.config import TOTAL_AMPLA_FMT, TOTAL_CONVOCADOS_SUB_JUDICE, TOTAL_CONVOCADOS_TAF_OFICIAL
 from src.data_loader import normalizar_texto, carregar_bytes_excel
 
 
 def render_tab_listas(df_base):
     """Renderiza a aba de listas oficiais definitivas e downloads das relações."""
-    st.subheader("📋 Listas e Editais Oficiais da Banca • Convocação para o TAF (Atualizado em 17/11/2026)")
+    st.subheader("📋 Listas e Editais Oficiais da Banca • Convocação para o TAF (Atualizado em 20/12/2026)")
 
-    # Publicações Oficiais Mais Recentes (17 de Novembro de 2026)
-    st.markdown("""<div class="card bg-primary-subtle border-start border-4 border-primary p-3 rounded-3 shadow-sm mb-3">
+    # Publicações Oficiais Mais Recentes (Dezembro de 2026)
+    st.markdown(f"""<div class="card bg-primary-subtle border-start border-4 border-primary p-3 rounded-3 shadow-sm mb-3">
     <div class="d-flex align-items-center gap-2 mb-1 fw-bold text-primary text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.04em;">
-        <i class="bi bi-file-earmark-pdf-fill fs-5"></i> PUBLICAÇÕES OFICIAIS MAIS RECENTES (17 DE NOVEMBRO DE 2026)
+        <i class="bi bi-file-earmark-pdf-fill fs-5"></i> PUBLICAÇÕES OFICIAIS MAIS RECENTES (ATÉ 20 DE DEZEMBRO DE 2026)
     </div>
     <div style="font-size: 0.92rem; color: #084298; line-height: 1.55;">
-        A banca <strong>Instituto Avalia</strong> e a <strong>SEAD/SEAP</strong> republicaram a convocação do TAF (reagendado oficialmente para <strong>19 e 20 de dezembro de 2026</strong>) e o <strong>Primeiro Termo de Retificação ao Edital de Abertura</strong> (novo cronograma e regras de atestado). Baixe os documentos oficiais em PDF:
+        Sincronizado com o portal oficial do <strong>Instituto Avalia</strong>: <strong>Nota Técnica dos Locais do TAF (11/12)</strong>,
+        <strong>Resultado Definitivo das Adaptações ao TAF Pós-Recursos (14/12)</strong> e todos os <strong>Editais de Cumprimento Liminar até 20/12/2026 ({TOTAL_CONVOCADOS_SUB_JUDICE} convocados Sub Judice)</strong>.
     </div>
     </div>""", unsafe_allow_html=True)
+
+    c_dez1, c_dez2, c_dez3 = st.columns(3)
+    with c_dez1:
+        b_nt = carregar_bytes_excel("Nota Técnica - Locais de Aplicação do TAF (11-12-2026).pdf")
+        if b_nt:
+            st.download_button(
+                "📍 Nota Técnica • Locais do TAF (11/12)",
+                data=b_nt,
+                file_name="Nota Técnica - Locais de Aplicação do TAF (11-12-2026).pdf",
+                mime="application/pdf",
+                width="stretch",
+            )
+    with c_dez2:
+        b_ad_def = carregar_bytes_excel("Resultado Definitivo Adaptação TAF Pós-Recursos (14-12-2026).pdf")
+        if b_ad_def:
+            st.download_button(
+                "♿ Adaptações TAF Pós-Recursos (14/12)",
+                data=b_ad_def,
+                file_name="Resultado Definitivo Adaptação TAF Pós-Recursos (14-12-2026).pdf",
+                mime="application/pdf",
+                width="stretch",
+            )
+    with c_dez3:
+        b_ed9 = carregar_bytes_excel("edital 9.pdf")
+        if b_ed9:
+            st.download_button(
+                "⚖️ Último Edital Liminar TAF (20/12)",
+                data=b_ed9,
+                file_name="Edital_Cumprimento_Liminar_TAF_20-12-2026.pdf",
+                mime="application/pdf",
+                width="stretch",
+            )
 
     col_pdf1, col_pdf2, col_pdf3 = st.columns(3)
     with col_pdf1:
@@ -98,8 +131,8 @@ def render_tab_listas(df_base):
     tipo_lista = st.radio(
         "Selecione a Lista que deseja visualizar e baixar:",
         [
-            "🏃 1. Relação Oficial de Convocados para o TAF (1.884 candidatos - Confirmada em 17/11/2026)",
-            "⚖️ 2. Candidatos Convocados para o TAF Sub Judice (23 candidatos - Cumprimento Liminar)",
+            f"🏃 1. Relação Oficial de Convocados para o TAF ({TOTAL_CONVOCADOS_TAF_OFICIAL:,} candidatos regulares - Confirmada em 17/11/2026)".replace(",", "."),
+            f"⚖️ 2. Candidatos Convocados para o TAF Sub Judice ({TOTAL_CONVOCADOS_SUB_JUDICE} candidatos - Liminares até 20/12/2026)",
             "🧑🏿 3. Resultado Definitivo Heteroidentificação Pós-Recursos (3.586 Deferidos - Anexo I e II)",
             "♿ 4. Resultado Definitivo Perícia Médica PCD Pós-Recursos (534 Deferidos - Anexo Único)",
             "🏛️ 5. Classificação Oficial para Prosseguimento - Ampla Concorrência (1.074 convocados - Anexo I)",
@@ -124,9 +157,9 @@ def render_tab_listas(df_base):
         df_view = df_base[df_base.get('Is_Sub_Judice', False)].sort_values(by='Posição_Geral').copy()
         pos_col = 'Posição_Geral'
         nome_arquivo_excel = "RELAÇÃO OFICIAL - CANDIDATOS CONVOCADOS SUB JUDICE.xlsx"
-        titulo_lista = "Relação Oficial de Candidatos Convocados para o TAF Sub Judice (Cumprimento de Liminar)"
-        corte_taf_info = "23 Convocados por Liminar Judicial"
-        cols_tabela = ['Posição_Geral', 'Nome', 'Inscrição', 'Nota Objetiva', 'Modalidade_Concorrencia', 'Processo_Sub_Judice', 'Tipo_Sub_Judice', 'Status_Oficial_TAF']
+        titulo_lista = "Relação Oficial de Candidatos Convocados para o TAF Sub Judice (Cumprimento de Liminares até 20/12/2026)"
+        corte_taf_info = f"{TOTAL_CONVOCADOS_SUB_JUDICE} Convocados por Liminar Judicial (18/11 a 20/12)"
+        cols_tabela = ['Posição_Geral', 'Nome', 'Inscrição', 'Nota Objetiva', 'Modalidade_Concorrencia', 'Data_Edital_Sub_Judice', 'Processo_Sub_Judice', 'Tipo_Sub_Judice', 'Status_Oficial_TAF']
 
     elif "3. Resultado Definitivo Heteroidentificação" in tipo_lista or "Resultado Definitivo Heteroidentificação" in tipo_lista:
         df_view = df_base[df_base['Cota_Etnico_Racial']].copy()

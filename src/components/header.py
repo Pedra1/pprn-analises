@@ -20,6 +20,7 @@ from src.config import (
     TOTAL_CONVOCADOS_AMPLA_OFICIAL,
     TOTAL_CONVOCADOS_ETNICO_OFICIAL,
     TOTAL_CONVOCADOS_PCD_OFICIAL,
+    TOTAL_CONVOCADOS_SUB_JUDICE,
     CORTE_TAF_AMPLA,
     CORTE_TAF_ETNICO,
     CORTE_TAF_PCD,
@@ -31,11 +32,11 @@ from src.config import (
 
 
 def render_header():
-    """Renderiza o Hero Banner institucional e os cartões com métricas oficiais atualizadas (17/11/2026)."""
-    st.markdown("""<div class="hero-container">
+    """Renderiza o Hero Banner institucional e os cartões com métricas oficiais atualizadas (20/12/2026)."""
+    st.markdown(f"""<div class="hero-container">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <span class="badge-pill-amber">
-            <i class="bi bi-patch-check-fill text-success me-1"></i> ATUALIZAÇÃO OFICIAL 17 DE NOVEMBRO DE 2026 • REPUBLICAÇÃO DO TAF (NOVA DATA: 19 E 20/12) & RETIFICAÇÃO DO EDITAL
+            <i class="bi bi-patch-check-fill text-success me-1"></i> ATUALIZAÇÃO OFICIAL 20 DE DEZEMBRO DE 2026 • CONVOCAÇÕES SUB JUDICE ATÉ 20/12 ({TOTAL_CONVOCADOS_SUB_JUDICE} LIMINARES) &amp; LOCAIS DO TAF
         </span>
         <span class="badge bg-success text-white px-2 py-1 rounded-pill fw-bold" style="font-size: 0.8rem;">
             <i class="bi bi-shield-check me-1"></i> Acurácia Comprovada: 99,1%
@@ -43,7 +44,7 @@ def render_header():
     </div>
     <h1 class="hero-title"><i class="bi bi-shield-fill-check text-primary me-2"></i>Portal de Resultados • Concurso Policial Penal RN</h1>
     <p class="hero-subtitle mb-0">
-    Boletim individual sincronizado com a <strong>Republicação Oficial da Convocação do TAF (reagendado para 19 e 20/12/2026)</strong>, <strong>Retificação nº 001/2026</strong> (novo cronograma e regras de atestado médico) e homologações definitivas das bancas de cotas.
+    Boletim individual sincronizado com os <strong>Editais de Cumprimento Liminar até 20/12/2026 ({TOTAL_CONVOCADOS_SUB_JUDICE} Sub Judice)</strong>, <strong>Nota Técnica dos Locais do TAF (11/12)</strong>, <strong>Adaptações Pós-Recursos (14/12)</strong> e <strong>Republicação Oficial do TAF (19 e 20/12/2026)</strong>.
     </p>
     </div>""", unsafe_allow_html=True)
 
@@ -75,7 +76,7 @@ def render_header():
         st.markdown(f"""<div class="stat-card header-stat-card">
     <div class="stat-label"><i class="bi bi-award-fill text-warning me-1"></i> Convocados TAF (Oficial)</div>
     <div class="stat-value text-warning">{TOTAL_CONVOCADOS_TAF_OFICIAL:,}</div>
-    <div class="stat-sub text-secondary fw-bold">1.074 Ampla | 276 Cota | 534 PCD (+23 Sub Judice)</div>
+    <div class="stat-sub text-secondary fw-bold">1.074 Ampla | 276 Cota | 534 PCD (+{TOTAL_CONVOCADOS_SUB_JUDICE} Sub Judice)</div>
     </div>""".replace(",", "."), unsafe_allow_html=True)
 
     st.write("")

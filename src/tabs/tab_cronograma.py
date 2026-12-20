@@ -282,6 +282,7 @@ O concurso encontra-se oficialmente na etapa de <strong>{fase_ativa}</strong>. O
 <div style="margin-top: 3px;">• <strong>Atestado Médico Retificado (Item 14.4 "c"):</strong> Serão aceitos atestados médicos emitidos especificamente para este fim a partir de <strong>15 de outubro de 2026</strong> (quem já havia emitido atestado para novembro NÃO precisará emitir outro!).</div>
 <div style="margin-top: 3px;">• <strong>Adaptação para Candidatos PcD:</strong> Novo período para solicitar adaptação pelo link específico no site da banca até <strong>24/11/2026</strong>.</div>
 <div style="margin-top: 3px;">• <strong>Candidatas Gestantes ou Puerperais:</strong> Solicitação de remarcação via e-mail (candidato@avalia.org.br) até às 23h59min do dia <strong>18/12/2026</strong>.</div>
+<div style="margin-top: 3px;">• <strong>Locais Oficiais Confirmados (Nota Técnica 11/12):</strong> <strong>Natal</strong> (Ginásio Nélio Dias), <strong>Mossoró</strong> (SEST SENAT), <strong>Pau dos Ferros</strong> (Ginásio Osilávio Ferreira Chaves) e <strong>Caicó</strong> (Colégio Diocesano Seridoense) — pista demarcada em voltas de 80m, piso de concreto polido.</div>
 <div style="margin-top: 3px;">• <strong>Traje e Documento:</strong> Camiseta, calção ou bermuda apropriada para prática esportiva, tênis adequado e documento oficial físico original com foto.</div>
 </div>
 </div>""", unsafe_allow_html=True)

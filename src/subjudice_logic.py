@@ -44,7 +44,17 @@ def construir_classificacao_combinada(_df_base, modalidade="etnico", escopo_etni
             - 'taf': Todos os cotistas étnicos aptos convocados ao TAF (605) + 21 Sub Judice (626).
             - 'reserva_taf': Cotistas convocados na reserva ÉT-R do TAF (276) + 21 Sub Judice (297).
     """
-    if modalidade == "pcd":
+    if modalidade == "ampla":
+        mascara = (
+            (_df_base["Modalidade_Convocacao_TAF"] == "Ampla Concorrência (AC)")
+            | (
+                _df_base["Is_Sub_Judice"].fillna(False)
+                & (~_df_base["Cota_Etnico_Racial"].fillna(False))
+                & (~_df_base["Cota_PCD"].fillna(False))
+            )
+        )
+        col_pos_oficial = "Posição_Geral"
+    elif modalidade == "pcd":
         mascara = (
             _df_base["Cota_PCD_Apta_Definitivo"].fillna(False)
             & _df_base["Convocado_TAF_Oficial"].fillna(False)
@@ -120,11 +130,13 @@ def construir_classificacao_combinada(_df_base, modalidade="etnico", escopo_etni
 
 @st.cache_data(show_spinner=False)
 def obter_posicoes_combinadas_subjudice(_df_base):
-    """Mapeia as posições combinadas dos 23 candidatos Sub Judice entre os convocados para o TAF."""
+    """Mapeia as posições combinadas de todos os candidatos Sub Judice entre os convocados para o TAF."""
+    df_amp, _ = construir_classificacao_combinada(_df_base, "ampla", "taf")
     df_etn_taf, _ = construir_classificacao_combinada(_df_base, "etnico", "taf")
     df_etn_res, _ = construir_classificacao_combinada(_df_base, "etnico", "reserva_taf")
     df_pcd, _ = construir_classificacao_combinada(_df_base, "pcd", "taf")
 
+    map_amp = df_amp.set_index("Inscrição")["Class_Combinada"].to_dict()
     map_taf = df_etn_taf.set_index("Inscrição")["Class_Combinada"].to_dict()
     map_res = df_etn_res.set_index("Inscrição")["Class_Combinada"].to_dict()
     map_pcd = df_pcd.set_index("Inscrição")["Class_Combinada"].to_dict()
@@ -134,13 +146,31 @@ def obter_posicoes_combinadas_subjudice(_df_base):
     for _, row in sj_df.iterrows():
         insc = int(row["Inscrição"])
         is_pcd = bool(row.get("Cota_PCD", False))
-        posicoes[insc] = {
-            "cota": "PCD" if is_pcd else "Étnico-Racial",
-            "pos_comb_taf": int(map_pcd[insc]) if is_pcd else int(map_taf[insc]),
-            "total_comb_taf": int(len(df_pcd)) if is_pcd else int(len(df_etn_taf)),
-            "pos_comb_reserva": int(map_pcd[insc]) if is_pcd else int(map_res[insc]),
-            "total_comb_reserva": int(len(df_pcd)) if is_pcd else int(len(df_etn_res)),
-        }
+        is_etn = bool(row.get("Cota_Etnico_Racial", False))
+        if is_pcd:
+            posicoes[insc] = {
+                "cota": "PCD",
+                "pos_comb_taf": int(map_pcd.get(insc, 0)),
+                "total_comb_taf": int(len(df_pcd)),
+                "pos_comb_reserva": int(map_pcd.get(insc, 0)),
+                "total_comb_reserva": int(len(df_pcd)),
+            }
+        elif is_etn:
+            posicoes[insc] = {
+                "cota": "Étnico-Racial",
+                "pos_comb_taf": int(map_taf.get(insc, 0)),
+                "total_comb_taf": int(len(df_etn_taf)),
+                "pos_comb_reserva": int(map_res.get(insc, 0)),
+                "total_comb_reserva": int(len(df_etn_res)),
+            }
+        else:
+            posicoes[insc] = {
+                "cota": "Ampla Concorrência",
+                "pos_comb_taf": int(map_amp.get(insc, 0)),
+                "total_comb_taf": int(len(df_amp)),
+                "pos_comb_reserva": int(map_amp.get(insc, 0)),
+                "total_comb_reserva": int(len(df_amp)),
+            }
     return posicoes
 
 
@@ -321,7 +351,10 @@ def simular_cenario_subjudice(
         if info_atual["alcancado"]:
             status_cenario = f"🏆 Alcançado ({info_atual['vaga_tipo']})"
         elif not info_atual["elig_etn"] and not info_atual["elig_pcd"]:
-            status_cenario = "⚠️ Depende de deferimento da cota"
+            if pos_info["cota"] == "Ampla Concorrência":
+                status_cenario = "⏳ Ampla Concorrência (Abaixo Corte AC)"
+            else:
+                status_cenario = "⚠️ Depende de deferimento da cota"
         else:
             faltam = max(1, int(np.ceil(sobrev_frente + 0.5 - info_atual["vagas_alvo_cota"])))
             status_cenario = f"⏳ Fora por ~{faltam} vagas na cota"

@@ -72,10 +72,14 @@ def render_tab_subjudice(df_base):
         </div>""", unsafe_allow_html=True)
 
     with c_s4:
-        st.markdown("""<div class="stat-card">
-        <div class="stat-label"><i class="bi bi-check2-all text-primary me-1"></i> Cota Homologada</div>
-        <div class="stat-value text-primary">1</div>
-        <div class="stat-sub">Bruno Celestino (Heteroidentificação)</div>
+        total_amp_sub = sum(
+            (~df_sub['Cota_Etnico_Racial'].fillna(False)) & (~df_sub['Cota_PCD'].fillna(False))
+        )
+        total_adapt_sj = int(df_base.get('Adaptacao_TAF_Sub_Judice', pd.Series(False, index=df_base.index)).fillna(False).sum())
+        st.markdown(f"""<div class="stat-card">
+        <div class="stat-label"><i class="bi bi-check2-all text-primary me-1"></i> Ampla &amp; Adaptações</div>
+        <div class="stat-value text-primary">{total_amp_sub} + {total_adapt_sj}</div>
+        <div class="stat-sub">{total_amp_sub} Ampla SJ • {total_adapt_sj} Adaptações TAF SJ</div>
         </div>""", unsafe_allow_html=True)
 
     st.write("")
@@ -171,16 +175,16 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
 </div>
 </div>""", unsafe_allow_html=True)
 
-    # 6. Tabela Interativa de Todos os 23 Candidatos Sub Judice
-    st.markdown("### 📋 Relação Oficial dos 23 Candidatos Sub Judice no Concurso PPRN")
-    st.caption("Dados extraídos dos editais oficiais de cumprimento liminar republicados pela SEAD/RN em 12/11 e 18/11/2026:")
+    # 6. Tabela Interativa de Todos os Candidatos Sub Judice (Atualizado até 20/12/2026)
+    st.markdown(f"### 📋 Relação Oficial dos {total_sub} Candidatos Convocados Sub Judice no Concurso PPRN")
+    st.caption("Consolidado a partir de todos os Editais de Cumprimento Liminar publicados pela SEAD/RN entre 18/11/2026 e 20/12/2026 (9 editais oficiais):")
 
     # Busca rápida na tabela
     c_f1, c_f2 = st.columns([2, 1])
     with c_f1:
         busca_sub = st.text_input("Filtrar candidatos sub judice por nome, inscrição ou processo:", placeholder="Digite o nome ou número do processo...")
     with c_f2:
-        filtro_modalidade = st.selectbox("Filtrar por modalidade:", ["Todas as modalidades", "Cota Preto/Pardo", "Cota PCD"])
+        filtro_modalidade = st.selectbox("Filtrar por modalidade:", ["Todas as modalidades", "Cota Preto/Pardo", "Cota PCD", "Ampla Concorrência"])
 
     df_view_sub = df_sub.copy()
 
@@ -188,6 +192,8 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
         df_view_sub = df_view_sub[df_view_sub['Modalidade_Concorrencia'].str.contains('Preto|Pardo', case=False, na=False)]
     elif filtro_modalidade == "Cota PCD":
         df_view_sub = df_view_sub[df_view_sub['Modalidade_Concorrencia'].str.contains('PCD', case=False, na=False)]
+    elif filtro_modalidade == "Ampla Concorrência":
+        df_view_sub = df_view_sub[(~df_view_sub['Cota_Etnico_Racial'].fillna(False)) & (~df_view_sub['Cota_PCD'].fillna(False))]
 
     if busca_sub.strip():
         norm_s = normalizar_texto(busca_sub)
@@ -203,6 +209,7 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
         'Inscrição',
         'Nota Objetiva',
         'Modalidade_Concorrencia',
+        'Data_Edital_Sub_Judice',
         'Processo_Sub_Judice',
         'Tipo_Sub_Judice',
         'Status_Oficial_TAF'
@@ -214,14 +221,31 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
             'Inscrição': 'Inscrição',
             'Nota Objetiva': 'Nota',
             'Modalidade_Concorrencia': 'Modalidade',
+            'Data_Edital_Sub_Judice': 'Edital',
             'Processo_Sub_Judice': 'Nº do Processo Judicial (TJRN)',
             'Tipo_Sub_Judice': 'Objeto da Decisão',
             'Status_Oficial_TAF': 'Situação Oficial'
         }),
         width="stretch",
         hide_index=True,
-        height=380
+        height=420
     )
+
+    if 'Adaptacao_TAF_Sub_Judice' in df_base.columns:
+        df_adapt = df_base[df_base['Adaptacao_TAF_Sub_Judice'].fillna(False)].sort_values('Posição_Geral')
+        if len(df_adapt) > 0:
+            with st.expander(f"♿ Ver os {len(df_adapt)} Candidatos Regulares com Adaptação para o TAF por Liminar (14/12, 18/12 e 20/12)", expanded=False):
+                st.dataframe(
+                    df_adapt[['Posição_Geral', 'Nome', 'Inscrição', 'Nota Objetiva', 'Modalidade_Concorrencia', 'Data_Adaptacao_SJ', 'Processo_Adaptacao_SJ']].rename(columns={
+                        'Posição_Geral': 'Class. Geral',
+                        'Nota Objetiva': 'Nota',
+                        'Modalidade_Concorrencia': 'Modalidade',
+                        'Data_Adaptacao_SJ': 'Data Edital',
+                        'Processo_Adaptacao_SJ': 'Nº do Processo (TJRN)',
+                    }),
+                    width="stretch",
+                    hide_index=True,
+                )
 
     st.write("")
 
@@ -229,11 +253,11 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
     c_dw1, c_dw2 = st.columns([1, 1])
 
     with c_dw1:
-        st.markdown("""<div class="fw-bold text-primary mb-1" style="font-size: 1rem;">
+        st.markdown(f"""<div class="fw-bold text-primary mb-1" style="font-size: 1rem;">
 📥 Baixar Documentos Oficiais em PDF & Excel
 </div>
 <div style="font-size: 0.88rem; color: #475569; margin-bottom: 12px;">
-Baixe as publicações oficiais da SEAD/RN e a planilha com os 23 candidatos:
+Baixe as publicações oficiais da SEAD/RN e a planilha atualizada com os {total_sub} candidatos (até 20/12/2026):
 </div>""", unsafe_allow_html=True)
 
         col_b1, col_b2 = st.columns(2)
@@ -344,19 +368,24 @@ def _render_painel_cota_combinada(df_base, modalidade, key_prefix):
     escopo = "taf"
     if modalidade == "etnico":
         escopo_label = st.radio(
-            "Recorte dos cotistas étnico-raciais convocados ao TAF para unir aos 21 Sub Judice:",
+            "Recorte dos cotistas étnico-raciais convocados ao TAF para unir aos Sub Judice:",
             [
-                "🏃 Todos os Cotistas Étnicos Convocados ao TAF + Sub Judice (626)",
-                "🎯 Apenas Reserva ÉT-R do TAF (114–118 pts) + Sub Judice (297)",
+                "🏃 Todos os Cotistas Étnicos Convocados ao TAF + Sub Judice",
+                "🎯 Apenas Reserva ÉT-R do TAF (114–118 pts) + Sub Judice",
             ],
             horizontal=True,
             key=f"sj_escopo_{key_prefix}",
         )
         escopo = "reserva_taf" if "Apenas Reserva ÉT-R" in escopo_label else "taf"
+    elif modalidade == "ampla":
+        st.caption(
+            "Na Ampla Concorrência, os 1.074 convocados regulares (≥ 119 pts) são reunidos aos candidatos "
+            "da Ampla Concorrência convocados ao TAF por decisão liminar."
+        )
     else:
         st.caption(
             "Na Cota PCD, todos os 534 candidatos deferidos na perícia médica foram convocados ao TAF; "
-            "unidos aos 2 candidatos PCD Sub Judice, formam 536 convocados ao TAF."
+            "unidos aos candidatos PCD Sub Judice."
         )
 
     df_comb, resumo = construir_classificacao_combinada(df_base, modalidade=modalidade, escopo_etnico=escopo)
@@ -529,9 +558,14 @@ def _render_classificacao_combinada(df_base):
     </p>
     </div>""", unsafe_allow_html=True)
 
-    tab_comb_etn, tab_comb_pcd = st.tabs([
-        "🧑🏿 Cota Étnico-Racial + 21 Sub Judice",
-        "♿ Cota PCD + 2 Sub Judice",
+    n_sj_etn = int((df_base["Is_Sub_Judice"].fillna(False) & df_base["Cota_Etnico_Racial"].fillna(False)).sum())
+    n_sj_pcd = int((df_base["Is_Sub_Judice"].fillna(False) & df_base["Cota_PCD"].fillna(False)).sum())
+    n_sj_amp = int((df_base["Is_Sub_Judice"].fillna(False) & (~df_base["Cota_Etnico_Racial"].fillna(False)) & (~df_base["Cota_PCD"].fillna(False))).sum())
+
+    tab_comb_etn, tab_comb_pcd, tab_comb_amp = st.tabs([
+        f"🧑🏿 Cota Étnico-Racial + {n_sj_etn} Sub Judice",
+        f"♿ Cota PCD + {n_sj_pcd} Sub Judice",
+        f"🏛️ Ampla Concorrência + {n_sj_amp} Sub Judice",
     ])
 
     with tab_comb_etn:
@@ -540,10 +574,14 @@ def _render_classificacao_combinada(df_base):
     with tab_comb_pcd:
         _render_painel_cota_combinada(df_base, modalidade="pcd", key_prefix="pcd")
 
+    with tab_comb_amp:
+        _render_painel_cota_combinada(df_base, modalidade="ampla", key_prefix="amp")
+
 
 def _render_simulador_subjudice(df_base):
     """Renderiza o simulador exclusivo para candidatos Sub Judice."""
-    st.markdown("""<div class="sim-banner" style="border-left: 5px solid #6f42c1;">
+    n_total_sj_sim = int(df_base["Is_Sub_Judice"].fillna(False).sum())
+    st.markdown(f"""<div class="sim-banner" style="border-left: 5px solid #6f42c1;">
     <span class="sim-badge">
         <i class="bi bi-cpu-fill me-1"></i> SIMULADOR EXCLUSIVO • CANDIDATOS SUB JUDICE
     </span>
@@ -551,7 +589,7 @@ def _render_simulador_subjudice(df_base):
         <i class="bi bi-graph-up-arrow me-2" style="color: #6f42c1;"></i>Simulador Preditivo Exclusivo para Candidatos Sub Judice
     </h3>
     <p class="text-secondary mb-0" style="font-size: 0.93rem; line-height: 1.55;">
-        Simule suas chances reais nas etapas seguintes e na validade de 4 anos considerando o grupo ativo de habilitados ao TAF (<strong>1.884 regulares + 23 Sub Judice</strong>), o atrito do TAF/fases subsequentes, a absorção de cotistas na Ampla Concorrência e a taxa de êxito das liminares. <em>Uso exclusivo desta área, sem impacto nas análises oficiais do portal.</em>
+        Simule suas chances reais nas etapas seguintes e na validade de 4 anos considerando o grupo ativo de habilitados ao TAF (<strong>1.884 regulares + {n_total_sj_sim} Sub Judice</strong>), o atrito do TAF/fases subsequentes, a absorção de cotistas na Ampla Concorrência e a taxa de êxito das liminares. <em>Uso exclusivo desta área, sem impacto nas análises oficiais do portal.</em>
     </p>
     </div>""", unsafe_allow_html=True)
 
@@ -597,7 +635,7 @@ def _render_simulador_subjudice(df_base):
         )
 
     incluir_indef_cota = st.checkbox(
-        "Considerar reconhecimento de cota na simulação para os 3 Sub Judice atualmente indeferidos na banca (Pablo, Cícero G. e Anna Beatriz)",
+        "Considerar reconhecimento de cota na simulação para os Sub Judice atualmente indeferidos na heteroidentificação/perícia",
         value=True,
         key="sj_sim_incluir_indef",
     )
@@ -627,7 +665,7 @@ def _render_simulador_subjudice(df_base):
     with m3:
         st.markdown(f"""<div class="stat-card">
 <div class="stat-label"><i class="bi bi-scale me-1" style="color: #4338ca;"></i> Sub Judice Alcançados</div>
-<div class="stat-value" style="color: #4338ca;">{meta['total_alcancados']} / 23</div>
+<div class="stat-value" style="color: #4338ca;">{meta['total_alcancados']} / {len(df_res)}</div>
 <div class="stat-sub">No cenário de {total_nomeacoes:,} chamados</div>
 </div>""".replace(",", "."), unsafe_allow_html=True)
     with m4:
@@ -741,9 +779,9 @@ def _render_simulador_subjudice(df_base):
         )
 
     st.write("")
-    st.markdown("#### 📊 Panorama Comparativo dos 23 Candidatos Sub Judice")
+    st.markdown(f"#### 📊 Panorama Comparativo (Top 30 Melhor Classificados entre os {len(df_res)} Sub Judice)")
 
-    df_plot = df_res.copy()
+    df_plot = df_res.head(30).copy()
     df_plot["Nome_Curto"] = df_plot.apply(
         lambda r: f"{r['Nome'].split()[0]} {r['Nome'].split()[-1]} ({int(r['Nota Objetiva'])} pts • {r['Cota_Grupo']})",
         axis=1,
