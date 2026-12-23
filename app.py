@@ -5,6 +5,7 @@ Aplicação Web Interativa em Python e Streamlit
 Roteamento modular via barra lateral retrátil e query param:
   - Padrão / ?modulo=resultados  -> Painel Oficial de Resultados, TAF & Simuladores
   - ?modulo=psicotecnico         -> Estação de Simulados da Avaliação Psicológica
+  - ?modulo=investigacao         -> Central de Documentos e Orientações da Investigação Social (RN, CE, PB e PE)
 ==============================================================================
 """
 
@@ -13,7 +14,7 @@ import streamlit as st
 
 # 1. Configuração da Página (sempre o primeiro comando Streamlit)
 st.set_page_config(
-    page_title="PPRN • Resultados, TAF e Avaliação Psicológica",
+    page_title="PPRN • Resultados, TAF, Psicotécnico e Investigação Social",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="auto",
@@ -35,12 +36,16 @@ modulo_ativo = str(st.query_params.get("modulo", "resultados")).strip().lower()
 
 from src.components.sidebar_nav import render_sidebar_nav
 
-secao_psico = render_sidebar_nav(modulo_ativo)
+secao_modulo = render_sidebar_nav(modulo_ativo)
 
 if modulo_ativo in ("psicotecnico", "psico"):
     from src.psicotecnico.portal import render_portal_psicotecnico
 
-    render_portal_psicotecnico(secao_ativa=secao_psico)
+    render_portal_psicotecnico(secao_ativa=secao_modulo)
+elif modulo_ativo in ("investigacao", "investigacao_social", "is"):
+    from src.investigacao_social.portal_is import render_portal_investigacao_social
+
+    render_portal_investigacao_social(secao_ativa=secao_modulo)
 else:
     # 4. Importação dos Módulos do Painel de Resultados
     from src.components.meta_tags import render_meta_tags

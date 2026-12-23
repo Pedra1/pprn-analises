@@ -1,12 +1,15 @@
 """
-Barra de navegação lateral retrátil (esquerda) para alternância entre o
-Painel de Resultados/TAF e o Módulo de Avaliação Psicológica, além da
-navegação interna da estação de simulados psicotécnicos.
+Barra de navegação lateral retrátil (esquerda) para alternância entre os três módulos principais:
+1. Painel de Resultados e TAF (?modulo=resultados)
+2. Avaliação Psicológica (?modulo=psicotecnico)
+3. Investigação Social (?modulo=investigacao)
+além da navegação interna dedicada de cada módulo.
 """
 
 import datetime
 import streamlit as st
 
+from src.investigacao_social.dados_is import DATA_FIM_ENVIO_IS, DATA_INICIO_ENVIO_IS
 from src.psicotecnico.config_psico import DATA_APLICACAO_PSICO, DATA_CONVOCACAO_PSICO
 
 
@@ -19,18 +22,31 @@ SECOES_PSICO = [
     ("edital", "Edital PPRN e Regras"),
 ]
 
+SECOES_IS = [
+    ("checklist", "Checklist e Links Diretos"),
+    ("estados", "Estados (RN, CE, PB e PE)"),
+    ("declaracoes", "Gerador de Declarações"),
+    ("orientacoes", "Orientações e Dúvidas"),
+]
+
 
 def render_sidebar_nav(modulo_ativo: str) -> str:
     """
     Renderiza a navbar lateral retrátil na esquerda da tela.
-    Retorna a seção ativa quando `modulo_ativo` é 'psicotecnico'.
+    Retorna a seção interna ativa quando `modulo_ativo` é 'psicotecnico' ou 'investigacao'.
     """
     em_psico = modulo_ativo in ("psicotecnico", "psico")
-    secao_atual = st.session_state.setdefault("psico_secao_ativa", "baterias")
+    em_is = modulo_ativo in ("investigacao", "investigacao_social", "is")
+    em_resultados = not em_psico and not em_is
+
+    secao_psico = st.session_state.setdefault("psico_secao_ativa", "baterias")
+    secao_is = st.session_state.setdefault("is_secao_ativa", "checklist")
 
     hoje = datetime.date.today()
     dias_prova = (DATA_APLICACAO_PSICO - hoje).days
     dias_conv = (DATA_CONVOCACAO_PSICO - hoje).days
+    dias_is_ini = (DATA_INICIO_ENVIO_IS - hoje).days
+    dias_is_fim = (DATA_FIM_ENVIO_IS - hoje).days
 
     with st.sidebar:
         st.markdown(
@@ -47,10 +63,10 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
         if st.button(
             "Painel de Resultados e TAF",
             key="sb_mod_resultados",
-            type="secondary" if em_psico else "primary",
+            type="primary" if em_resultados else "secondary",
             width="stretch",
         ):
-            if em_psico:
+            if not em_resultados:
                 st.query_params["modulo"] = "resultados"
                 st.rerun()
 
@@ -64,19 +80,29 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
                 st.query_params["modulo"] = "psicotecnico"
                 st.rerun()
 
+        if st.button(
+            "Investigação Social",
+            key="sb_mod_investigacao",
+            type="primary" if em_is else "secondary",
+            width="stretch",
+        ):
+            if not em_is:
+                st.query_params["modulo"] = "investigacao"
+                st.rerun()
+
         if em_psico:
             st.markdown('<div class="sb-divider"></div>', unsafe_allow_html=True)
             st.markdown('<div class="sb-group-label">ESTAÇÃO DE TREINO</div>', unsafe_allow_html=True)
 
             for sec_id, sec_label in SECOES_PSICO:
-                ativo = secao_atual == sec_id
+                ativo = secao_psico == sec_id
                 if st.button(
                     sec_label,
                     key=f"sb_sec_{sec_id}",
                     type="primary" if ativo else "secondary",
                     width="stretch",
                 ):
-                    if secao_atual != sec_id:
+                    if secao_psico != sec_id:
                         st.session_state["psico_secao_ativa"] = sec_id
                         st.rerun()
 
@@ -100,29 +126,69 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
                 from src.psicotecnico.dialogs_psico import modal_aviso_psicotecnico
 
                 modal_aviso_psicotecnico()
+
+        elif em_is:
+            st.markdown('<div class="sb-divider"></div>', unsafe_allow_html=True)
+            st.markdown('<div class="sb-group-label">CENTRAL • INVESTIGAÇÃO SOCIAL</div>', unsafe_allow_html=True)
+
+            for sec_id, sec_label in SECOES_IS:
+                ativo = secao_is == sec_id
+                if st.button(
+                    sec_label,
+                    key=f"sb_is_sec_{sec_id}",
+                    type="primary" if ativo else "secondary",
+                    width="stretch",
+                ):
+                    if secao_is != sec_id:
+                        st.session_state["is_secao_ativa"] = sec_id
+                        st.rerun()
+
+            done_is = sum(1 for v in st.session_state.get("is_check_done", {}).values() if v)
+            str_is_ini = f"{dias_is_ini} dias" if dias_is_ini > 0 else "Aberta"
+            str_is_fim = f"{dias_is_fim} dias" if dias_is_fim >= 0 else "Encerrado"
+
+            st.markdown(
+                f"""
+                <div class="sb-divider"></div>
+                <div class="sb-meta-box">
+                    <div class="sb-meta-row"><span>Abertura (08/01)</span><strong>{str_is_ini}</strong></div>
+                    <div class="sb-meta-row"><span>Prazo final (28/01)</span><strong>{str_is_fim}</strong></div>
+                    <div class="sb-meta-row"><span>Resultado Prelim.</span><strong>02/03/2027</strong></div>
+                    <div class="sb-meta-row"><span>Itens marcados</span><strong>{done_is} prontos</strong></div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
         else:
             str_dias = f"em {dias_prova} dias" if dias_prova > 0 else "17/01/2027"
             st.markdown(
                 f"""
                 <div class="sb-divider"></div>
-                <div class="sb-group-label">ATALHOS • PSICOTÉCNICO</div>
+                <div class="sb-group-label">ATALHOS • PRÓXIMAS FASES</div>
                 <div class="sb-hint">
-                    Aplicação oficial e entrega do toxicológico em <strong>17/01/2027</strong> ({str_dias}).
+                    Envio da Investigação Social de <strong>08/01 a 28/01/2027</strong> e Psicotécnico + Toxicológico em <strong>17/01/2027</strong> ({str_dias}).
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
-            if st.button("Abrir Bateria Padrão", key="sb_jump_bateria", width="stretch"):
+            if st.button("Checklist • Investigação Social", key="sb_jump_is_check", width="stretch"):
+                st.session_state["is_secao_ativa"] = "checklist"
+                st.query_params["modulo"] = "investigacao"
+                st.rerun()
+            if st.button("Guias RN, CE, PB e PE (IS)", key="sb_jump_is_ufs", width="stretch"):
+                st.session_state["is_secao_ativa"] = "estados"
+                st.query_params["modulo"] = "investigacao"
+                st.rerun()
+            if st.button("Abrir Bateria Psicotécnica", key="sb_jump_bateria", width="stretch"):
                 st.session_state["psico_secao_ativa"] = "baterias"
                 st.query_params["modulo"] = "psicotecnico"
                 st.rerun()
-            if st.button("Abrir Catálogo de Testes", key="sb_jump_catalogo", width="stretch"):
+            if st.button("Catálogo de Testes Psico", key="sb_jump_catalogo", width="stretch"):
                 st.session_state["psico_secao_ativa"] = "catalogo"
                 st.query_params["modulo"] = "psicotecnico"
                 st.rerun()
-            if st.button("Abrir Prática Wordwall", key="sb_jump_wordwall", width="stretch"):
-                st.session_state["psico_secao_ativa"] = "wordwall"
-                st.query_params["modulo"] = "psicotecnico"
-                st.rerun()
 
+    if em_is:
+        return st.session_state.get("is_secao_ativa", "checklist")
     return st.session_state.get("psico_secao_ativa", "baterias")
