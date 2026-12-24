@@ -344,39 +344,40 @@ function genTspJulgamento(N) {
         userAns: null
       });
     } else if (kind === 1) {
-      // Grupo de 4 letras que diverge dos demais
+      // Grupo de 4 letras que diverge dos demais (com deduplicação garantida entre os 4 grupos)
       const rule = Math.floor(i / 3) % 4;
+      const usedG = new Set();
       let groups = [];
       let odd = '';
       if (rule === 0) {
-        // 3 grupos consecutivos +1 (ABCD), 1 irregular
-        for (let g = 0; g < 3; g++) {
+        while (groups.length < 3) {
           const s = randInt(20);
-          groups.push(ALPHA.slice(s, s+4));
+          const g = ALPHA.slice(s, s+4);
+          if (!usedG.has(g)) { usedG.add(g); groups.push(g); }
         }
         const s = randInt(18);
         odd = ALPHA[s] + ALPHA[s+2] + ALPHA[s+3] + ALPHA[s+6];
       } else if (rule === 1) {
-        // 3 grupos passo +2 (ACEG), 1 passo +1
-        for (let g = 0; g < 3; g++) {
+        while (groups.length < 3) {
           const s = randInt(17);
-          groups.push(ALPHA[s] + ALPHA[s+2] + ALPHA[s+4] + ALPHA[s+6]);
+          const g = ALPHA[s] + ALPHA[s+2] + ALPHA[s+4] + ALPHA[s+6];
+          if (!usedG.has(g)) { usedG.add(g); groups.push(g); }
         }
         const s = randInt(20);
         odd = ALPHA.slice(s, s+4);
       } else if (rule === 2) {
-        // 3 grupos decrescentes (HGFE), 1 crescente
-        for (let g = 0; g < 3; g++) {
+        while (groups.length < 3) {
           const s = 5 + randInt(18);
-          groups.push(ALPHA[s] + ALPHA[s-1] + ALPHA[s-2] + ALPHA[s-3]);
+          const g = ALPHA[s] + ALPHA[s-1] + ALPHA[s-2] + ALPHA[s-3];
+          if (!usedG.has(g)) { usedG.add(g); groups.push(g); }
         }
         const s = randInt(20);
         odd = ALPHA.slice(s, s+4);
       } else {
-        // 3 grupos simétricos tipo ABBA, 1 assimétrico
-        for (let g = 0; g < 3; g++) {
+        while (groups.length < 3) {
           const a = ALPHA[randInt(24)], b = ALPHA[(ALPHA.indexOf(a)+2)%26];
-          groups.push(a + b + b + a);
+          const g = a + b + b + a;
+          if (!usedG.has(g)) { usedG.add(g); groups.push(g); }
         }
         const s = randInt(20);
         odd = ALPHA[s] + ALPHA[s+1] + ALPHA[s+3] + ALPHA[s+4];
@@ -709,11 +710,22 @@ function drawPolySvg(sides, fillMode, rotDeg, innerDot, sz=68) {
   return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100">${shape}${extra}</svg>`;
 }
 
+// Chave visual canônica de polígono regular considerando simetria rotacional exata (360 / lados)
+function polyVisualKey(sides, fillMode, rotDeg, innerDot) {
+  const s = sides <= 2 ? 2 : sides;
+  let effRot = 0;
+  if (s >= 3) {
+    const step = 360 / s;
+    effRot = Math.round(((rotDeg % step) + step) % step) % Math.round(step);
+  }
+  return `${s}|${fillMode}|${effRot}|${innerDot}`;
+}
+
 function genBprRa(N) {
   const qs = [];
   for (let i = 0; i < N; i++) {
     const rule = i % 4;
-    let A, B, C, D, dist = [], exp = '';
+    let A, B, C, D, dSpec, candSpecs = [], exp = '';
     if (rule === 0) {
       // +1 lado no polígono e inversão de preenchimento
       const s1 = 3 + (i % 3), s2 = 4 + ((i+1) % 3);
@@ -722,31 +734,33 @@ function genBprRa(N) {
       A = drawPolySvg(s1, f1, 0, dot);
       B = drawPolySvg(s1 + 1, f2, 0, dot);
       C = drawPolySvg(s2, f1, 0, dot);
-      D = drawPolySvg(s2 + 1, f2, 0, dot);
-      dist = [
-        drawPolySvg(s2 + 1, f1, 0, dot),
-        drawPolySvg(s2, f2, 0, dot),
-        drawPolySvg(s2 + 2, f2, 45, dot),
-        drawPolySvg(s2 - 1, f2, 0, (dot+1)%4)
+      dSpec = [s2 + 1, f2, 0, dot];
+      candSpecs = [
+        [s2 + 1, f1, 0, dot],
+        [s2, f2, 0, dot],
+        [s2 + 2, f2, 45, dot],
+        [s2 - 1, f2, 0, (dot+1)%4],
+        [s2 + 1, (f2+1)%3, 0, (dot+2)%4]
       ];
       exp = 'De A para B o polígono ganha +1 vértice/lado e alterna o preenchimento interno, mantendo o elemento central.';
     } else if (rule === 1) {
-      // Rotação 180° + troca traço horizontal <-> vertical
-      const s = 3 + (i % 2) * 2;
+      // Rotação 180° + troca traço horizontal <-> vertical (usa apenas polígonos ÍMPARES 3 ou 5 para 180° ser sempre visível!)
+      const s = (i % 2 === 0) ? 3 : 5;
+      const sC = (s === 3) ? 5 : 3;
       const f = i % 3;
+      const fC = (f + 1) % 3;
       A = drawPolySvg(s, f, 0, 2);
       B = drawPolySvg(s, f, 180, 3);
-      const sC = 3 + ((i+1) % 3);
-      const fC = (f + 1) % 3;
       C = drawPolySvg(sC, fC, 0, 2);
-      D = drawPolySvg(sC, fC, 180, 3);
-      dist = [
-        drawPolySvg(sC, fC, 0, 3),
-        drawPolySvg(sC, fC, 180, 2),
-        drawPolySvg(sC, (fC+1)%3, 180, 1),
-        drawPolySvg(sC+1, fC, 90, 3)
+      dSpec = [sC, fC, 180, 3];
+      candSpecs = [
+        [sC, fC, 0, 3],
+        [sC, fC, 180, 2],
+        [sC, (fC+1)%3, 180, 1],
+        [sC + 1, fC, 0, 3],
+        [sC, (fC+2)%3, 0, 2]
       ];
-      exp = 'De A para B a figura gira 180° e o segmento interno gira 90° (de horizontal para vertical).';
+      exp = 'De A para B o polígono gira 180° (invertendo o vértice superior) e o segmento interno gira 90° (de horizontal para vertical).';
     } else if (rule === 2) {
       // Polígono perde 1 lado e ganha ponto central
       const sA = 5 + (i % 2), sC = 4 + (i % 3);
@@ -754,12 +768,13 @@ function genBprRa(N) {
       A = drawPolySvg(sA, f, 0, 0);
       B = drawPolySvg(sA - 1, f, 0, 1);
       C = drawPolySvg(sC, f, 0, 0);
-      D = drawPolySvg(sC - 1, f, 0, 1);
-      dist = [
-        drawPolySvg(sC + 1, f, 0, 1),
-        drawPolySvg(sC - 1, f, 0, 0),
-        drawPolySvg(sC - 1, 2, 0, 1),
-        drawPolySvg(sC, f, 45, 2)
+      dSpec = [sC - 1, f, 0, 1];
+      candSpecs = [
+        [sC + 1, f, 0, 1],
+        [sC - 1, f, 0, 0],
+        [sC - 1, 2, 0, 1],
+        [sC, f, 45, 2],
+        [sC + 2, f, 0, 3]
       ];
       exp = 'Transformação A -> B: subtrai-se 1 lado do contorno externo e adiciona-se o núcleo central.';
     } else {
@@ -767,14 +782,23 @@ function genBprRa(N) {
       A = drawPolySvg(2, 0, 0, 1);
       B = drawPolySvg(4, 2, 45, 0);
       C = drawPolySvg(3, 0, 0, 1);
-      D = drawPolySvg(5, 2, 0, 0);
-      dist = [
-        drawPolySvg(5, 0, 0, 0),
-        drawPolySvg(4, 2, 0, 1),
-        drawPolySvg(5, 2, 0, 1),
-        drawPolySvg(6, 1, 0, 0)
+      dSpec = [5, 2, 0, 0];
+      candSpecs = [
+        [5, 0, 0, 0],
+        [4, 2, 0, 1],
+        [5, 2, 0, 1],
+        [6, 1, 0, 0],
+        [5, 1, 180, 2]
       ];
       exp = 'Transformação composta: +2 na ordem geométrica, preenchimento sólido e remoção do ponto interno.';
+    }
+    D = drawPolySvg(...dSpec);
+    const usedKeys = new Set([polyVisualKey(...dSpec)]);
+    const dist = [];
+    for (const sp of candSpecs) {
+      if (dist.length >= 4) break;
+      const vk = polyVisualKey(...sp);
+      if (!usedKeys.has(vk)) { usedKeys.add(vk); dist.push(drawPolySvg(...sp)); }
     }
     const pool = shuffle([{ svg: D, ok: true }, ...dist.map(s => ({ svg: s, ok: false }))]);
     qs.push({

@@ -239,23 +239,23 @@ DOCUMENTOS_GERAIS_E_FEDERAIS = [
         "id": "is_vep_seeu_nacional",
         "alinea": "Alínea f",
         "titulo": "Certidão de Antecedentes / Execução Penal (VEP / SEEU-CNJ)",
-        "orgao": "Vara de Execuções Penais (TJ Estadual / SEEU — CNJ)",
+        "orgao": "Vara de Execuções Penais — Emitida via Tribunal de Justiça Estadual (Base SEEU/CNJ)",
         "esfera": "Nacional / Estadual",
         "canal": "ONLINE",
         "custo": "Gratuito",
         "validade_regra": "Emitir até 90 dias antes do envio",
         "obrigatorio_para": "todos",
-        "url_primaria": "https://seeu.pje.jus.br/seeu/",
-        "label_url_primaria": "Portal SEEU / CNJ",
-        "url_secundaria": None,
-        "label_url_secundaria": None,
-        "resumo": "Certidão negativa de execução penal expedida pela Vara de Execuções Penais / sistema unificado.",
+        "url_primaria": "https://certidoes.tjrn.jus.br/",
+        "label_url_primaria": "Certidões TJRN (Web)",
+        "url_secundaria": "https://certidoesunificadas.app.tjpe.jus.br/",
+        "label_url_secundaria": "Certidões Unificadas TJPE",
+        "resumo": "Certidão negativa de execução penal integrada à base do SEEU/CNJ, obtida diretamente no portal de certidões do Tribunal de Justiça do seu estado.",
         "como_obter": (
-            "Nos estados do RN, CE, PB e PE as execuções penais tramitam integradas ao SEEU/CNJ e aos sistemas de certidões "
-            "dos respectivos Tribunais de Justiça (TJRN via app Justiç@RN, TJCE via SIRECE, TJPB via CERTO e TJPE via Certidões Unificadas). "
-            "Emita a certidão criminal/execução penal no TJ do(s) seu(s) estado(s) de residência (veja abaixo nos itens estaduais) para anexar na Alínea 'f'."
+            "ATENÇÃO: NÃO tente fazer login em 'seeu.pje.jus.br' (aquela tela é restrita a juízes, servidores e advogados — o cidadão comum não emite certidão lá!). "
+            "As bases do SEEU alimentam diretamente os sistemas de certidões dos Tribunais de Justiça: emita a Certidão Negativa Criminal / Execução Penal "
+            "no TJ do(s) estado(s) onde residiu nos últimos 5 anos (RN: certidoes.tjrn.jus.br ou app Justiç@RN; CE: SIRECE/TJCE; PB: CERTO/TJPB; PE: Certidões Unificadas TJPE)."
         ),
-        "alerta": "Se o portal do seu TJ emitir uma certidão específica de 'Execução Penal' separada da 'Criminal Geral', baixe ambas e junte no mesmo PDF.",
+        "alerta": "Se o portal do seu TJ oferecer uma opção específica de 'Execução Penal' separada da 'Criminal Geral', baixe ambas e junte no mesmo PDF (sem senha).",
     },
     {
         "id": "is_decl_inidoneidade_k",
@@ -344,20 +344,19 @@ DADOS_ESTADOS_IS = {
                 "id": "rn_tjrn_civel_criminal_vep",
                 "alinea": "Alíneas d, e, f",
                 "titulo": "[RN] Certidões Negativas Cível, Criminal, Execução Penal e Interdição/Tutela — TJRN",
-                "orgao": "Tribunal de Justiça do Rio Grande do Norte (TJRN — App Justiç@RN)",
-                "canal": "APP OFICIAL",
+                "orgao": "Tribunal de Justiça do Rio Grande do Norte (Portal Web TJRN / App Justiç@RN)",
+                "canal": "ONLINE / APP",
                 "custo": "Gratuito",
                 "validade_regra": "Verificar validade impressa (emitir em jan/2027)",
-                "url_primaria": "https://play.google.com/store/search?q=Justi%C3%A7%40RN%20TJRN&c=apps",
-                "label_url_primaria": "App Justiç@RN (Google Play)",
-                "url_secundaria": "https://www.tjrn.jus.br/",
-                "label_url_secundaria": "Portal Institucional TJRN",
+                "url_primaria": "https://certidoes.tjrn.jus.br/",
+                "label_url_primaria": "Portal Web de Certidões TJRN",
+                "url_secundaria": "https://play.google.com/store/search?q=Justi%C3%A7%40RN%20TJRN&c=apps",
+                "label_url_secundaria": "App Justiç@RN (Google Play)",
                 "resumo": "Certidões estaduais de distribuição Cível, Criminal, Execução Penal (VEP/SEEU) e Interdição/Tutela/Curatela (1º e 2º Graus).",
                 "como_obter": (
-                    "1) Baixe gratuitamente o aplicativo oficial 'Justiç@RN' (Google Play no Android ou App Store no iPhone).\n"
-                    "2) Realize seu cadastro/login com CPF e acesse o menu 'Certidões'.\n"
-                    "3) Solicite e baixe em PDF as certidões de natureza: Cível Geral, Criminal Geral, Execução Penal (para a Alínea 'f') e Interdição/Tutela/Falência (para a Alínea 'd').\n"
-                    "4) Caso possua homônimo e o app impeça a emissão automática, abra chamado pela Central Agile/Secretaria Unificada indicada na própria tela do aplicativo com antecedência mínima de 7 dias úteis."
+                    "1) Acesse pelo navegador 'certidoes.tjrn.jus.br' OU baixe gratuitamente o aplicativo oficial 'Justiç@RN' (Android/iOS).\n"
+                    "2) Solicite e baixe em PDF as certidões de natureza: Cível Geral, Criminal Geral, Execução Penal (para a Alínea 'f') e Interdição/Tutela/Falência (para a Alínea 'd').\n"
+                    "3) Caso o app apresente instabilidade ou ocorra homônimo, acione a Central Agile do TJRN ('agile.tjrn.jus.br' ou tel. (84) 3673-8390) com antecedência."
                 ),
                 "alerta": "Como no RN o antigo ITEP deixou de emitir atestado policial, você também utilizará a Certidão de Antecedentes Criminais do TJRN (junto com nota explicativa ou certidão unificada) para suprir a comprovação estadual do RN.",
             },
@@ -641,8 +640,9 @@ DADOS_ESTADOS_IS = {
                 "resumo": "Certidões judiciais estaduais de Pernambuco abrangendo sistemas físicos/legados e PJe (Cível, Criminal, Juizados e Justiça Militar Estadual).",
                 "como_obter": (
                     "1) Acesse 'certidoesunificadas.app.tjpe.jus.br'.\n"
-                    "2) Emita as certidões de Pessoa Física de 1º e 2º Graus para finalidade CÍVEL (que abrange família/interdição/tutela) e para finalidade CRIMINAL (que abrange ações penais, juizados criminais e Justiça Militar Estadual).\n"
-                    "3) CASO DÊ HOMÔNIMO (muito comum em PE para sobrenomes frequentes): O portal não gera o PDF na hora e orienta atendimento pelo Fórum da Comarca (em Recife: Fórum Des. Rodolfo Aureliano — Ilha Joana Bezerra) ou e-mail institucional ('antecedentes.tjpe@tjpe.jus.br'). Teste sua emissão HOJE para saber se o seu CPF sai automático!"
+                    "2) Emita as certidões de Pessoa Física de 1º e 2º Graus para finalidade CÍVEL e para finalidade CRIMINAL (que já integra ações penais, execução penal/SEEU, juizados criminais e Justiça Militar Estadual).\n"
+                    "3) ATENÇÃO — TUTELA E CURATELA EM PE: Ficam FORA do sistema de Certidões Unificadas do TJPE! Para obtê-la gratuitamente, solicite por e-mail ou Balcão Virtual à Diretoria do Foro da sua comarca (comarcas com 3 ou mais unidades judiciárias, ex.: diretoria.carpina@tjpe.jus.br) ou ao NRC (comarcas com até 2 unidades), podendo também complementar no 1º Ofício de Registro Civil (Livro E).\n"
+                    "4) CASO DÊ HOMÔNIMO: O portal não gera o PDF na hora e orienta atendimento pelo Fórum da Comarca (em Recife: Fórum Des. Rodolfo Aureliano) ou e-mail 'antecedentes.tjpe@tjpe.jus.br'."
                 ),
                 "alerta": "Baixe tanto Cível quanto Criminal (verificando se contemplam 1º e 2º graus) e teste a abertura do PDF sem senha.",
             },

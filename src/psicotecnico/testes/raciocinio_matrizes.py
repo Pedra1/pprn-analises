@@ -354,6 +354,23 @@ function shuffle(arr) {{
   return a;
 }}
 
+// Chave visual canônica de drawPrim considerando exatamente a simetria rotacional de cada forma + arranjo
+function primVisualKey(shape, fillMode, count, rot, dotCorner=-1) {{
+  const c = Math.max(1, Math.min(5, count));
+  const r = ((rot % 360) + 360) % 360;
+  let effRot = r;
+  if (shape === 0) {{
+    if (c === 1) effRot = 0;
+    else if (c === 2) effRot = r % 180;
+    else if (c === 4 || c === 5) effRot = r % 90;
+  }} else if (shape === 1 || shape === 3) {{
+    if (c === 1 || c === 4 || c === 5) effRot = r % 90;
+    else if (c === 2) effRot = r % 180;
+  }}
+  const dc = dotCorner >= 0 ? (dotCorner % 4) : -1;
+  return `${{shape}}|${{fillMode}}|${{c}}|${{effRot}}|${{dc}}`;
+}}
+
 // Primitivas SVG para Matrizes (G-36/G-38, Raven, WMT-2, BETA-3, MIG, R-1, TIG-NV)
 function drawPrim(shape, fillMode, count, rot, dotCorner=-1, sz=68) {{
   const stroke = '#0f172a';
@@ -373,8 +390,9 @@ function drawPrim(shape, fillMode, count, rot, dotCorner=-1, sz=68) {{
     else if (shape === 2) g += `<polygon points="${{cx}},${{cy-r-2}} ${{cx+r+2}},${{cy+r}} ${{cx-r-2}},${{cy+r}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="2.8"/>`;
     else if (shape === 3) g += `<polygon points="${{cx}},${{cy-r-2}} ${{cx+r+2}},${{cy}} ${{cx}},${{cy+r+2}} ${{cx-r-2}},${{cy}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="2.8"/>`;
     else {{
-      g += `<line x1="${{cx}}" y1="${{cy+r}}" x2="${{cx}}" y2="${{cy-r}}" stroke="${{stroke}}" stroke-width="3.2" stroke-linecap="round"/>`;
-      g += `<polyline points="${{cx-9}},${{cy-r+10}} ${{cx}},${{cy-r}} ${{cx+9}},${{cy-r+10}}" fill="none" stroke="${{stroke}}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const hw = r * 0.36;
+      const ah = r * 0.78;
+      g += `<polygon points="${{cx}},${{cy-r}} ${{cx+ah}},${{cy-r*0.05}} ${{cx+hw}},${{cy-r*0.05}} ${{cx+hw}},${{cy+r}} ${{cx-hw}},${{cy+r}} ${{cx-hw}},${{cy-r*0.05}} ${{cx-ah}},${{cy-r*0.05}}" fill="${{fill}}" stroke="${{stroke}}" stroke-width="2.5" stroke-linejoin="round"/>`;
     }}
   }}
   if (rot) g = `<g transform="rotate(${{rot}} 50 50)">${{g}}</g>`;
@@ -624,12 +642,17 @@ function genQuestions() {{
       let exp = '';
 
       if (ruleType === 0) {{
-        // Mesma quantidade de elementos, formas e rotações livres
-        for (let k = 0; k < 3; k++) triad.push(drawPrim((targetShape + k) % 5, (k) % 3, targetCount, k * 45));
-        correctSvg = drawPrim((targetShape + 3) % 5, 2, targetCount, 90);
-        for (let d = 1; d <= 5; d++) {{
-          const wrongCnt = ((targetCount + d - 1) % 5) + 1;
-          distractors.push(drawPrim((targetShape + d) % 5, d % 3, wrongCnt === targetCount ? ((targetCount % 5) + 1) : wrongCnt, d * 45));
+        // Mesma quantidade de elementos, formas e rotações livres (com deduplicação visual rigorosa)
+        for (let k = 0; k < 3; k++) triad.push(drawPrim((targetShape + k) % 5, k % 3, targetCount, k * 45));
+        const cShape = (targetShape + 3) % 5;
+        correctSvg = drawPrim(cShape, 2, targetCount, 90);
+        const usedKeys = new Set([primVisualKey(cShape, 2, targetCount, 90)]);
+        for (let d = 1; d <= 20 && distractors.length < 5; d++) {{
+          const candCnt = ((targetCount + (d % 4)) % 5) + 1;
+          const wrongCnt = (candCnt === targetCount) ? ((targetCount % 5) + 1) : candCnt;
+          const ds = (targetShape + d) % 5, df = d % 3, dr = (d * 45) % 360;
+          const vk = primVisualKey(ds, df, wrongCnt, dr);
+          if (!usedKeys.has(vk)) {{ usedKeys.add(vk); distractors.push(drawPrim(ds, df, wrongCnt, dr)); }}
         }}
         exp = `Invariante da tríade: todas as figuras contêm exatamente ${{targetCount}} elementos internos, independentemente da forma ou preenchimento.`;
       }} else if (ruleType === 1) {{
@@ -652,9 +675,16 @@ function genQuestions() {{
         // Mesmo preenchimento + marcador azul no mesmo quadrante relativo
         const corner = i % 4;
         for (let k = 0; k < 3; k++) triad.push(drawPrim((k + i) % 5, targetFill, 1 + (k % 3), 0, corner));
-        correctSvg = drawPrim((i + 3) % 5, targetFill, 2, 0, corner);
-        for (let d = 0; d < 5; d++) {{
-          distractors.push(drawPrim((i + d) % 5, (targetFill + (d%2) + 1) % 3, 1 + (d % 3), 0, (corner + d + 1) % 4));
+        const cShape = (i + 3) % 5;
+        correctSvg = drawPrim(cShape, targetFill, 2, 0, corner);
+        const usedKeys = new Set([primVisualKey(cShape, targetFill, 2, 0, corner)]);
+        for (let d = 0; d < 20 && distractors.length < 5; d++) {{
+          const ds = (i + d) % 5;
+          const df = (targetFill + (d % 2) + 1) % 3;
+          const dc = 1 + (d % 3);
+          const dk = (corner + (d % 3) + 1) % 4;
+          const vk = primVisualKey(ds, df, dc, 0, dk);
+          if (!usedKeys.has(vk)) {{ usedKeys.add(vk); distractors.push(drawPrim(ds, df, dc, 0, dk)); }}
         }}
         exp = 'Invariante dupla: mesmo padrão de preenchimento interno combinado à mesma posição topológica do ponto marcador.';
       }}
@@ -691,25 +721,41 @@ function genQuestions() {{
 
     if (is2x2) {{
       serie = 'Série Inicial • Analogia 2×2';
-      const sh1 = randInt(4), sh2 = (sh1 + 1 + randInt(3)) % 5;
-      const fl1 = randInt(3), fl2 = (fl1 + 1) % 3;
+      // Garante rotação 90° visualmente perceptível: usa formas assimétricas (triângulo/seta) ou cnt 2/3
       const cnt = 1 + randInt(3);
-      // [sh1,fl1] -> [sh1,fl2] :: [sh2,fl1] -> [sh2,fl2]
+      const asymShapes = [2, 4];
+      const sh1 = (cnt === 1) ? asymShapes[randInt(2)] : randInt(5);
+      let sh2 = (cnt === 1) ? asymShapes[1 - asymShapes.indexOf(sh1)] : (sh1 + 1 + randInt(4)) % 5;
+      const fl1 = randInt(3), fl2 = (fl1 + 1 + randInt(2)) % 3;
       cells = [
         drawPrim(sh1, fl1, cnt, 0),
         drawPrim(sh1, fl2, cnt, 90),
         drawPrim(sh2, fl1, cnt, 0)
       ];
       correctSvg = drawPrim(sh2, fl2, cnt, 90);
-      distractors.push(
-        drawPrim(sh2, fl1, cnt, 90),
-        drawPrim(sh1, fl2, cnt, 90),
-        drawPrim(sh2, fl2, cnt, 0),
-        drawPrim(sh2, (fl2+1)%3, (cnt%4)+1, 90),
-        drawPrim((sh2+1)%5, fl2, cnt, 180),
-        drawPrim(sh1, fl1, (cnt%4)+1, 270),
-        drawPrim((sh2+2)%5, fl1, cnt, 45)
-      );
+      const usedKeys = new Set([primVisualKey(sh2, fl2, cnt, 90)]);
+      const candSpecs = [
+        [sh2, fl1, cnt, 90],
+        [sh1, fl2, cnt, 90],
+        [sh2, fl2, cnt, 0],
+        [sh2, fl2, cnt, 180],
+        [sh2, fl2, cnt, 270],
+        [sh2, (fl2+1)%3, cnt, 90],
+        [sh2, fl2, (cnt%4)+1, 90],
+        [(sh2+1)%5, fl2, cnt, 90],
+        [(sh2+2)%5, fl1, cnt, 90],
+        [sh1, fl1, (cnt%4)+1, 90],
+        [(sh2+3)%5, (fl2+1)%3, cnt, 180],
+        [sh2, fl1, (cnt%4)+1, 0]
+      ];
+      for (const [cs, cf, cc, cr] of candSpecs) {{
+        if (distractors.length >= numOpts - 1) break;
+        const vk = primVisualKey(cs, cf, cc, cr);
+        if (!usedKeys.has(vk)) {{
+          usedKeys.add(vk);
+          distractors.push(drawPrim(cs, cf, cc, cr));
+        }}
+      }}
       exp = 'Analogia 2×2: da esquerda para a direita a figura gira 90° e altera o preenchimento interno, preservando forma e quantidade da linha.';
     }} else if (frac < 0.62 && sub !== 'wmt2') {{
       serie = 'Série Intermediária • Progressão & Quadrado Latino 3×3';
@@ -728,15 +774,28 @@ function genQuestions() {{
         }}
       }}
       const cs = shapes[(2+2)%3], cf = fills[(2+4)%3];
-      distractors.push(
-        drawPrim(cs, (cf+1)%3, 3, 180),
-        drawPrim(shapes[0], cf, 3, 180),
-        drawPrim(cs, cf, 2, 180),
-        drawPrim(cs, cf, 3, 90),
-        drawPrim(shapes[2], (cf+2)%3, 1, 0),
-        drawPrim(cs, (cf+2)%3, 4, 180),
-        drawPrim((cs+1)%5, cf, 3, 270)
-      );
+      const usedKeys = new Set([primVisualKey(cs, cf, 3, 180)]);
+      const candSpecs = [
+        [cs, (cf+1)%3, 3, 180],
+        [shapes[0], cf, 3, 180],
+        [shapes[2], cf, 3, 180],
+        [cs, cf, 2, 180],
+        [cs, cf, 3, 90],
+        [cs, cf, 3, 0],
+        [cs, (cf+2)%3, 3, 180],
+        [cs, (cf+2)%3, 4, 180],
+        [shapes[0], (cf+1)%3, 3, 90],
+        [(cs+1)%5, cf, 3, 270],
+        [(cs+2)%5, (cf+1)%3, 2, 0]
+      ];
+      for (const [ds, df, dc, dr] of candSpecs) {{
+        if (distractors.length >= numOpts - 1) break;
+        const vk = primVisualKey(ds, df, dc, dr);
+        if (!usedKeys.has(vk)) {{
+          usedKeys.add(vk);
+          distractors.push(drawPrim(ds, df, dc, dr));
+        }}
+      }}
       exp = 'Permutação matricial: cada forma e preenchimento ocorre uma única vez por linha/coluna; quantidade cresce por coluna (1, 2, 3) e rotação por linha (0°, 90°, 180°).';
     }} else {{
       serie = 'Série Avançada • Álgebra Visual de Traços (União / XOR)';
