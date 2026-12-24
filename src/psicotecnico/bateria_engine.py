@@ -325,7 +325,7 @@ def render_secao_baterias():
         ("bpr_ra", "BPR-5 RA • Raciocínio Abstrato (20 itens • 10m)", "bpr_tsp", "bpr5_ra", 600, 20, "INTELIGÊNCIA GERAL", False),
         ("bpr_rv", "BPR-5 RV • Raciocínio Verbal (20 itens • 8m)", "bpr_tsp", "bpr5_rv", 480, 20, "INTELIGÊNCIA GERAL", False),
         ("palo_5", "Palográfico • 5 Tempos de 1 Minuto", "palografico", "padrao_5min", 300, 5, "CONTROLE EMOCIONAL", False),
-        ("per_bfp", "BFP • Bateria Big Five (35 itens • Escala 1–7)", "personalidade", "bfp", 900, 35, "PERFIL COMPORTAMENTAL", False),
+        ("per_bfp", "BFP • Bateria Big Five Completa (102 itens • 17 Facetas • 1–7)", "personalidade", "bfp", 1800, 102, "PERFIL COMPORTAMENTAL", False),
         ("per_ifp", "IFP-II • 13 Necessidades (39 itens • Escala 1–7)", "personalidade", "ifp2", 1080, 39, "PERFIL COMPORTAMENTAL", False),
         ("per_esavi", "ESAVI-B • Escala de Impulsividade (31 itens)", "personalidade", "esavi", 720, 31, "CONTROLE DE IMPULSOS", False),
         ("per_eata", "EATA • Tendência à Agressividade (40 itens)", "personalidade", "eata", 720, 40, "AGRESSIVIDADE CONTROLADA", False),
@@ -536,10 +536,29 @@ def render_secao_catalogo():
 
     else:
         t_def_min = max(5, int(round(info["tempo_padrao"] / 60)))
-        t_min = st.slider("Tempo máximo de preenchimento (minutos):", 5, 30, t_def_min, 1, key=f"p_tp_{sub}")
-        render_simulador_personalidade(
-            subtipo=sub,
-            qtd_itens=int(info["qtd_padrao"]),
-            tempo_seg=t_min * 60,
-            key_prefix=f"cat_per_{sub}_{t_min}",
-        )
+        if sub == "bfp":
+            c1, c2 = st.columns(2)
+            with c1:
+                q_bfp = st.select_slider(
+                    "Extensão do Caderno BFP (17 Facetas):",
+                    options=[34, 51, 68, 102],
+                    value=102,
+                    format_func=lambda v: f"{v} itens ({v // 17} por faceta)" + (" — Completo" if v == 102 else ""),
+                    key="p_q_bfp_17f",
+                )
+            with c2:
+                t_min = st.slider("Tempo máximo de preenchimento (minutos):", 5, 45, t_def_min, 1, key=f"p_tp_{sub}")
+            render_simulador_personalidade(
+                subtipo=sub,
+                qtd_itens=int(q_bfp),
+                tempo_seg=t_min * 60,
+                key_prefix=f"cat_per_{sub}_{q_bfp}_{t_min}",
+            )
+        else:
+            t_min = st.slider("Tempo máximo de preenchimento (minutos):", 5, 35, t_def_min, 1, key=f"p_tp_{sub}")
+            render_simulador_personalidade(
+                subtipo=sub,
+                qtd_itens=int(info["qtd_padrao"]),
+                tempo_seg=t_min * 60,
+                key_prefix=f"cat_per_{sub}_{t_min}",
+            )
