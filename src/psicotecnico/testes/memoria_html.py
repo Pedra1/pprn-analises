@@ -66,6 +66,28 @@ SUBTIPOS_MEMORIA_INFO = {
             "Na prancha de teste (48 figuras), assinale apenas as idênticas (falsos positivos descontam acertos)."
         ),
     },
+    "tem_r2": {
+        "nome": "TEM-R-2 — Memória de Reconhecimento Ponderada (+1 / +2 pts e Penalidade -3)",
+        "sigla": "TEM-R2",
+        "tempo_memo": 60,
+        "tempo_evoc": 60,
+        "qtd_padrao": 16,
+        "descricao": (
+            "1 minuto de estudo e 1 minuto de reconhecimento: figuras simples valem +1 ponto, figuras detalhadas (duplo núcleo) "
+            "valem +2 pontos e CADA ERRO desconta 3 pontos (controle rigoroso de chute • meta >= 50%)."
+        ),
+    },
+    "memoria_f": {
+        "nome": "Memória F / TMV — Memória Visual de Objetos e Detalhes (2m Estudo + 2m Teste)",
+        "sigla": "MEM-F",
+        "tempo_memo": 120,
+        "tempo_evoc": 120,
+        "qtd_padrao": 20,
+        "descricao": (
+            "Memorize os 20 objetos vetoriais e seus detalhes exatos de orientação/estado (ex.: hora do relógio, direção da chave, "
+            "posição da alça). Na folha de reconhecimento, diferencie os objetos autênticos das variações sutis."
+        ),
+    },
     "operacional": {
         "nome": "Memória Operacional — Quadro de Plantão Policial Penal",
         "sigla": "MEM-OP",
@@ -425,8 +447,76 @@ let picTargets = [];
 let picPool = [];
 let tmrTargets = [];
 let tmrPool = [];
+let temTargets = [];
+let temPool = [];
+let memfTargets = [];
+let memfPool = [];
 let opData = null;
 let opQuestions = [];
+
+function drawTemR2Svg(spec, sz=58) {
+  const cols = ['#0f172a', '#1d4ed8', '#15803d', '#b91c1c'];
+  const c = cols[spec.c % 4];
+  let g = '';
+  if (spec.s === 0) g = `<rect x="16" y="16" width="68" height="68" rx="10" fill="none" stroke="${c}" stroke-width="3"/>`;
+  else if (spec.s === 1) g = `<circle cx="50" cy="50" r="34" fill="none" stroke="${c}" stroke-width="3"/>`;
+  else if (spec.s === 2) g = `<polygon points="50,12 88,50 50,88 12,50" fill="none" stroke="${c}" stroke-width="3"/>`;
+  else g = `<polygon points="50,14 86,80 14,80" fill="none" stroke="${c}" stroke-width="3"/>`;
+
+  if (spec.i === 0) g += `<circle cx="50" cy="54" r="10" fill="${c}"/>`;
+  else if (spec.i === 1) g += `<rect x="39" y="43" width="22" height="22" fill="${c}"/>`;
+  else if (spec.i === 2) g += `<line x1="28" y1="52" x2="72" y2="52" stroke="${c}" stroke-width="4"/><line x1="50" y1="30" x2="50" y2="74" stroke="${c}" stroke-width="4"/>`;
+  else g += `<polygon points="50,36 64,64 36,64" fill="${c}"/>`;
+
+  // Figuras de 2 pontos possuem satélite duplo superior/inferior (alta complexidade visual)
+  if (spec.pts === 2) {
+    g += `<circle cx="24" cy="24" r="5" fill="#eab308" stroke="#0f172a" stroke-width="1.6"/><circle cx="76" cy="24" r="5" fill="#eab308" stroke="#0f172a" stroke-width="1.6"/>`;
+  }
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100">${g}</svg>`;
+}
+
+function drawMemFObject(objId, variant, sz=62) {
+  // 12 famílias de objetos × 4 variantes de detalhe (orientação, ponteiro, listras, alça) = 48 ícones distintos
+  const fam = objId % 12;
+  const v = variant % 4;
+  const dir = (v % 2 === 0) ? 1 : -1;
+  const dark = (v >= 2) ? '#0f172a' : '#2563eb';
+  let g = '';
+  if (fam === 0) { // Relógio com horas distintas
+    const angH = [0, 90, 180, 270][v];
+    g = `<circle cx="50" cy="52" r="30" fill="#fff" stroke="${dark}" stroke-width="3"/><line x1="50" y1="52" x2="50" y2="30" stroke="#0f172a" stroke-width="2.5"/><g transform="rotate(${angH} 50 52)"><line x1="50" y1="52" x2="68" y2="52" stroke="#dc2626" stroke-width="3.2"/></g><circle cx="50" cy="52" r="3" fill="#0f172a"/>`;
+  } else if (fam === 1) { // Xícara (alça esq/dir + vapor ou pires)
+    const hx = dir > 0 ? 'M72,44 C86,44 86,64 72,64' : 'M28,44 C14,44 14,64 28,64';
+    g = `<rect x="28" y="38" width="44" height="34" rx="6" fill="#f8fafc" stroke="${dark}" stroke-width="3"/><path d="${hx}" fill="none" stroke="${dark}" stroke-width="3"/>` + (v>=2 ? '<line x1="20" y1="78" x2="80" y2="78" stroke="#0f172a" stroke-width="3"/>' : '<path d="M42,30 Q45,20 42,14 M58,30 Q61,20 58,14" fill="none" stroke="#64748b" stroke-width="2.2"/>');
+  } else if (fam === 2) { // Chave (dentes cima/baixo, argola redonda/quadrada)
+    const ring = v < 2 ? `<circle cx="28" cy="50" r="13" fill="none" stroke="${dark}" stroke-width="3.2"/>` : `<rect x="15" y="37" width="26" height="26" rx="3" fill="none" stroke="${dark}" stroke-width="3.2"/>`;
+    const ty = (v % 2 === 0) ? 62 : 38;
+    g = `${ring}<line x1="41" y1="50" x2="84" y2="50" stroke="${dark}" stroke-width="3.5"/><line x1="70" y1="50" x2="70" y2="${ty}" stroke="${dark}" stroke-width="3.2"/><line x1="80" y1="50" x2="80" y2="${ty}" stroke="${dark}" stroke-width="3.2"/>`;
+  } else if (fam === 3) { // Maleta (1 ou 2 fechos, faixa central)
+    g = `<rect x="18" y="34" width="64" height="44" rx="5" fill="#f8fafc" stroke="${dark}" stroke-width="3"/><path d="M38,34 L38,24 L62,24 L62,34" fill="none" stroke="${dark}" stroke-width="3"/>` + (v%2===0 ? '<rect x="46" y="50" width="8" height="10" fill="#0f172a"/>' : '<rect x="32" y="50" width="7" height="10" fill="#0f172a"/><rect x="61" y="50" width="7" height="10" fill="#0f172a"/>');
+  } else if (fam === 4) { // Envelope (lacre redondo/estrela, aba cima/baixo)
+    g = `<rect x="16" y="28" width="68" height="44" fill="#fff" stroke="${dark}" stroke-width="2.8"/>` + (v%2===0 ? `<polyline points="16,28 50,54 84,28" fill="none" stroke="${dark}" stroke-width="2.6"/>` : `<polyline points="16,72 50,46 84,72" fill="none" stroke="${dark}" stroke-width="2.6"/>`) + (v>=2 ? '<circle cx="50" cy="50" r="5" fill="#dc2626"/>' : '');
+  } else if (fam === 5) { // Semáforo (luz ativa topo/meio/base/dupla)
+    const c0 = v===0?'#dc2626':'#e2e8f0', c1 = v===1?'#eab308':'#e2e8f0', c2 = v===2?'#16a34a':'#e2e8f0', c3 = v===3?'#dc2626':'';
+    g = `<rect x="34" y="14" width="32" height="72" rx="8" fill="#1e293b"/><circle cx="50" cy="30" r="7" fill="${c3||c0}"/><circle cx="50" cy="50" r="7" fill="${c1}"/><circle cx="50" cy="70" r="7" fill="${v===3?'#16a34a':c2}"/>`;
+  } else if (fam === 6) { // Guarda-chuva (cabo esq/dir, aberto/listrado)
+    const hk = dir > 0 ? 'M50,48 L50,78 C50,86 60,86 60,78' : 'M50,48 L50,78 C50,86 40,86 40,78';
+    g = `<path d="M16,48 C18,20 82,20 84,48 Z" fill="${v>=2?dark:'#eff6ff'}" stroke="${dark}" stroke-width="2.8"/><path d="${hk}" fill="none" stroke="#0f172a" stroke-width="3"/>`;
+  } else if (fam === 7) { // Óculos (lentes redondas vs quadradas, haste aberta/reta)
+    g = (v%2===0 ? `<circle cx="32" cy="52" r="14" fill="#eff6ff" stroke="${dark}" stroke-width="3"/><circle cx="68" cy="52" r="14" fill="#eff6ff" stroke="${dark}" stroke-width="3"/>` : `<rect x="18" y="40" width="28" height="22" rx="3" fill="#eff6ff" stroke="${dark}" stroke-width="3"/><rect x="54" y="40" width="28" height="22" rx="3" fill="#eff6ff" stroke="${dark}" stroke-width="3"/>`) + `<line x1="46" y1="50" x2="54" y2="50" stroke="${dark}" stroke-width="3"/>` + (v>=2 ? `<line x1="18" y1="44" x2="26" y2="26" stroke="${dark}" stroke-width="2.6"/><line x1="82" y1="44" x2="74" y2="26" stroke="${dark}" stroke-width="2.6"/>` : '');
+  } else if (fam === 8) { // Bandeira (mastro esq/dir, listra/círculo)
+    const mx = dir > 0 ? 24 : 76, fx = dir > 0 ? 24 : 32;
+    g = `<line x1="${mx}" y1="14" x2="${mx}" y2="86" stroke="#0f172a" stroke-width="3.4"/><rect x="${fx}" y="18" width="44" height="28" fill="#f8fafc" stroke="${dark}" stroke-width="2.8"/>` + (v>=2 ? `<circle cx="${fx+22}" cy="32" r="7" fill="${dark}"/>` : `<line x1="${fx}" y1="32" x2="${fx+44}" y2="32" stroke="${dark}" stroke-width="3"/>`);
+  } else if (fam === 9) { // Casa / Guarita (porta esq/dir, chaminé)
+    const px = dir > 0 ? 34 : 54;
+    g = `<polygon points="50,16 84,44 16,44" fill="${v>=2?dark:'#e2e8f0'}" stroke="#0f172a" stroke-width="2.6"/><rect x="24" y="44" width="52" height="40" fill="#fff" stroke="#0f172a" stroke-width="2.6"/><rect x="${px}" y="60" width="12" height="24" fill="${dark}"/>`;
+  } else if (fam === 10) { // Escudo / Brasão (faixa diagonal / cruz / estrela)
+    g = `<path d="M22,20 L78,20 L78,52 C78,72 50,86 50,86 C50,86 22,72 22,52 Z" fill="#f8fafc" stroke="${dark}" stroke-width="3"/>` + (v===0 ? '<line x1="26" y1="24" x2="74" y2="70" stroke="#dc2626" stroke-width="3.5"/>' : (v===1 ? '<line x1="74" y1="24" x2="26" y2="70" stroke="#dc2626" stroke-width="3.5"/>' : (v===2 ? '<circle cx="50" cy="48" r="10" fill="#16a34a"/>' : '<line x1="50" y1="24" x2="50" y2="78" stroke="#0f172a" stroke-width="3.2"/><line x1="24" y1="48" x2="76" y2="48" stroke="#0f172a" stroke-width="3.2"/>')));
+  } else { // Lâmpada / Lanterna (acesa raios vs apagada, base)
+    g = `<circle cx="50" cy="42" r="18" fill="${v%2===0?'#fef08a':'#ffffff'}" stroke="${dark}" stroke-width="2.8"/><rect x="41" y="60" width="18" height="14" rx="2" fill="#64748b"/>` + (v>=2 ? '<line x1="50" y1="10" x2="50" y2="18" stroke="#eab308" stroke-width="3"/><line x1="20" y1="42" x2="28" y2="42" stroke="#eab308" stroke-width="3"/><line x1="72" y1="42" x2="80" y2="42" stroke="#eab308" stroke-width="3"/>' : '');
+  }
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100">${g}</svg>`;
+}
 
 function drawTmrSvg(spec, sz=58) {
   const colors = ['#dc2626', '#2563eb', '#16a34a', '#eab308', '#7c3aed'];
@@ -564,6 +654,42 @@ function buildDataset() {
     return;
   }
 
+  if (sub === 'tem_r2') {
+    const all = [];
+    for (let s = 0; s < 4; s++)
+      for (let c = 0; c < 4; c++)
+        for (let i = 0; i < 4; i++)
+          for (let pts of [1, 2]) all.push({ s, c, i, pts, key: `${s}-${c}-${i}-${pts}` });
+    const sh = shuffle(all);
+    const nT = Math.max(10, Math.min(20, CFG.qtdItens || 16));
+    const nTwo = Math.round(nT * 0.38);
+    const twos = sh.filter(x => x.pts === 2).slice(0, nTwo);
+    const ones = sh.filter(x => x.pts === 1).slice(0, nT - nTwo);
+    temTargets = shuffle([...ones, ...twos]);
+    const tKeys = new Set(temTargets.map(x => x.key));
+    const dists = sh.filter(x => !tKeys.has(x.key)).slice(0, nT * 2);
+    temPool = shuffle([
+      ...temTargets.map(sp => ({ spec: sp, isTarget: true, sel: false })),
+      ...dists.map(sp => ({ spec: sp, isTarget: false, sel: false }))
+    ]);
+    return;
+  }
+
+  if (sub === 'memoria_f') {
+    const allObjs = [];
+    for (let f = 0; f < 12; f++)
+      for (let v = 0; v < 4; v++) allObjs.push({ f, v, key: `${f}-${v}` });
+    const sh = shuffle(allObjs);
+    const nT = Math.max(12, Math.min(24, CFG.qtdItens || 20));
+    memfTargets = sh.slice(0, nT);
+    const dists = sh.slice(nT, Math.min(48, nT * 2 + 4));
+    memfPool = shuffle([
+      ...memfTargets.map(o => ({ obj: o, isTarget: true, sel: false })),
+      ...dists.map(o => ({ obj: o, isTarget: false, sel: false }))
+    ]);
+    return;
+  }
+
   if (sub === 'pictorica') {
     const perZone = Math.max(4, Math.floor(CFG.qtdItens / 3));
     const arSh = shuffle(PIC_ITEMS.ar), soSh = shuffle(PIC_ITEMS.solo), agSh = shuffle(PIC_ITEMS.agua);
@@ -678,6 +804,24 @@ function renderStudyView() {
     let h = '<div style="font-size:0.78rem;color:#475569;margin-bottom:8px;"><strong>Prancha de Memorização BGFM-4 TMR:</strong> Grave forma externa, cor e figura interna de cada item abaixo.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px;">';
     tmrTargets.forEach(sp => {
       h += `<div style="border:1px solid #cbd5e1;border-radius:5px;padding:8px;display:flex;justify-content:center;background:#fff;">${drawTmrSvg(sp, 60)}</div>`;
+    });
+    box.innerHTML = h + '</div>';
+    return;
+  }
+
+  if (sub === 'tem_r2') {
+    let h = '<div style="font-size:0.78rem;color:#475569;margin-bottom:8px;"><strong>Prancha TEM-R-2 (1 min):</strong> Figuras com 2 pontos amarelos no topo valem <strong>+2 pts</strong>; as demais valem <strong>+1 pt</strong>. Cada erro na marcação descontará <strong>3 pts</strong>!</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;">';
+    temTargets.forEach(sp => {
+      h += `<div style="border:1px solid #cbd5e1;border-radius:5px;padding:6px;text-align:center;background:#fff;">${drawTemR2Svg(sp, 58)}<div style="font-size:0.68rem;font-weight:800;color:${sp.pts===2?'#b45309':'#475569'};">+${sp.pts} pt${sp.pts>1?'s':''}</div></div>`;
+    });
+    box.innerHTML = h + '</div>';
+    return;
+  }
+
+  if (sub === 'memoria_f') {
+    let h = '<div style="font-size:0.78rem;color:#475569;margin-bottom:8px;"><strong>Prancha Memória F / TMV:</strong> Observe atentamente cada objeto e seus detalhes (direção, ponteiro, alça, preenchimento).</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;">';
+    memfTargets.forEach(o => {
+      h += `<div style="border:1px solid #cbd5e1;border-radius:5px;padding:8px;display:flex;justify-content:center;background:#fff;">${drawMemFObject(o.f, o.v, 62)}</div>`;
     });
     box.innerHTML = h + '</div>';
     return;
@@ -798,6 +942,38 @@ function renderRecallView() {
     return;
   }
 
+  if (sub === 'tem_r2') {
+    let h = '<div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">Assinale apenas os símbolos memorizados (+1 pt ou +2 pts). <strong>Atenção: cada falso positivo desconta 3 pontos!</strong></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;">';
+    temPool.forEach((it, idx) => {
+      let cls = 'face-slot';
+      if (it.sel) cls += ' sel';
+      if (done) {
+        if (it.sel && it.isTarget) cls += ' cr-hit';
+        else if (it.sel && !it.isTarget) cls += ' cr-err';
+        else if (!it.sel && it.isTarget) cls += ' cr-omp';
+      }
+      h += `<div class="${cls}" style="border:1px solid #cbd5e1;background:#fff;" onclick="toggleTem(${idx})">${drawTemR2Svg(it.spec, 54)}<div class="mark-circle">${it.sel ? 'X' : ''}</div></div>`;
+    });
+    box.innerHTML = h + '</div>';
+    return;
+  }
+
+  if (sub === 'memoria_f') {
+    let h = '<div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">Marque apenas os objetos com os <strong>detalhes exatos</strong> da prancha de estudo (cuidado com variações espelhadas):</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;">';
+    memfPool.forEach((it, idx) => {
+      let cls = 'face-slot';
+      if (it.sel) cls += ' sel';
+      if (done) {
+        if (it.sel && it.isTarget) cls += ' cr-hit';
+        else if (it.sel && !it.isTarget) cls += ' cr-err';
+        else if (!it.sel && it.isTarget) cls += ' cr-omp';
+      }
+      h += `<div class="${cls}" style="border:1px solid #cbd5e1;background:#fff;" onclick="toggleMemF(${idx})">${drawMemFObject(it.obj.f, it.obj.v, 58)}<div class="mark-circle">${it.sel ? 'X' : ''}</div></div>`;
+    });
+    box.innerHTML = h + '</div>';
+    return;
+  }
+
   if (sub === 'pictorica') {
     let h = '<div style="font-size:0.78rem;color:#334155;margin-bottom:8px;">Selecione apenas os elementos presentes nos 3 setores da prancha (falsos reconhecimentos descontam pontuação):</div><div class="recall-grid">';
     picPool.forEach((it, idx) => {
@@ -850,6 +1026,16 @@ function toggleTmr(idx) {
   tmrPool[idx].sel = !tmrPool[idx].sel;
   renderRecallView();
 }
+function toggleTem(idx) {
+  if (phase !== 'recall') return;
+  temPool[idx].sel = !temPool[idx].sel;
+  renderRecallView();
+}
+function toggleMemF(idx) {
+  if (phase !== 'recall') return;
+  memfPool[idx].sel = !memfPool[idx].sel;
+  renderRecallView();
+}
 function togglePic(idx) {
   if (phase !== 'recall') return;
   picPool[idx].sel = !picPool[idx].sel;
@@ -896,6 +1082,24 @@ function finishTest() {
     });
     P = Math.max(0, A - E);
     maxRef = tmrTargets.length;
+  } else if (sub === 'tem_r2') {
+    let ptsBrutos = 0;
+    maxRef = temTargets.reduce((s, x) => s + x.pts, 0);
+    temPool.forEach(it => {
+      if (it.sel && it.isTarget) { A++; ptsBrutos += it.spec.pts; }
+      else if (it.sel && !it.isTarget) E++;
+      else if (!it.sel && it.isTarget) O++;
+    });
+    // Regra oficial TEM-R-2: cada erro desconta 3 pontos!
+    P = Math.max(0, ptsBrutos - (3 * E));
+  } else if (sub === 'memoria_f') {
+    memfPool.forEach(it => {
+      if (it.sel && it.isTarget) A++;
+      else if (it.sel && !it.isTarget) E++;
+      else if (!it.sel && it.isTarget) O++;
+    });
+    P = Math.max(0, A - E);
+    maxRef = memfTargets.length;
   } else if (sub === 'pictorica') {
     picPool.forEach(it => {
       if (it.sel && it.isTarget) A++;

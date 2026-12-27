@@ -15,7 +15,8 @@ from src.psicotecnico.config_psico import DATA_APLICACAO_PSICO, DATA_CONVOCACAO_
 
 SECOES_PSICO = [
     ("baterias", "Baterias de Simulado"),
-    ("catalogo", "Catálogo de Testes"),
+    ("catalogo", "Catálogo e Planilhas"),
+    ("planilhas", "Apuração, Médias e Bancas"),
     ("palografico", "Palográfico e NOR"),
     ("wordwall", "Prática Wordwall"),
     ("historico", "Histórico da Sessão"),

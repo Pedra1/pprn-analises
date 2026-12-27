@@ -12,13 +12,15 @@ from src.psicotecnico.config_psico import DATA_APLICACAO_PSICO
 from src.psicotecnico.desempenho import render_aba_desempenho
 from src.psicotecnico.enciclopedia import render_aba_enciclopedia
 from src.psicotecnico.guia_edital import render_aba_guia_edital
+from src.psicotecnico.planilhas_bancas import render_secao_planilhas_bancas
 from src.psicotecnico.testes.palografico_html import render_fiscal_palografico
 from src.psicotecnico.wordwall_hub import render_secao_wordwall
 
 
 TITULOS_SECAO = {
-    "baterias": ("Baterias de Simulado", "Simulações completas encadeadas e construtor sob medida"),
-    "catalogo": ("Catálogo de Testes", "Execução direta de 41 modalidades: Atenção/Rotas/TEADI/TEACO-FF/Códigos, Matrizes/TRI/TRL/D-70/Relógios, BPR-5/TSP, Memória/TMR e BFP/IFP-II/ESAVI/EATA"),
+    "baterias": ("Baterias de Simulado", "Simulações completas encadeadas e construtor sob medida (59 modalidades)"),
+    "catalogo": ("Catálogo de Testes e Planilhas", "Execução direta de 58 instrumentos interativos: Planilhas BFP/IPHEXA/NEO/IFP-II/EFN-R/CPS/IHS/BDEFS/ESAVI/EATA, Atenção/d2-R/TECON/FDT, Matrizes, BPR-5 Completa/TSP-Blocos e Memória/TEM-R-2"),
+    "planilhas": ("Planilhas de Apuração, Médias e Bancas", "Planilha estilo Excel para treino em papel, tabela de tempos/médias de aprovação e baterias históricas por banca"),
     "palografico": ("Estação Palográfica e NOR", "Fiscal sonoro, prancha digital de desenho (mouse/stylus), folha A4 imprimível e análise NOR"),
     "wordwall": ("Prática Wordwall", "15 atividades oficiais embutidas (/embed/) + simuladores nativos cronometrados"),
     "historico": ("Histórico da Sessão", "Registro automático de todos os testes no navegador, curva de evolução e backup JSON"),
@@ -69,6 +71,8 @@ def render_portal_psicotecnico(secao_ativa: str = "baterias"):
         render_secao_baterias()
     elif secao_ativa == "catalogo":
         render_secao_catalogo()
+    elif secao_ativa == "planilhas":
+        render_secao_planilhas_bancas()
     elif secao_ativa == "palografico":
         render_fiscal_palografico(modo_bateria=False, key_prefix="palo_sec_main")
     elif secao_ativa == "wordwall":

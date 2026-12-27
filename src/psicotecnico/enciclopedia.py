@@ -41,26 +41,29 @@ def render_aba_enciclopedia():
             """,
         ),
         (
-            "3. Bateria BPR-5 (RV, RA, RE), TRI e TSP-Julgamento",
+            "3. Bateria BPR-5 Completa (RV, RA, RE, RM, RN), V-47, TRI e TSP (Blocos / Julgamento / Fluência)",
             """
-            - **TSP-Julgamento (54 itens em 5 minutos):** Prova pura de fluidez decisória sob pressão temporal (~5,5 segundos por item). Não trave em uma série numérica difícil: pule e garanta os grupos de 4 letras e séries alfabéticas seguintes.
-            - **BPR-5 RE (Cubos Planificados):** Em qualquer planificação em cruz, faces separadas por uma casa intermediária são **opostas** no cubo montado e **jamais podem aparecer juntas** na vista isométrica. Eliminar alternativas com faces opostas resolve a maioria dos itens em segundos; entre as restantes, confira o sentido horário (quiralidade) das três faces adjacentes.
+            - **TSP-Julgamento (54 itens em 5 minutos) e TSP-Blocos (24 pilhas em 5 minutos):** Provas de fluidez decisória sob alta pressão temporal. No **TSP-Blocos**, lembre-se de contabilizar sempre os cubos ocultos nas camadas inferiores que sustentam as colunas visíveis no topo.
+            - **BPR-5 RN (Séries Numéricas Duplas):** Exige descobrir os **dois próximos números** (`1º = 2º`). Se a diferença simples oscilar (`+4, -2, +4, -2` ou `2, 5, 4, 6, 8, 7`), separe imediatamente os termos de posição ímpar dos termos de posição par (séries intercaladas).
+            - **BPR-5 RM (Raciocínio Mecânico):** Revise 4 princípios rápidos: (1) engrenagens em contato direto ou correia cruzada (`X`) invertem o sentido de rotação, e a menor gira mais rápido; (2) cada polia móvel divide a força por 2; (3) equilíbrio de alavanca obedece `F₁·d₁ = F₂·d₂`; (4) pressão hidrostática depende apenas da profundidade `h`, não da largura do vaso.
+            - **BPR-5 RE (Cubos Planificados):** Em qualquer planificação em cruz, faces separadas por uma casa intermediária são **opostas** no cubo montado e **jamais podem aparecer juntas** na vista isométrica.
             """,
         ),
         (
-            "4. Memória de Faces (MVR), Fisionômica (TSP Rostos e Nomes) e Pictórica (TEPIC-M)",
+            "4. Memória de Faces (MVR), Fisionômica (TSP Rostos e Nomes), TEM-R-2, Memória F e TEPIC-M",
             """
-            - **MVR / Memória de Faces:** Na fase de estudo, codifique mentalmente marcadores estruturais invariantes à mudança de ângulo (linha do cabelo/calvície, formato de sobrancelha, armação de óculos, bigode/barba e tipo de gola). Na folha de reconhecimento, **evite chutar rostos incertos**, pois a regra desconta 1 acerto a cada 2 falsos positivos.
-            - **TSP Rostos e Nomes:** Atenção redobrada a sobrenomes repetidos entre pessoas diferentes (ex.: dois candidatos *Santos* ou *Alves*) e à 5ª alternativa (`Não foi mostrado`), que responde por parcela relevante dos itens da folha.
+            - **MVR / Memória de Faces e TEM-R-2:** Jamais chute figuras incertas! No **MVR**, a cada 2 erros perde-se 1 acerto; no **TEM-R-2**, figuras complexas valem `+2 pts`, simples valem `+1 pt`, mas **cada falso positivo desconta `-3 pts`**.
+            - **Memória F / TMV:** Foque nos detalhes assimétricos que costumam ser espelhados nos distratores (hora marcada nos ponteiros, lado da alça ou do cabo, quantidade de fechos e direção de listras).
+            - **TSP Rostos e Nomes:** Atenção redobrada a sobrenomes repetidos entre pessoas diferentes e à 5ª alternativa (`Não foi mostrado`), que responde por parcela relevante dos itens da folha.
             """,
         ),
         (
-            "5. Palográfico e Escalas Comportamentais (BFP, IFP-II, ESAVI-B e EATA)",
+            "5. Palográfico e Planilhas de Personalidade (BFP, IPHEXA, NEO-PI-R, IFP-II, EFN-R, CPS, IHS-2, BDEFS, ESAVI-B, EATA e BAI)",
             """
-            - **Palográfico:** Busque cadência orgânica e confortável do punho (sem contar traços mentalmente), mantendo altura uniforme (~7 mm), pressão média constante, margens alinhadas e `NOR` estável entre `0,9` e `8,5`.
-            - **BFP (Big Five — Escala 1 a 7):** O perfil policial combina **Neuroticismo reduzido** (baixa vulnerabilidade, baixa instabilidade emocional e baixa passividade), **Realização elevada** (competência, ponderação e comprometimento) e **Extroversão, Socialização e Abertura equilibradas**.
-            - **IFP-II (13 Fatores — Escala 1 a 7):** Favoráveis altos (`B`): *Assistência, Deferência (respeito a normas/hierarquia), Afiliação, Desempenho, Persistência e Ordem*; moderados (`M`): *Intracepção, Mudança, Dominância e Autonomia*; reduzidos/controlados (`R/M` e `R`): *Agressividade controlada, baixo Afago (dependência) e baixa Exibição*.
-            - **ESAVI-B e EATA:** Evite a negação zero artificial (que sinaliza defensividade ou passividade excessiva — Item 15.10.1-III). O foco é autocontrole cognitivo, persistência, planejamento de futuro e assertividade proporcional.
+            - **Modo Planilha Automática na Estação:** Todos os 13 inventários funcionam como pastas de trabalho do Excel: digite o valor direto na coluna `C` (o cursor desce automaticamente), cole colunas inteiras com *Colar Coluna*, alterne o *Modo Estudo* para visualizar a escala de cada item e pressione `F9` (ou clique na aba *RESULTADO*) para ver a tabela completa de crivo com `APTO` / `INAPTO`.
+            - **BFP (102 itens, 17 Facetas, 1–7) & NEO-PI-R (60 itens, DF..CF):** O perfil policial exige **Neuroticismo reduzido** (`<= P50/P55`), **Realização/Conscienciosidade elevada** (`>= P40/P50`) e **Extroversão, Socialização/Amabilidade e Abertura equilibradas**, mantendo coerência entre itens diretos e invertidos.
+            - **IPHEXA (HEXACO — 85 itens, 1–5):** Avalia 6 grandes fatores incluindo **Honestidade-Humildade** (Modéstia e Sinceridade `>= P50`), **Emotividade controlada** (`<= P40`), **Amabilidade** (`>= P50`) e **Conscienciosidade/Extroversão** (`P50 a P90`).
+            - **BDEFS, EFN-R, ESAVI-B, EATA e BAI:** Medem autorregulação executiva, estabilidade emocional, controle de impulsos e agressividade controlada. Evite tanto picos descontrolados quanto a marcação `0` absoluta artificial (defensividade extrema — Item 15.10.1-III).
             """,
         ),
         (

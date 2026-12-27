@@ -131,6 +131,42 @@ SUBTIPOS_ATENCAO_INFO = {
         "familia": "Paradigma Velocidade Perceptual",
         "descricao": "Compare os dois códigos de cada par e assinale '=' (idênticos) ou '≠' (diferentes). Critério policial de qualidade: mantenha no máximo 4 erros.",
     },
+    "d2_r": {
+        "nome": "Teste d2-R — Atenção Concentrada Revisada (Letra 'd' com 2 Traços)",
+        "sigla": "D2-R",
+        "tempo_padrao": 240,
+        "itens_padrao": 420,
+        "cols": 21,
+        "familia": "Paradigma Brickenkamp (d2-R)",
+        "descricao": "Risque toda letra 'd' acompanhada de EXATAMENTE 2 traços (2 acima, 2 abaixo ou 1 acima e 1 abaixo). Ignore qualquer 'p' e qualquer 'd' com 1, 3 ou 4 traços.",
+    },
+    "tealt": {
+        "nome": "TEALT — Teste de Atenção Alternada (Modelo Exclusivo por Linha)",
+        "sigla": "TEALT",
+        "tempo_padrao": 150,
+        "itens_padrao": 352,
+        "cols": 16,
+        "familia": "Paradigma Rueda (TEALT)",
+        "descricao": "Em cada linha horizontal (16 estímulos), observe a cruz com pontos destacada à esquerda e cancele todas as ocorrências iguais naquela linha em 2m30s (meta >= 100 pts).",
+    },
+    "tecon": {
+        "nome": "TECON — Atenção Concentrada Complexa (Duplo Atributo Visual)",
+        "sigla": "TECON",
+        "tempo_padrao": 210,
+        "itens_padrao": 360,
+        "cols": 18,
+        "familia": "Paradigma Atenção Complexa (TECON 1/2/3)",
+        "descricao": "Localize e risque os 2 símbolos compostos do topo combinando contorno externo e elemento interno em 3m30s (meta policial > 80 pontos líquidos).",
+    },
+    "fdt_flex": {
+        "nome": "FDT / TEDIF — Cinco Dígitos e Flexibilidade Inibitória (Teclado 1–5)",
+        "sigla": "FDT-5D",
+        "tempo_padrao": 120,
+        "itens_padrao": 100,
+        "cols": 10,
+        "familia": "Paradigma Sedó (FDT / Stroop Numérico)",
+        "descricao": "Quadro BRANCO: digite QUANTOS algarismos há na caixa (ex.: '4 4 4' -> 3). Quadro com BORDA AZUL: alterne a regra e digite QUAL É o algarismo escrito (ex.: '4 4 4' -> 4).",
+    },
 }
 
 
@@ -573,12 +609,44 @@ function svgBetaCod(id, sz=22) {
   return `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32">${syms[id % 9]}</svg>`;
 }
 
+// Teste d2-R: ids 0,1,2 = 'd' com 2 traços (ALVOS); ids 3..13 = distratores ('d' c/ 1,3,4 traços ou 'p' c/ 1..4 traços)
+const D2_SPECS = [
+  ['d', 2, 0], ['d', 0, 2], ['d', 1, 1], // 0, 1, 2 -> ALVOS (d + 2 traços)
+  ['d', 1, 0], ['d', 0, 1], ['d', 2, 1], ['d', 1, 2], ['d', 2, 2],
+  ['p', 2, 0], ['p', 0, 2], ['p', 1, 1], ['p', 1, 0], ['p', 0, 1], ['p', 2, 2]
+];
+function svgD2(id, sz=26) {
+  const [ch, topN, botN] = D2_SPECS[id % D2_SPECS.length];
+  let marks = '';
+  if (topN === 1) marks += '<line x1="16" y1="2" x2="16" y2="7.5" stroke="#0f172a" stroke-width="2"/>';
+  else if (topN === 2) marks += '<line x1="13.2" y1="2" x2="13.2" y2="7.5" stroke="#0f172a" stroke-width="1.9"/><line x1="18.8" y1="2" x2="18.8" y2="7.5" stroke="#0f172a" stroke-width="1.9"/>';
+  if (botN === 1) marks += '<line x1="16" y1="24.5" x2="16" y2="30" stroke="#0f172a" stroke-width="2"/>';
+  else if (botN === 2) marks += '<line x1="13.2" y1="24.5" x2="13.2" y2="30" stroke="#0f172a" stroke-width="1.9"/><line x1="18.8" y1="24.5" x2="18.8" y2="30" stroke="#0f172a" stroke-width="1.9"/>';
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32">${marks}<text x="16" y="20.5" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-weight="800" font-size="14.5" fill="#0f172a">${ch}</text></svg>`;
+}
+
+// TECON: 16 símbolos compostos (4 contornos externos × 4 núcleos internos)
+function svgTecon(id, sz=24) {
+  const out = id % 4, inn = Math.floor(id / 4) % 4;
+  let g = out === 0 ? '<circle cx="16" cy="16" r="10" fill="none" stroke="#0f172a" stroke-width="2.2"/>'
+        : (out === 1 ? '<rect x="6" y="6" width="20" height="20" fill="none" stroke="#0f172a" stroke-width="2.2"/>'
+        : (out === 2 ? '<polygon points="16,4 28,16 16,28 4,16" fill="none" stroke="#0f172a" stroke-width="2.2"/>'
+        : '<polygon points="16,5 27,25 5,25" fill="none" stroke="#0f172a" stroke-width="2.2"/>'));
+  if (inn === 0) g += '<circle cx="16" cy="17" r="3.1" fill="#0f172a"/>';
+  else if (inn === 1) g += '<line x1="10" y1="16" x2="22" y2="16" stroke="#0f172a" stroke-width="2.3"/>';
+  else if (inn === 2) g += '<line x1="16" y1="10" x2="16" y2="22" stroke="#0f172a" stroke-width="2.3"/>';
+  else g += '<circle cx="16" cy="17" r="3.3" fill="none" stroke="#0f172a" stroke-width="1.9"/>';
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 32 32">${g}</svg>`;
+}
+
 function getDrawFn(sub) {
   if (sub === 'ac_vetor') return svgAcVetor;
   if (sub.startsWith('rota_')) return svgRota;
-  if (sub === 'teadi' || sub === 'teaco_ff') return svgCruzPontos;
+  if (sub === 'teadi' || sub === 'teaco_ff' || sub === 'tealt') return svgCruzPontos;
   if (sub === 'toulouse') return svgToulouse;
   if (sub === 'beta3_cod') return svgBetaCod;
+  if (sub === 'd2_r') return svgD2;
+  if (sub === 'tecon') return svgTecon;
   return svgBpa;
 }
 
@@ -612,6 +680,33 @@ function buildData() {
     for (let i = 0; i < N; i++) {
       const sym = randInt(9);
       items.push({ idx: i, sym, ans: sym + 1, userVal: null });
+    }
+    return;
+  }
+
+  if (sub === 'fdt_flex') {
+    for (let i = 0; i < N; i++) {
+      const qty = 1 + randInt(5); // 1..5 símbolos
+      let dig = 1 + randInt(5);
+      if (dig === qty) dig = (dig % 5) + 1; // garante conflito Stroop (ex.: '4 4 4')
+      const isBlueRead = (i % 4 === 2); // 25% quadros azuis -> ler o dígito; 75% brancos -> contar quantidade
+      const txt = Array(qty).fill(String(dig)).join(' ');
+      items.push({ idx: i, txt, isBlueRead, ans: isBlueRead ? dig : qty, userVal: null });
+    }
+    return;
+  }
+
+  if (sub === 'd2_r') {
+    targets = [0, 1, 2]; // As 3 formas de 'd' com 2 traços
+    const rows = Math.ceil(N / CFG.cols);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < CFG.cols; c++) {
+        const idx = r * CFG.cols + c;
+        if (idx >= N) break;
+        const wantT = rand() < 0.44; // proporção clássica d2-R (~43–45% alvos)
+        const sym = wantT ? randInt(3) : (3 + randInt(11));
+        items.push({ idx, row: r, col: c, sym, isTarget: sym <= 2, state: 0 });
+      }
     }
     return;
   }
@@ -666,7 +761,7 @@ function buildData() {
   }
 
   const poolSize = (sub === 'ac_vetor') ? 24 : (sub === 'toulouse' ? 8 : 16);
-  const numT = (sub === 'ac_vetor' || sub === 'dividida' || sub === 'teadi' || sub === 'toulouse') ? 3 : 1;
+  const numT = (sub === 'ac_vetor' || sub === 'dividida' || sub === 'teadi' || sub === 'toulouse') ? 3 : (sub === 'tecon' ? 2 : 1);
   if (sub === 'teadi') targets = [0, 15, 3];
   else {
     while (targets.length < numT) {
@@ -682,7 +777,7 @@ function buildData() {
     for (let c = 0; c < CFG.cols; c++) {
       const idx = r * CFG.cols + c;
       if (idx >= N) break;
-      const activeSet = (sub === 'alternada') ? [rt] : targets;
+      const activeSet = (sub === 'alternada' || sub === 'tealt') ? [rt] : targets;
       const wantT = rand() < 0.25;
       let sym = activeSet[randInt(activeSet.length)];
       if (!wantT) { do { sym = randInt(poolSize); } while (activeSet.includes(sym)); }
@@ -696,12 +791,12 @@ function toggleWarmup() {
   if (el.style.display === 'block') { el.style.display = 'none'; return; }
   el.style.display = 'block';
   const sub = CFG.subtipo;
-  if (sub === 'beta3_cod' || sub === 'diferenciacao') {
+  if (sub === 'beta3_cod' || sub === 'fdt_flex' || sub === 'diferenciacao') {
     el.innerHTML = '<div style="font-size:0.78rem;color:#1e3a8a;"><strong>Treino rápido:</strong> Nesta modalidade você pode usar cliques ou as teclas numéricas do teclado assim que clicar em <em>Iniciar Folha</em>.</div>';
     return;
   }
   const drawFn = getDrawFn(sub);
-  const activeSet = (sub === 'alternada') ? [rowTargets[0]] : targets;
+  const activeSet = (sub === 'alternada' || sub === 'tealt') ? [rowTargets[0]] : targets;
   let h = '<div style="font-size:0.76rem;color:#1e3a8a;font-weight:700;">LINHA DE TREINO PRÉVIO (clique nos alvos iguais ao modelo — feedback instantâneo antes de valer):</div><div class="warmup-row">';
   for (let k = 0; k < 12; k++) {
     const isT = (k % 3 === 1);
@@ -717,8 +812,8 @@ function renderHeader() {
   document.getElementById('uiNome').textContent = CFG.nome;
   document.getElementById('uiDesc').textContent = CFG.descricao;
   document.getElementById('uiClock').textContent = fmtClock(timeLeft);
-  document.getElementById('uiRuleTag').textContent = CFG.subtipo === 'beta3_cod'
-    ? 'Digite 1–9 no teclado ou clique abaixo'
+  document.getElementById('uiRuleTag').textContent = (CFG.subtipo === 'beta3_cod' || CFG.subtipo === 'fdt_flex')
+    ? (CFG.subtipo === 'fdt_flex' ? 'Digite 1–5 no teclado (Branco=Qtd | Azul=Dígito)' : 'Digite 1–9 no teclado ou clique abaixo')
     : (CFG.permitirAnulacao ? '1º clique: riscar (/) | 2º clique: anular' : 'Modo Caneta Estrito: sem anulação');
 
   const strip = document.getElementById('targetsStrip');
@@ -728,10 +823,17 @@ function renderHeader() {
     for (let k = 0; k < 9; k++) h += `<div class="cod-pair"><div class="cod-sym">${svgBetaCod(k, 20)}</div><div class="cod-num">${k+1}</div></div>`;
     h += '</div>';
     strip.innerHTML = h;
+  } else if (sub === 'fdt_flex') {
+    strip.innerHTML = '<span class="t-label">Regra Dupla FDT:</span><span style="font-size:0.8rem;">Caixa <strong>BRANCA</strong> = conte <strong>QUANTOS</strong> números existem (ex.: <code>4 4 4</code> ➔ <strong>3</strong>) &nbsp;|&nbsp; Caixa <strong style="color:#1d4ed8;">BORDA AZUL</strong> = leia <strong>QUAL É</strong> o número (ex.: <code style="border:1.5px solid #2563eb;padding:1px 4px;background:#eff6ff;">4 4 4</code> ➔ <strong>4</strong>).</span>';
   } else if (sub === 'diferenciacao') {
     strip.innerHTML = '<span class="t-label">Regra:</span><span style="font-size:0.8rem;">Marque <strong>=</strong> para idênticos e <strong>≠</strong> para diferentes (máximo tolerável de 4 erros).</span>';
-  } else if (sub === 'alternada') {
-    strip.innerHTML = '<span class="t-label">Alvo Dinâmico:</span><span style="font-size:0.8rem;">Observe o quadro azul à esquerda de cada linha.</span>';
+  } else if (sub === 'alternada' || sub === 'tealt') {
+    strip.innerHTML = '<span class="t-label">Alvo Dinâmico por Linha:</span><span style="font-size:0.8rem;">Observe o modelo destacado no quadro azul à esquerda de cada linha horizontal.</span>';
+  } else if (sub === 'd2_r') {
+    let html = '<span class="t-label">Alvos d2-R (todo "d" com 2 traços):</span>';
+    [0, 1, 2].forEach(t => { html += `<span class="t-box">${svgD2(t, 28)}</span>`; });
+    html += '<span style="font-size:0.78rem;color:#475569;">(Ignore qualquer <strong>p</strong> e qualquer <strong>d</strong> com 1, 3 ou 4 traços)</span>';
+    strip.innerHTML = html;
   } else if (sub === 'rota_a') {
     strip.innerHTML = '<span class="t-label">Regra da Rota A:</span><span style="font-size:0.8rem;">O símbolo em <strong>anel azul</strong> define o novo alvo até o próximo anel azul.</span>';
   } else {
@@ -745,19 +847,24 @@ function renderHeader() {
 function renderSheet() {
   const area = document.getElementById('canvasArea');
   const sub = CFG.subtipo;
-  document.getElementById('betaKeypad').style.display = (sub === 'beta3_cod') ? 'flex' : 'none';
+  document.getElementById('betaKeypad').style.display = (sub === 'beta3_cod' || sub === 'fdt_flex') ? 'flex' : 'none';
 
-  if (sub === 'beta3_cod') {
+  if (sub === 'beta3_cod' || sub === 'fdt_flex') {
     let h = '<div class="cod-grid">';
     items.forEach((it, i) => {
       let cls = 'cod-cell' + (i === codCur && running ? ' cur' : '');
       if (finished && it.userVal !== null) cls += (it.userVal === it.ans ? ' cr-hit' : ' cr-err');
-      h += `<div class="${cls}" id="cod_${i}" onclick="selectCod(${i})"><div style="padding:4px 0;">${svgBetaCod(it.sym, 22)}</div><div class="cod-cell-ans">${it.userVal ?? ''}</div></div>`;
+      const boxStyle = (sub === 'fdt_flex' && it.isBlueRead) ? 'background:#eff6ff;border-bottom:2px solid #2563eb;outline:2px solid #2563eb;' : '';
+      const topHtml = (sub === 'fdt_flex')
+        ? `<div style="padding:6px 2px;font-family:ui-monospace,monospace;font-weight:800;font-size:0.78rem;letter-spacing:-0.5px;${boxStyle}">${it.txt}</div>`
+        : `<div style="padding:4px 0;">${svgBetaCod(it.sym, 22)}</div>`;
+      h += `<div class="${cls}" id="cod_${i}" onclick="selectCod(${i})">${topHtml}<div class="cod-cell-ans">${it.userVal ?? ''}</div></div>`;
     });
     h += '</div>';
     area.innerHTML = h;
     let kp = '';
-    for (let d = 1; d <= 9; d++) kp += `<button class="kp-b" onclick="inputCod(${d})">${d}</button>`;
+    const maxD = (sub === 'fdt_flex') ? 5 : 9;
+    for (let d = 1; d <= maxD; d++) kp += `<button class="kp-b" onclick="inputCod(${d})">${d}</button>`;
     document.getElementById('betaKeypad').innerHTML = kp;
     return;
   }
@@ -822,7 +929,7 @@ function renderSheet() {
     const disp = isTeadiRev ? slice.slice().reverse() : slice;
     const tagL = (sub === 'teadi') ? (isTeadiRev ? `←` : `${r+1}→`) : `${r+1}`;
     h += `<div class="std-row"><span class="rn">${tagL}</span>`;
-    if (sub === 'alternada') h += `<span class="aa-target">${drawFn(rowTargets[r], 24)}</span>`;
+    if (sub === 'alternada' || sub === 'tealt') h += `<span class="aa-target">${drawFn(rowTargets[r], 24)}</span>`;
     disp.forEach(it => {
       h += `<div class="cell" id="cell_${it.idx}" onclick="clickCell(${it.idx})">${drawFn(it.sym, 22)}</div>`;
     });
@@ -840,9 +947,10 @@ function inputCod(d) {
   renderSheet();
 }
 document.addEventListener('keydown', (e) => {
-  if (CFG.subtipo === 'beta3_cod' && running && !finished) {
+  if ((CFG.subtipo === 'beta3_cod' || CFG.subtipo === 'fdt_flex') && running && !finished) {
     const n = parseInt(e.key, 10);
-    if (n >= 1 && n <= 9) inputCod(n);
+    const maxK = CFG.subtipo === 'fdt_flex' ? 5 : 9;
+    if (n >= 1 && n <= maxK) inputCod(n);
     else if (e.key === 'Backspace' && codCur > 0) { codCur--; items[codCur].userVal = null; renderSheet(); }
   }
 });
@@ -877,7 +985,7 @@ function iniciarExame() {
   document.getElementById('btnStart').style.display = 'none';
   document.getElementById('btnStop').style.display = 'inline-block';
   document.getElementById('resPanel').style.display = 'none';
-  if (CFG.subtipo === 'beta3_cod') renderSheet();
+  if (CFG.subtipo === 'beta3_cod' || CFG.subtipo === 'fdt_flex') renderSheet();
   beep(820, 0.14);
 
   timerId = setInterval(() => {
@@ -913,7 +1021,7 @@ function encerrarExame(porTempo) {
   let A = 0, E = 0, O = 0, lastReached = -1;
   const sub = CFG.subtipo;
 
-  if (sub === 'beta3_cod') {
+  if (sub === 'beta3_cod' || sub === 'fdt_flex') {
     items.forEach((it, i) => { if (it.userVal !== null) lastReached = i; });
     items.forEach((it, i) => {
       if (it.userVal === null) { if (i <= lastReached) O++; }
@@ -943,8 +1051,8 @@ function encerrarExame(porTempo) {
     });
   }
 
-  const P = (sub === 'beta3_cod') ? Math.max(0, A - E) : (A - (E + O));
-  const maxRef = (sub === 'diferenciacao' || sub === 'beta3_cod') ? items.length : items.filter(x => x.isTarget).length;
+  const P = (sub === 'beta3_cod' || sub === 'fdt_flex') ? Math.max(0, A - E) : (A - (E + O));
+  const maxRef = (sub === 'diferenciacao' || sub === 'beta3_cod' || sub === 'fdt_flex') ? items.length : items.filter(x => x.isTarget).length;
   const pct = calcPct(P, maxRef, E + O);
   const qualOk = (sub === 'diferenciacao') ? (E <= 4) : true;
   const apto = (pct >= CFG.cortePercentil) && qualOk;

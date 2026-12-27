@@ -2,8 +2,8 @@
 Motor Central de Baterias Sequenciais e Catálogo Direto de Testes Psicotécnicos:
 - Execução sequencial encadeada de Baterias Prontas (Padrão PPRN, Clássica Policial,
   Expressa Diária e Sob Pressão) e Baterias Personalizadas Sob Medida.
-- Catálogo Direto de 41 Instrumentos Interativos (+ Palográfico = 42 modos) agrupados por família cognitiva/comportamental,
-  com ajuste fino de tempo, quantidade de itens, modo caneta e percentil de corte.
+- Catálogo Direto de 58 Instrumentos Interativos (+ Palográfico = 59 modos) agrupados por família cognitiva/comportamental,
+  com ajuste fino de tempo, quantidade de itens, modo caneta, modo planilha Excel e percentil de corte.
 """
 
 import random
@@ -20,11 +20,11 @@ from src.psicotecnico.testes.raciocinio_matrizes import SUBTIPOS_RACIOCINIO_NV, 
 
 
 FAMILIAS_CATALOGO = [
-    ("atencao", "Atenção, Rotas e Códigos (12 instrumentos)"),
-    ("raciocinio_nv", "Matrizes, TRI, TRL, Dominós e Relógios (12 instrumentos)"),
-    ("bpr_tsp", "Bateria BPR-5, TSP (Julg./Fluência) e Dedução (6 instrumentos)"),
-    ("memoria", "Memória de Faces, Rostos/Nomes, TMR e Pictórica (5 instrumentos)"),
-    ("personalidade", "BFP, IFP-II, ESAVI-B, EATA e ICSPP-RN (6 instrumentos)"),
+    ("personalidade", "Planilhas de Personalidade: BFP, IPHEXA, NEO-PI-R, IFP-II, EFN-R, CPS, IHS, BDEFS, ESAVI e EATA (13 instrumentos)"),
+    ("atencao", "Atenção, d2-R, TEACO/TEADI/TEALT, TECON, FDT, Rotas e Códigos (16 instrumentos)"),
+    ("raciocinio_nv", "Matrizes, G-38, Raven, WMT-2, TRI, TRL, Dominós e Relógios (12 instrumentos)"),
+    ("bpr_tsp", "Bateria BPR-5 Completa (RA/RE/RM/RN/RV), TSP (Blocos/Julg./Fluência) e V-47 (10 instrumentos)"),
+    ("memoria", "Memória de Faces (MVR), TSP-Memória, TMR, TEM-R-2, Memória F e TEPIC-M (7 instrumentos)"),
 ]
 
 
@@ -306,12 +306,18 @@ def render_secao_baterias():
         ("att_ac_vet", "AC Clássico Setas 21×21 (5m)", "atencao", "ac_vetor", 300, 441, "CAPACIDADE ATENCIONAL", False),
         ("att_teadi", "TEADI • Atenção Dividida Serpenteada (5m)", "atencao", "teadi", 300, 450, "CAPACIDADE ATENCIONAL", False),
         ("att_teaco", "TEACO-FF • Atenção Vertical ↓/↑ (4m)", "atencao", "teaco_ff", 240, 360, "CAPACIDADE ATENCIONAL", False),
+        ("att_tealt", "TEALT • Atenção Alternada por Linha (2m30s)", "atencao", "tealt", 150, 352, "CAPACIDADE ATENCIONAL", False),
+        ("att_d2r", "Teste d2-R • Letra 'd' com 2 Traços (4m)", "atencao", "d2_r", 240, 420, "CAPACIDADE ATENCIONAL", False),
+        ("att_tecon", "TECON • Atenção Concentrada Complexa (3m30s)", "atencao", "tecon", 210, 360, "CAPACIDADE ATENCIONAL", False),
+        ("att_fdt", "FDT / TEDIF • Cinco Dígitos Inibitório (2m)", "atencao", "fdt_flex", 120, 100, "CAPACIDADE ATENCIONAL", False),
         ("att_toul", "Toulouse-Piéron • Quadrados Orientados (5m)", "atencao", "toulouse", 300, 400, "CAPACIDADE ATENCIONAL", False),
         ("att_bcod", "BETA-III Códigos • Velocidade (2m)", "atencao", "beta3_cod", 120, 120, "CAPACIDADE ATENCIONAL", False),
         ("att_tdo", "TAC / TDO • Diferenciação de Pares (2m)", "atencao", "diferenciacao", 120, 80, "CAPACIDADE ATENCIONAL", False),
         ("mem_mvr", "MVR • Memória de Faces (3m + 4m)", "memoria", "mvr_faces", 420, 36, "MEMÓRIA", True),
         ("mem_tsp", "TSP • Memória Rostos e Nomes (3m + 5m)", "memoria", "tsp_rostos", 480, 36, "MEMÓRIA", False),
         ("mem_tmr", "BGFM-4 TMR • Memória Geométrica Colorida (1m + 2m)", "memoria", "bgfm_tmr", 180, 12, "MEMÓRIA", False),
+        ("mem_temr2", "TEM-R-2 • Memória Ponderada +1/+2 e -3 (1m + 1m)", "memoria", "tem_r2", 120, 16, "MEMÓRIA", False),
+        ("mem_memf", "Memória F / TMV • Objetos e Detalhes (2m + 2m)", "memoria", "memoria_f", 240, 20, "MEMÓRIA", False),
         ("mem_pic", "TEPIC-M • Memória Pictórica (1m + 2m)", "memoria", "pictorica", 180, 36, "MEMÓRIA", False),
         ("rac_g38", "G-38 • Matrizes Não-Verbais (20 itens • 15m)", "raciocinio", "g38", 900, 20, "INTELIGÊNCIA GERAL", True),
         ("rac_tri", "TRI • Teste Rápido de Inteligência (15 itens • 5m)", "raciocinio", "tri_visual", 300, 15, "INTELIGÊNCIA GERAL", False),
@@ -319,17 +325,28 @@ def render_secao_baterias():
         ("rac_raven", "Raven • Matrizes Progressivas (24 itens • 18m)", "raciocinio", "raven", 1080, 24, "INTELIGÊNCIA GERAL", False),
         ("rac_d70", "D-70 • Dominós (22 itens • 13m)", "raciocinio", "d70", 780, 22, "INTELIGÊNCIA GERAL", False),
         ("rac_rel", "Relógios Forma C (20 itens • 12m)", "raciocinio", "relogios_c", 720, 20, "INTELIGÊNCIA GERAL", False),
+        ("bpr_tspb", "TSP • Blocos 3D Isométricos (24 pilhas • 5m)", "bpr_tsp", "tsp_blocos", 300, 24, "INTELIGÊNCIA GERAL", False),
         ("bpr_tspj", "TSP • Julgamento Rápido (54 itens • 5m)", "bpr_tsp", "tsp_julgamento", 300, 54, "INTELIGÊNCIA GERAL", False),
         ("bpr_tspf", "TSP • Fluência Verbal Cronometrada (4m)", "bpr_tsp", "tsp_fluencia", 240, 40, "INTELIGÊNCIA GERAL", False),
         ("bpr_re", "BPR-5 RE • Cubos Espaciais 3D (15 itens • 14m)", "bpr_tsp", "bpr5_re", 840, 15, "INTELIGÊNCIA GERAL", False),
         ("bpr_ra", "BPR-5 RA • Raciocínio Abstrato (20 itens • 10m)", "bpr_tsp", "bpr5_ra", 600, 20, "INTELIGÊNCIA GERAL", False),
+        ("bpr_rm", "BPR-5 RM • Raciocínio Mecânico (20 itens • 15m)", "bpr_tsp", "bpr5_rm", 900, 20, "INTELIGÊNCIA GERAL", False),
+        ("bpr_rn", "BPR-5 RN • Séries Numéricas Duplas (20 itens • 18m)", "bpr_tsp", "bpr5_rn", 1080, 20, "INTELIGÊNCIA GERAL", False),
         ("bpr_rv", "BPR-5 RV • Raciocínio Verbal (20 itens • 8m)", "bpr_tsp", "bpr5_rv", 480, 20, "INTELIGÊNCIA GERAL", False),
+        ("bpr_v47", "V-47 / TIV • Compreensão Verbal (25 itens • 10m)", "bpr_tsp", "v47", 600, 25, "INTELIGÊNCIA GERAL", False),
         ("palo_5", "Palográfico • 5 Tempos de 1 Minuto", "palografico", "padrao_5min", 300, 5, "CONTROLE EMOCIONAL", False),
-        ("per_bfp", "BFP • Bateria Big Five Completa (102 itens • 17 Facetas • 1–7)", "personalidade", "bfp", 1800, 102, "PERFIL COMPORTAMENTAL", False),
-        ("per_ifp", "IFP-II • 13 Necessidades (39 itens • Escala 1–7)", "personalidade", "ifp2", 1080, 39, "PERFIL COMPORTAMENTAL", False),
-        ("per_esavi", "ESAVI-B • Escala de Impulsividade (31 itens)", "personalidade", "esavi", 720, 31, "CONTROLE DE IMPULSOS", False),
-        ("per_eata", "EATA • Tendência à Agressividade (40 itens)", "personalidade", "eata", 720, 40, "AGRESSIVIDADE CONTROLADA", False),
-        ("per_icspp", "ICSPP-RN • Perfil Completo Tabela 15.1 (66 itens)", "personalidade", "completo_66", 1080, 66, "PERFIL COMPORTAMENTAL", True),
+        ("per_bfp", "Planilha BFP • Big Five (102 itens • 17 Facetas • 1–7)", "personalidade", "bfp", 1800, 102, "PERFIL COMPORTAMENTAL", False),
+        ("per_iphexa", "Planilha IPHEXA • HEXACO (85 itens • 17 Facetas • 1–5)", "personalidade", "iphexa", 1500, 85, "PERFIL COMPORTAMENTAL", False),
+        ("per_neo", "Planilha NEO-PI-R / NEO-FFI-R (60 itens • Escore T)", "personalidade", "neopir", 1500, 60, "PERFIL COMPORTAMENTAL", False),
+        ("per_ifp", "Planilha IFP-II • 13 Necessidades (52 itens • 1–7)", "personalidade", "ifp2", 1200, 52, "PERFIL COMPORTAMENTAL", False),
+        ("per_efnr", "Planilha EFN-R • Neuroticismo Revisado (50 itens)", "personalidade", "efnr", 1200, 50, "CONTROLE EMOCIONAL", False),
+        ("per_cps", "Planilha CPS • Escala de Comrey (50 itens • 1–7)", "personalidade", "cps", 1200, 50, "PERFIL COMPORTAMENTAL", False),
+        ("per_ihs", "Planilha IHS-2 • Habilidades Sociais (38 itens • A–E)", "personalidade", "ihs", 1080, 38, "RELACIONAMENTO INTERPESSOAL", False),
+        ("per_bdefs", "Planilha BDEFS • Funções Executivas (40 itens • 1–4)", "personalidade", "bdefs", 900, 40, "CONTROLE DE IMPULSOS", False),
+        ("per_esavi", "Planilha ESAVI-B • Impulsividade (31 itens)", "personalidade", "esavi", 720, 31, "CONTROLE DE IMPULSOS", False),
+        ("per_eata", "Planilha EATA • Tendência à Agressividade (40 itens)", "personalidade", "eata", 720, 40, "AGRESSIVIDADE CONTROLADA", False),
+        ("per_bai", "Planilha BAI • Controle de Ansiedade (21 itens)", "personalidade", "beck_bai", 600, 21, "ANSIEDADE SOB CONTROLE", False),
+        ("per_icspp", "Planilha ICSPP-RN • Tabela 15.1 PPRN (66 itens)", "personalidade", "completo_66", 1080, 66, "PERFIL COMPORTAMENTAL", True),
     ]
 
     cols_ck = st.columns(3)
@@ -451,14 +468,18 @@ def render_secao_catalogo():
                 q_it = st.slider("Qtd. de pares:", 40, 120, 80, 10, key="p_q_tdo")
             elif sub.startswith("rota_"):
                 q_it = st.select_slider("Posições na rota:", options=[120, 160, 200, 240, 280], value=240, key=f"p_q_{sub}")
-            elif sub == "teaco_ff":
-                q_it = st.select_slider("Estímulos (18 col. verticais):", options=[216, 288, 360, 432], value=360, key="p_q_teaco")
+            elif sub == "teaco_ff" or sub == "tecon":
+                q_it = st.select_slider("Estímulos (18 col.):", options=[216, 288, 360, 432], value=360, key=f"p_q_{sub}")
+            elif sub == "tealt":
+                q_it = st.select_slider("Estímulos (16 col.):", options=[224, 288, 352, 416], value=352, key="p_q_tealt")
             elif sub == "teadi":
                 q_it = st.select_slider("Estímulos (15 col. serpenteadas):", options=[300, 375, 450], value=450, key="p_q_teadi")
-            elif sub == "beta3_cod":
-                q_it = st.select_slider("Caixas de codificação:", options=[80, 100, 120, 140], value=120, key="p_q_bcod")
-            elif sub == "ac_vetor":
-                q_it = st.select_slider("Estímulos (21 col.):", options=[210, 315, 441], value=441, key="p_q_acv")
+            elif sub == "beta3_cod" or sub == "fdt_flex":
+                def_c = 100 if sub == "fdt_flex" else 120
+                q_it = st.select_slider("Caixas rápidas (teclado):", options=[60, 80, 100, 120, 140], value=def_c, key=f"p_q_{sub}")
+            elif sub == "ac_vetor" or sub == "d2_r":
+                def_v = 420 if sub == "d2_r" else 441
+                q_it = st.select_slider("Estímulos (21 col.):", options=[210, 315, 420, 441], value=def_v, key=f"p_q_{sub}")
             else:
                 q_it = st.select_slider("Estímulos (20 col.):", options=[200, 300, 400, 500], value=400, key=f"p_q_{sub}")
         with c3:
@@ -495,7 +516,19 @@ def render_secao_catalogo():
         c1, c2 = st.columns(2)
         q_def = int(info["qtd_padrao"])
         t_def_min = max(3, int(round(info["tempo_padrao"] / 60)))
-        max_q = 54 if sub == "tsp_julgamento" else (40 if sub == "tsp_fluencia" else (28 if sub == "bpr5_rv" else (20 if sub == "tri" else 25)))
+        max_map = {
+            "tsp_julgamento": 54,
+            "tsp_fluencia": 40,
+            "tsp_blocos": 30,
+            "bpr5_rv": 28,
+            "bpr5_ra": 25,
+            "bpr5_re": 20,
+            "bpr5_rm": 20,
+            "bpr5_rn": 25,
+            "v47": 25,
+            "tri": 20,
+        }
+        max_q = max_map.get(sub, 25)
         with c1:
             lbl_q = "Meta de palavras válidas (referência):" if sub == "tsp_fluencia" else "Quantidade de questões:"
             q_it = st.slider(lbl_q, min_value=9, max_value=max_q, value=min(q_def, max_q), step=1, key=f"p_qb_{sub}")
@@ -522,6 +555,10 @@ def render_secao_catalogo():
                 st.caption("Quadro fixo: 10 questões de plantão")
             elif sub == "bgfm_tmr":
                 qm = st.select_slider("Figuras geométricas alvo:", options=[8, 12, 16, 20], value=12, key="p_mq_tmr")
+            elif sub == "tem_r2":
+                qm = st.select_slider("Símbolos memorizados (+1/+2 pts):", options=[10, 14, 16, 20], value=16, key="p_mq_temr2")
+            elif sub == "memoria_f":
+                qm = st.select_slider("Objetos na prancha:", options=[12, 16, 20, 24], value=20, key="p_mq_memf")
             else:
                 qm = st.select_slider("Itens / Faces:", options=[16, 24, 30, 36, 48], value=int(info["qtd_padrao"]), key=f"p_mq_{sub}")
 
