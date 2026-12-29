@@ -355,11 +355,11 @@ Conforme estabelecido no Artigo 3º do Edital de Cumprimento Liminar (republicad
 
 
 @st.cache_data(show_spinner=False)
-def _gerar_excel_combinado(_df_export):
+def _gerar_excel_combinado(df_export):
     """Gera bytes Excel (.xlsx) sob demanda para a lista combinada exibida na aba Sub Judice."""
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
-        _df_export.to_excel(writer, index=False, sheet_name="Classificacao_Combinada")
+        df_export.to_excel(writer, index=False, sheet_name="Classificacao_Combinada")
     return buf.getvalue()
 
 
