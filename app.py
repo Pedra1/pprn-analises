@@ -54,6 +54,7 @@ else:
     from src.components.footer import render_footer
     from src.data_loader import carregar_dados, get_mapa_inscricoes
     from src.tabs.tab_boletim import render_tab_boletim
+    from src.tabs.tab_analise_taf import render_tab_analise_taf
     from src.tabs.tab_simulador import render_tab_simulador
     from src.tabs.tab_listas import render_tab_listas
     from src.tabs.tab_regras import render_tab_regras
@@ -82,8 +83,9 @@ else:
     render_header()
 
     # 9. Navegação Principal em Abas Enxutas e Otimizadas para Mobile
-    tab_busca, tab_simuladores, tab_listas, tab_regras, tab_subjudice, tab_cronograma, tab_sobre = st.tabs([
+    tab_busca, tab_analise_taf, tab_simuladores, tab_listas, tab_regras, tab_subjudice, tab_cronograma, tab_sobre = st.tabs([
         "Meu Boletim",
+        "Análise do TAF",
         "Simuladores",
         "Listas Oficiais",
         "Regras & Cortes",
@@ -94,6 +96,9 @@ else:
 
     with tab_busca:
         render_tab_boletim(df_base, mapa_inscricoes)
+
+    with tab_analise_taf:
+        render_tab_analise_taf(df_base)
 
     with tab_simuladores:
         render_tab_simulador(df_base, mapa_inscricoes)
