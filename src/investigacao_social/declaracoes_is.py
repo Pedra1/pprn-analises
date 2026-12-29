@@ -5,9 +5,16 @@ Os dados digitados são processados exclusivamente na sessão do navegador e nã
 """
 
 import datetime
+import hashlib
 import streamlit as st
 
 from src.investigacao_social.dados_is import LINKS_OFICIAIS_AVALIA
+
+
+def _render_modelo_text_area(label: str, texto: str, height: int, key_prefix: str) -> None:
+    """Renderiza prévia editável cujo conteúdo acompanha imediatamente as alterações dos campos."""
+    digest = hashlib.sha256(texto.encode("utf-8")).hexdigest()[:10]
+    st.text_area(label, value=texto, height=height, key=f"{key_prefix}_{digest}")
 
 
 def render_secao_declaracoes():
@@ -112,7 +119,12 @@ def render_secao_declaracoes():
             f"{nome_fmt}\n"
             f"CPF: {cpf_fmt}"
         )
-        st.text_area("Texto pronto — Alínea 'k' (copie para salvar em PDF e assinar):", value=texto_k, height=270, key="out_txt_k")
+        _render_modelo_text_area(
+            "Texto pronto — Alínea 'k' (copie para salvar em PDF e assinar):",
+            texto_k,
+            height=270,
+            key_prefix="out_txt_k",
+        )
         dk1, dk2 = st.columns(2)
         with dk1:
             st.download_button(
@@ -175,7 +187,12 @@ def render_secao_declaracoes():
             f"{nome_fmt}\n"
             f"CPF: {cpf_fmt}"
         )
-        st.text_area("Texto pronto — Alínea 'l' (copie para salvar em PDF e assinar):", value=texto_l, height=290, key="out_txt_l")
+        _render_modelo_text_area(
+            "Texto pronto — Alínea 'l' (copie para salvar em PDF e assinar):",
+            texto_l,
+            height=290,
+            key_prefix="out_txt_l",
+        )
         st.download_button(
             "Baixar Rascunho Alínea 'l' (.TXT)",
             data=texto_l.encode("utf-8"),
@@ -206,7 +223,12 @@ def render_secao_declaracoes():
             f"{nome_fmt}\n"
             f"CPF: {cpf_fmt}"
         )
-        st.text_area("Texto pronto — Alínea 'm' (copie para salvar em PDF e assinar):", value=texto_m, height=270, key="out_txt_m")
+        _render_modelo_text_area(
+            "Texto pronto — Alínea 'm' (copie para salvar em PDF e assinar):",
+            texto_m,
+            height=270,
+            key_prefix="out_txt_m",
+        )
         st.download_button(
             "Baixar Rascunho Alínea 'm' (.TXT)",
             data=texto_m.encode("utf-8"),
@@ -304,7 +326,12 @@ def render_secao_declaracoes():
             f"Inscrição nº {insc_fmt}"
         )
 
-        st.text_area("Modelo completo do e-mail/requerimento para a PMRN:", value=texto_pmrn, height=340, key="out_txt_pmrn")
+        _render_modelo_text_area(
+            "Modelo completo do e-mail/requerimento para a PMRN:",
+            texto_pmrn,
+            height=340,
+            key_prefix="out_txt_pmrn",
+        )
         st.download_button(
             "Baixar Modelo de Requerimento PMRN (.TXT)",
             data=texto_pmrn.encode("utf-8"),
