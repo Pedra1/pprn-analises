@@ -4,10 +4,11 @@ Destaca peculiaridades críticas locais, restrições de RG de outro estado, pra
 unificação de antecedentes no TJRN e procedimentos presenciais quando o sistema online bloqueia a emissão.
 """
 
+import os
 import pandas as pd
 import streamlit as st
 
-from src.investigacao_social.dados_is import DADOS_ESTADOS_IS
+from src.investigacao_social.dados_is import DADOS_ESTADOS_IS, LINK_SISCERT_PCRN, OFICIO_PCIRN_ITEP_PATH
 
 
 QUADRO_COMPARATIVO_ESTADOS = [
@@ -27,7 +28,7 @@ QUADRO_COMPARATIVO_ESTADOS = [
     },
     {
         "Exigência do Edital (Item 17.3.1)": "Antecedentes Polícia Civil e Instituto de Identificação (g, j)",
-        "RN (Rio Grande do Norte)": "Unificado no TJRN (Justiç@RN) — antigo ITEP/PCI e PCRN não emitem mais para fins civis",
+        "RN (Rio Grande do Norte)": "PCRN (SISCERT online) + Ofício PCIRN/ITEP (Portaria 013/2018) + Certidão TJRN",
         "CE (Ceará)": "Online na SSPDS/PEFOCE (exige RG-CE); sem RG-CE: presencial no Vapt Vupt / PEFOCE",
         "PB (Paraíba)": "Portal PCPB ou presencial nos postos do IPC nas Casas da Cidadania (suporte: geicc@ssp.pb.gov.br)",
         "PE (Pernambuco)": "Online na SDS-PE/IITB (exige RG-PE); sem RG-PE: presencial no Expresso Cidadão / Sede IITB",
@@ -115,6 +116,16 @@ def _render_painel_uf(uf: str):
         with c2:
             if doc.get("url_secundaria"):
                 st.link_button(f"{doc['label_url_secundaria']} ↗", url=doc["url_secundaria"], width="stretch")
+        if doc["id"] == "rn_itep_pcrn_unificacao" and os.path.exists(OFICIO_PCIRN_ITEP_PATH):
+            with open(OFICIO_PCIRN_ITEP_PATH, "rb") as f_itep:
+                st.download_button(
+                    "Baixar Ofício Circular nº 23/2026 PCIRN/ITEP (Cita Portaria nº 013/2018-GDG-ITEP) [.PDF]",
+                    data=f_itep.read(),
+                    file_name="Oficio_Circular_23_2026_PCIRN_ITEP_Portaria_013_2018.pdf",
+                    mime="application/pdf",
+                    key=f"dl_itep_uf_{uf}",
+                    width="stretch",
+                )
         st.markdown('<div style="height:6px;"></div>', unsafe_allow_html=True)
 
 

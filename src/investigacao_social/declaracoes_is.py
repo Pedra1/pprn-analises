@@ -62,10 +62,11 @@ def render_secao_declaracoes():
         f"SEAD/SEAP-RN (Inscrição nº {insc_fmt})"
     )
 
-    t_k, t_l, t_m, t_val = st.tabs([
+    t_k, t_l, t_m, t_pmrn, t_val = st.tabs([
         "Alínea 'k' • Sanção por Inidoneidade",
         "Alínea 'l' • Inquéritos, Juizado e Ação Penal",
         "Alínea 'm' • Cidades dos Últimos 5 Anos",
+        "Requerimento PMRN (Alínea 'g')",
         "Checklist de Validação Pré-Upload",
     ])
 
@@ -210,6 +211,104 @@ def render_secao_declaracoes():
             "Baixar Rascunho Alínea 'm' (.TXT)",
             data=texto_m.encode("utf-8"),
             file_name="declaracao_alinea_m_residencias_5_anos.txt",
+            mime="text/plain",
+            width="stretch",
+        )
+
+    with t_pmrn:
+        st.markdown(
+            """
+            <div class="ws-panel" style="border-left: 4px solid #0f172a;">
+                <div class="ws-panel-header">
+                    <span class="ws-panel-title">Instruções para Solicitação / Declaração à Polícia Militar do RN (PMRN — Alínea 'g')</span>
+                    <span class="ws-code">comandogeral@pm.rn.gov.br</span>
+                </div>
+                <div style="font-size:0.83rem; color:#1e293b; line-height:1.58;">
+                    <strong>1. Como funciona na PMRN:</strong> A PMRN não emite certidão de antecedentes criminais comum para civis, mas expede via SEI uma
+                    <strong>Certidão Nominal Oficial</strong> atestando a inexistência de vínculo funcional/antecedentes na Corporação para apresentação à banca.<br>
+                    <strong>2. Passo a passo do envio:</strong> Envie um e-mail para <code>comandogeral@pm.rn.gov.br</code> com o texto abaixo
+                    <strong>anexando obrigatoriamente cópia legível do RG (frente e verso) e CPF</strong> em PDF ou imagem.<br>
+                    <strong>3. Onde usar a resposta:</strong> Ao receber o PDF da certidão emitida pelo Gabinete do Comando-Geral (SEI), junte-o na <strong>Alínea 'g'</strong>
+                    junto com a Certidão da Polícia Federal (SINIC), Certidão Criminal/Auditoria Militar do TJRN, Declaração da PCRN e Ofício da Polícia Científica.
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        p_col1, p_col2, p_col3 = st.columns(3)
+        with p_col1:
+            pm_nasc = st.text_input("Data de nascimento:", placeholder="DD/MM/AAAA", key="is_pm_nasc")
+            pm_nat = st.text_input("Naturalidade:", placeholder="Ex.: Natal/RN", key="is_pm_nat")
+        with p_col2:
+            pm_mae = st.text_input("Nome completo da mãe:", placeholder="Ex.: MARIA ...", key="is_pm_mae")
+            pm_pai = st.text_input("Nome completo do pai:", placeholder="Ex.: JOSÉ ...", key="is_pm_pai")
+        with p_col3:
+            pm_cidades = st.text_input("Município(s) no RN (últimos 5 anos):", placeholder="Ex.: Natal/RN e Mossoró/RN", key="is_pm_cid5")
+            pm_tel = st.text_input("Telefone / WhatsApp:", placeholder="(84) 9XXXX-XXXX", key="is_pm_tel")
+
+        pm_end = st.text_input(
+            "Endereço atual completo:",
+            placeholder="Rua ..., nº ..., Bairro ..., Cidade/UF, CEP ...",
+            key="is_pm_end",
+        )
+        pm_perfil = st.radio(
+            "Situação perante a PMRN:",
+            options=[
+                "Candidato Civil (sem vínculo funcional atual ou anterior com a PMRN)",
+                "Militar ou Ex-Militar Estadual da PMRN",
+            ],
+            horizontal=True,
+            key="is_pm_perfil",
+        )
+
+        assunto_pm = (
+            "Solicitação de Certidão de Antecedentes / Nada Consta (Candidato Civil) – "
+            "Investigação Social Concurso Polícia Penal RN (Edital nº 002/2026)"
+            if "Civil" in pm_perfil
+            else "Solicitação de Certidão Negativa Disciplinar / Funcional – Investigação Social Concurso Polícia Penal RN (Edital nº 002/2026)"
+        )
+        condicao_txt = (
+            "na condição de cidadão civil (sem vínculo funcional atual ou anterior com a Polícia Militar do RN), "
+            "solicitar a expedição de Certidão Negativa de Antecedentes / Nada Consta (ou declaração formal de inexistência "
+            "de registros ou vínculo nos arquivos desta Corporação)"
+            if "Civil" in pm_perfil
+            else "na condição de militar/ex-militar estadual desta Corporação, solicitar a expedição de Certidão Negativa "
+            "Disciplinar / Funcional de Antecedentes"
+        )
+
+        texto_pmrn = (
+            f"PARA: comandogeral@pm.rn.gov.br\n"
+            f"ASSUNTO: {assunto_pm}\n"
+            "ANEXO OBRIGATÓRIO: Cópia do RG (frente e verso) e CPF\n"
+            "------------------------------------------------------------------------\n\n"
+            "Excelentíssimo(a) Senhor(a) Comandante-Geral da Polícia Militar do Estado do Rio Grande do Norte,\n\n"
+            f"Cumprimentando-o(a) respeitosamente, venho, {condicao_txt}, em formato PDF, para fins de comprovação na etapa de "
+            "Investigação Social do Concurso Público para o cargo de Policial Penal do Estado do Rio Grande do Norte – Edital nº 002/2026 "
+            "(SEAD/SEAP-RN), conforme exigência prevista no subitem 17.3.1, alínea \"g\", do referido Edital.\n\n"
+            "Seguem meus dados completos para consulta e emissão:\n\n"
+            f"- Nome completo: {nome_fmt}\n"
+            f"- CPF: {cpf_fmt}\n"
+            f"- RG / Órgão Emissor: {rg_fmt}\n"
+            f"- Data de nascimento: {pm_nasc.strip() or '[DD/MM/AAAA]'}\n"
+            f"- Filiação: {pm_mae.strip().upper() or '[NOME COMPLETO DA MÃE]'} e {pm_pai.strip().upper() or '[NOME COMPLETO DO PAI]'}\n"
+            f"- Naturalidade: {pm_nat.strip() or '[CIDADE/UF]'}\n"
+            f"- Município(s) de residência no RN nos últimos 5 anos: {pm_cidades.strip() or '[CIDADE(S)/RN]'}\n"
+            f"- Endereço atual: {pm_end.strip() or '[SEU ENDEREÇO COMPLETO]'}\n"
+            f"- Telefone / WhatsApp: {pm_tel.strip() or '[(84) 9XXXX-XXXX]'}\n\n"
+            "Segue em anexo cópia do meu documento de identidade (RG) e CPF.\n\n"
+            "Desde já agradeço a atenção e coloco-me à disposição para quaisquer informações complementares.\n\n"
+            "Atenciosamente,\n\n"
+            f"{nome_fmt}\n"
+            "Candidato(a) – Concurso Público Policial Penal RN (Edital nº 002/2026)\n"
+            f"Inscrição nº {insc_fmt}"
+        )
+
+        st.text_area("Modelo completo do e-mail/requerimento para a PMRN:", value=texto_pmrn, height=340, key="out_txt_pmrn")
+        st.download_button(
+            "Baixar Modelo de Requerimento PMRN (.TXT)",
+            data=texto_pmrn.encode("utf-8"),
+            file_name="requerimento_pmrn_comandogeral_alinea_g.txt",
             mime="text/plain",
             width="stretch",
         )

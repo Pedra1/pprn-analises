@@ -6,6 +6,7 @@ sexo do candidato e status de emissão, com links diretos oficiais e exportaçã
 
 import datetime
 import json
+import os
 import pandas as pd
 import streamlit as st
 
@@ -14,7 +15,9 @@ from src.investigacao_social.dados_is import (
     DOCUMENTOS_GERAIS_E_FEDERAIS,
     DATA_FIM_ENVIO_IS,
     DATA_INICIO_ENVIO_IS,
+    LINK_SISCERT_PCRN,
     LINKS_OFICIAIS_AVALIA,
+    OFICIO_PCIRN_ITEP_PATH,
 )
 
 
@@ -64,8 +67,8 @@ def _montar_lista_documentos(ufs_selecionadas: list[str], sexo: str, outro_estad
             "validade_regra": "Expedidas há no máximo 90 dias (respeitada validade menor impressa)",
             "url_primaria": "https://www.pesquisaprotesto.com.br/",
             "label_url_primaria": "CENPROT Nacional (Protesto)",
-            "url_secundaria": "https://www.cjf.jus.br/cjf/certidao-negativa",
-            "label_url_secundaria": "Certidão Unificada Justiça Federal (CJF)",
+            "url_secundaria": "https://www.cjf.jus.br/",
+            "label_url_secundaria": "Portal CJF (Justiça Federal)",
             "resumo": "Como você indicou residência em outro estado fora de RN/CE/PB/PE entre 2022 e 2027, deve reunir também as certidões estaduais e de protesto dessa localidade.",
             "como_obter": (
                 "Emita no Tribunal de Justiça dessa UF as certidões Cível, Criminal, Execução Penal, Interdição/Tutela e Auditoria Militar; "
@@ -108,22 +111,32 @@ def render_secao_checklist():
     b1, b2, b3 = st.columns(3)
     with b1:
         st.link_button(
-            "Abrir Formulário Oficial da Investigação Social (Avalia) ↗",
-            url=LINKS_OFICIAIS_AVALIA["formulario_is"],
+            "Página do Concurso PPRN (Avalia — Envio em 08/01) ↗",
+            url=LINKS_OFICIAIS_AVALIA["pagina_concurso"],
             width="stretch",
         )
     with b2:
         st.link_button(
-            "Página Oficial do Concurso PPRN (Instituto Avalia) ↗",
-            url=LINKS_OFICIAIS_AVALIA["pagina_concurso"],
+            "Declaração PCRN — Sistema SISCERT (Alínea g) ↗",
+            url=LINK_SISCERT_PCRN,
             width="stretch",
         )
     with b3:
         st.link_button(
-            "Assinador Digital Gratuito Gov.br (Declarações k, l, m) ↗",
+            "Assinador Digital Gratuito Gov.br (Alíneas k, l, m) ↗",
             url=LINKS_OFICIAIS_AVALIA["assinador_govbr"],
             width="stretch",
         )
+
+    if os.path.exists(OFICIO_PCIRN_ITEP_PATH):
+        with open(OFICIO_PCIRN_ITEP_PATH, "rb") as f_itep:
+            st.download_button(
+                "Baixar Ofício Circular nº 23/2026 — Polícia Científica/ITEP-RN (Portaria nº 013/2018 • Alínea j) [.PDF]",
+                data=f_itep.read(),
+                file_name="Oficio_Circular_23_2026_PCIRN_ITEP_Portaria_013_2018.pdf",
+                mime="application/pdf",
+                width="stretch",
+            )
 
     # Configurador de Perfil do Candidato
     st.markdown(

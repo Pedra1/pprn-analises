@@ -18,12 +18,16 @@ DATA_RESULTADO_DEFINITIVO_IS = datetime.date(2027, 3, 10)
 # Links oficiais da Banca Instituto Avalia (verificados via API oficial concurso 619)
 LINKS_OFICIAIS_AVALIA = {
     "pagina_concurso": "https://www.avalia.org.br/concursos/619",
-    "formulario_is": "https://link.avalia.org.br/open-link?identificador=4c1c384e-d4c1-4563-a1f8-13199a02e742",
+    "formulario_is": "https://www.avalia.org.br/concursos/619",
     "edital_abertura_pdf": "https://arquivos-site.avalia.org.br/publicacoes/56fb5694-f53f-42cf-ba88-b4e4f3481cce.pdf",
     "retificacao_cronograma_pdf": "https://arquivos-site.avalia.org.br/publicacoes/ab3ee954-9f8a-4b1e-aaf5-0c88e5302e21.pdf",
     "edital_convocacao_is_referencia_pdf": "https://arquivos-site.avalia.org.br/publicacoes/c6f2d737-fff0-429c-89a5-97d3cb40b31a.pdf",
     "assinador_govbr": "https://assinador.iti.br/",
 }
+
+# Caminho do documento institucional público (Ofício Circular PCIRN/ITEP-RN citando Portaria nº 013/2018-GDG-ITEP)
+OFICIO_PCIRN_ITEP_PATH = "assets/docs_is/Oficio_Circular_23_2026_PCIRN_ITEP_Portaria_013_2018.pdf"
+LINK_SISCERT_PCRN = "https://sinf2.policiacivil.rn.gov.br/siscert/Home/index"
 
 CRONOGRAMA_IS = [
     {
@@ -70,8 +74,8 @@ DOCUMENTOS_GERAIS_E_FEDERAIS = [
         "custo": "Gratuito",
         "validade_regra": "Foto recente • Máx. 1 MB",
         "obrigatorio_para": "todos",
-        "url_primaria": "https://link.avalia.org.br/open-link?identificador=4c1c384e-d4c1-4563-a1f8-13199a02e742",
-        "label_url_primaria": "Abrir Sistema de Envio (Avalia)",
+        "url_primaria": "https://www.avalia.org.br/concursos/619",
+        "label_url_primaria": "Página Oficial do Concurso (Avalia — libera envio em 08/01)",
         "url_secundaria": None,
         "label_url_secundaria": None,
         "resumo": "Preenchimento integral do Formulário de Informações para Investigação Social e upload de foto frontal nítida em fundo branco (máximo de 1 MB).",
@@ -94,8 +98,8 @@ DOCUMENTOS_GERAIS_E_FEDERAIS = [
         "obrigatorio_para": "todos",
         "url_primaria": "https://servicos.receita.fazenda.gov.br/Servicos/CPF/ConsultaSituacao/ConsultaPublica.asp",
         "label_url_primaria": "Emitir Comprovante CPF (Receita)",
-        "url_secundaria": "https://www.gov.br/governodigital/pt-br/identidade/identidade-digital",
-        "label_url_secundaria": "Orientações CIN / Gov.br",
+        "url_secundaria": "https://www.gov.br/pt-br/servicos/emitir-certidao-de-antecedentes-criminais",
+        "label_url_secundaria": "Portal Gov.br (Serviços Digitais)",
         "resumo": "Frente e verso do RG (ou Carteira de Identidade Nacional — CIN) e comprovante de CPF digitalizados em PDF único e legível.",
         "como_obter": (
             "Digitalize frente e verso do seu RG/CIN físico em boa resolução (200 a 300 DPI) ou exporte pelo app Gov.br. "
@@ -182,8 +186,8 @@ DOCUMENTOS_GERAIS_E_FEDERAIS = [
         "obrigatorio_para": "todos",
         "url_primaria": "https://certidoes.trf5.jus.br/",
         "label_url_primaria": "Portal de Certidões Regionais TRF5",
-        "url_secundaria": "https://www.cjf.jus.br/cjf/certidao-negativa",
-        "label_url_secundaria": "Certidão Unificada CJF (Outros TRFs)",
+        "url_secundaria": "https://www.cjf.jus.br/",
+        "label_url_secundaria": "Portal CJF (Outros TRFs)",
         "resumo": "Certidões negativas Cível e Criminal abrangendo 1º e 2º graus da Justiça Federal nos locais de residência dos últimos 5 anos.",
         "como_obter": (
             "VANTAGEM REGIONAL: Os estados do RN, CE, PB e PE pertencem todos ao TRF da 5ª Região! Acesse 'certidoes.trf5.jus.br' "
@@ -335,7 +339,9 @@ DADOS_ESTADOS_IS = {
         "trf": "TRF da 5ª Região (JFRN)",
         "validade_critica": "Certidões do TJRN costumam ter validade de 30 a 90 dias conforme tipo; emita preferencialmente em janeiro/2027.",
         "resumo_peculiaridades": [
-            "EXTINÇÃO DO ATESTADO NO ITEP/PCRN: No RN, nem a Polícia Científica (antigo ITEP-RN) nem a Polícia Civil emitem mais Atestado de Antecedentes Criminais para fins civis. A atribuição foi unificada oficialmente no Poder Judiciário (TJRN).",
+            "EXTINÇÃO DO ATESTADO NO ITEP/PCRN: No RN, nem a Polícia Científica (antigo ITEP-RN — Portaria nº 013/2018) nem a Polícia Civil (PCRN — Portaria nº 011/2014) emitem mais Atestado de Antecedentes Criminais para fins civis. A atribuição estadual foi unificada no TJRN (Portaria Conjunta nº 25/2024).",
+            "DECLARAÇÃO NOMINAL ONLINE NA PCRN (SISCERT): A Polícia Civil do RN disponibiliza emissão imediata e gratuita em 'sinf2.policiacivil.rn.gov.br/siscert/Home/index' de Declaração Nominal em PDF atestando que não expede antecedentes e remetendo ao TJRN/JFRN.",
+            "OFÍCIO OFICIAL DO ITEP/PCIRN PARA DOWNLOAD: Disponibilizamos abaixo neste guia o PDF oficial do Ofício Circular nº 23/2026 da Polícia Científica do RN (citando a Portaria nº 013/2018-GDG-ITEP) para você anexar diretamente na Alínea 'j' junto com a certidão do TJRN.",
             "APLICATIVO OBRIGATÓRIO NO TJRN: O TJRN centralizou a emissão gratuita de certidões externas (Cível, Criminal, Execução Penal, Auditoria Militar e Interdição/Tutela) no aplicativo oficial 'Justiç@RN' (Android e iOS).",
             "PROTESTO DE TÍTULOS (5 ANOS): Consulta gratuita da CENPROT não vale como certidão! Solicite a Certidão Negativa de Protesto (5 anos) assinada digitalmente via CENPROT ou na central dos Cartórios de Protesto do RN (cartoriosdeprotestorn.com.br) cobrindo todos os tabelionatos da sua cidade.",
         ],
@@ -374,33 +380,38 @@ DADOS_ESTADOS_IS = {
                 "label_url_secundaria": "Portal PMRN (Militares/Ex-Militares)",
                 "resumo": "Comprova ausência de processos criminais militares estaduais no RN (Auditoria Militar) e situação disciplinar para militares/ex-militares.",
                 "como_obter": (
-                    "• PARA CANDIDATOS CIVIS: A Polícia Militar do RN (PMRN) não mantém banco de antecedentes criminais de cidadãos civis. Emita pelo aplicativo 'Justiç@RN' do TJRN a Certidão Negativa Criminal / Auditoria Militar Estadual (que atesta inexistência de ações na Vara da Auditoria Militar do RN) e some à sua Declaração da Alínea 'l'.\n"
-                    "• PARA MILITARES OU EX-MILITARES ESTADUAIS DO RN: Além da certidão da Auditoria Militar do TJRN, solicite na Diretoria de Pessoal (DP) / Corregedoria da PMRN (Quartel do Comando Geral, Av. Rodrigues Alves, Tirol, Natal/RN) sua Certidão Negativa Disciplinar/Funcional."
+                    "• PARA CANDIDATOS CIVIS: A Polícia Militar do RN (PMRN) não mantém banco de antecedentes criminais de cidadãos civis. "
+                    "Emita em 'certidoes.tjrn.jus.br' (ou app 'Justiç@RN') a Certidão Negativa de Antecedentes Criminais do TJRN (que contempla "
+                    "explicitamente as ações da Vara da Auditoria Militar Estadual) e some à sua Declaração da Alínea 'l'.\n"
+                    "• SOLICITAÇÃO NOMINAL OPCIONAL À PMRN (BLINDAGEM EXTRA PARA CIVIS): Caso queira anexar também um documento oficial nominal da própria PMRN "
+                    "atestando que não há emissão para civis, envie e-mail para 'comandogeral@pm.rn.gov.br' anexando cópia legível do RG (frente e verso) e CPF "
+                    "(use o modelo pronto na aba 'Gerador de Declarações' → subaba 'Requerimento PMRN'). A PMRN costuma responder via SEI com Certidão oficial em PDF.\n"
+                    "• PARA MILITARES OU EX-MILITARES ESTADUAIS DO RN: Além da certidão da Auditoria Militar do TJRN, solicite na Diretoria de Pessoal (DP) / "
+                    "Corregedoria da PMRN (Quartel do Comando Geral, Av. Rodrigues Alves, Tirol, Natal/RN) sua Certidão Negativa Disciplinar/Funcional."
                 ),
                 "alerta": "Não esqueça de anexar conjuntamente a certidão federal do STM (Justiça Militar da União) na Alínea 'h'.",
             },
             {
                 "id": "rn_itep_pcrn_unificacao",
                 "alinea": "Alíneas g, j",
-                "titulo": "[RN] Antecedentes Policiais e Instituto de Identificação no RN (Unificado no TJRN)",
-                "orgao": "TJRN (Unificação Oficial — antigo ITEP-RN / Polícia Científica RN e PCRN)",
-                "canal": "APP OFICIAL",
+                "titulo": "[RN] Polícia Civil (SISCERT), Polícia Científica (Portaria 013/2018 ITEP) e TJRN",
+                "orgao": "PCRN (SISCERT) • Polícia Científica/ITEP-RN (Ofício 23/2026) • TJRN",
+                "canal": "100% ONLINE + PDF OFICIAL",
                 "custo": "Gratuito",
-                "validade_regra": "Emitir em jan/2027",
-                "url_primaria": "https://www.pci.rn.gov.br/",
-                "label_url_primaria": "Portal Polícia Científica RN (antigo ITEP)",
-                "url_secundaria": "https://www.policiacivil.rn.gov.br/",
-                "label_url_secundaria": "Portal Polícia Civil RN",
-                "resumo": "Peculiaridade oficial do RN: o antigo portal de antecedentes do ITEP/SESED foi desativado e a certificação estadual passou integralmente ao TJRN.",
+                "validade_regra": "Emitir em jan/2027 (SISCERT sai na hora)",
+                "url_primaria": "https://sinf2.policiacivil.rn.gov.br/siscert/Home/index",
+                "label_url_primaria": "Emitir Declaração Nominal PCRN (SISCERT)",
+                "url_secundaria": "https://www.pci.rn.gov.br/",
+                "label_url_secundaria": "Portal Polícia Científica RN (antigo ITEP)",
+                "resumo": "No RN, a PCRN emite Declaração Nominal imediata no SISCERT e a Polícia Científica disponibilizou Ofício Circular oficial citando a Portaria nº 013/2018-GDG-ITEP.",
                 "como_obter": (
-                    "ATENÇÃO A ESTA PECULIARIDADE DO RN: Por força constitucional e resolução conjunta no Estado do Rio Grande do Norte, "
-                    "a Polícia Científica (antigo ITEP-RN) e a Polícia Civil do RN deixaram de expedir Atestado de Antecedentes Criminais para fins civis, "
-                    "centralizando a certificação oficial de antecedentes estaduais no Tribunal de Justiça do RN (app Justiç@RN).\n"
-                    "COMO PROCEDER NO UPLOAD DA AVALIA:\n"
-                    "• Na Alínea 'g' (Antecedentes Policiais): mescle no mesmo PDF a Certidão da Polícia Federal (SINIC) + a Certidão Negativa de Antecedentes Criminais do TJRN (+ certidões das Polícias Civis de outros estados caso tenha morado fora do RN nos últimos 5 anos).\n"
-                    "• Na Alínea 'j' (Instituto de Identificação): caso tenha residido apenas no RN, anexe a Certidão de Antecedentes Criminais do TJRN acompanhada de breve folha de rosto informando a unificação oficial da emissão de antecedentes estaduais no TJRN (se morou em CE, PB ou PE, anexe obrigatoriamente o atestado da PEFOCE-CE, IPC-PB ou IITB-PE!)."
+                    "1) POLÍCIA CIVIL RN (ALÍNEA 'g'): Acesse o sistema SISCERT da PCRN ('sinf2.policiacivil.rn.gov.br/siscert/Home/index'), informe seu Nome e CPF e baixe na hora a Declaração Nominal oficial (Portaria Normativa nº 011/2014-GDG/PCRN) com código verificador.\n"
+                    "2) POLÍCIA CIENTÍFICA / ANTIGO ITEP-RN (ALÍNEA 'j'): Baixe diretamente aqui no módulo o PDF oficial do Ofício Circular nº 23/2026 (SEI 03910007.004724/2026-81), que transcreve a Portaria nº 013/2018-GDG-ITEP e a Portaria Conjunta nº 25/2024 do TJRN.\n"
+                    "3) COMO MONTAR OS PDFs NO UPLOAD DA AVALIA:\n"
+                    "• Alínea 'g': mescle Polícia Federal (SINIC) + Declaração SISCERT (PCRN) + Certidão Criminal/Auditoria Militar do TJRN (+ Certidão SEI da PMRN, se desejar).\n"
+                    "• Alínea 'j': mescle o Ofício Circular nº 23/2026 da PCIRN/ITEP (disponível para download abaixo) + a Certidão Negativa de Antecedentes Criminais do TJRN."
                 ),
-                "alerta": "O antigo link 'www8.defesasocial.rn.gov.br/antecedentes' não existe mais; não caia em sites terceiros pagos prometendo atestado do ITEP-RN.",
+                "alerta": "Não pague sites terceiros: tanto a Declaração da PCRN no SISCERT quanto a Certidão do TJRN e o Ofício Circular do ITEP/PCIRN são 100% gratuitos.",
             },
             {
                 "id": "rn_protesto_interdicao_extrajudicial",
@@ -561,9 +572,9 @@ DADOS_ESTADOS_IS = {
                 "custo": "Gratuito online / Taxa presencial no IPC",
                 "validade_regra": "Verificar validade impressa (30 a 90 dias)",
                 "url_primaria": "https://www.policiacivil.pb.gov.br/",
-                "label_url_primaria": "Portal Polícia Civil da Paraíba",
-                "url_secundaria": "https://www.paraiba.pb.gov.br/",
-                "label_url_secundaria": "Portal da Cidadania PB (Casas da Cidadania)",
+                "label_url_primaria": "Portal Polícia Civil / IPC da Paraíba",
+                "url_secundaria": None,
+                "label_url_secundaria": None,
                 "resumo": "Certidão policial e do Instituto de Identificação da Paraíba gerida pela Gerência Operacional de Identificação Civil e Criminal (GEICC/IPC).",
                 "como_obter": (
                     "1) Verifique a solicitação digital pelos serviços de Antecedentes Criminais no portal da Polícia Civil / Governo da Paraíba.\n"
@@ -675,8 +686,8 @@ DADOS_ESTADOS_IS = {
                 "validade_regra": "Emitir até 90 dias do envio",
                 "url_primaria": "https://certidoesunificadas.app.tjpe.jus.br/",
                 "label_url_primaria": "Certidão Criminal/Militar (TJPE)",
-                "url_secundaria": "https://www.corregedoria.sds.pe.gov.br/",
-                "label_url_secundaria": "Corregedoria Geral SDS-PE (Servidores)",
+                "url_secundaria": "https://www.sds.pe.gov.br/",
+                "label_url_secundaria": "Portal SDS-PE (Corregedoria / Serviços)",
                 "resumo": "Comprovação militar estadual em Pernambuco para candidatos civis (via TJPE) e militares/policiais (via Corregedoria Geral da SDS-PE / PMPE).",
                 "como_obter": (
                     "• CANDIDATOS CIVIS: A certidão criminal unificada do TJPE abrange a Vara da Justiça Militar Estadual de Pernambuco; some-a à certidão federal do STM e à Declaração da Alínea 'l'.\n"

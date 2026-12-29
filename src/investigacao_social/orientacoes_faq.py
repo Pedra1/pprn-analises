@@ -102,10 +102,11 @@ FAQ_INVESTIGACAO_SOCIAL = [
         "categoria": "Peculiaridades Estaduais (RN, CE, PB e PE)",
         "pergunta": "5. No Rio Grande do Norte o antigo ITEP-RN (Polícia Científica) e a Polícia Civil não emitem mais Atestado de Antecedentes. O que anexo nas alíneas 'g' e 'j'?",
         "resposta": (
-            "Exatamente: no Estado do RN, tanto a Polícia Científica (`pci.rn.gov.br`, antigo ITEP) quanto a Polícia Civil (`policiacivil.rn.gov.br`) encerraram há anos a expedição de Atestado de Antecedentes Criminais para fins civis, "
-            "pois o Estado unificou oficialmente essa certificação no **Tribunal de Justiça do RN (TJRN — aplicativo Justiç@RN)**.\n\n"
-            "- **Se você residiu apenas no RN nos últimos 5 anos:** Na **Alínea `g`**, junte no PDF a Certidão de Antecedentes da Polícia Federal (SINIC) + a Certidão Negativa Criminal/Auditoria Militar do TJRN. "
-            "Na **Alínea `j`**, anexe a Certidão Negativa de Antecedentes Criminais do TJRN (se quiser blindagem extra, adicione uma folha simples no topo do PDF informando que, no âmbito do RN, a certificação oficial de antecedentes criminais foi unificada no TJRN).\n"
+            "Exatamente: no Estado do RN, tanto a Polícia Científica (`pci.rn.gov.br`, antigo ITEP — Portaria nº 013/2018-GDG-ITEP) quanto a Polícia Civil (Portaria nº 011/2014-GDG/PCRN) "
+            "encerraram a expedição de Atestado de Antecedentes Criminais para fins civis, centralizando a certidão estadual no **Tribunal de Justiça do RN (TJRN — Portaria Conjunta nº 25/2024)**.\n\n"
+            "- **Se você residiu apenas no RN nos últimos 5 anos:**\n"
+            "  - **Alínea `g`:** Emite na hora a **Declaração Nominal oficial da PCRN** no sistema **SISCERT** (`https://sinf2.policiacivil.rn.gov.br/siscert/Home/index`) e mescle no PDF com a Certidão da **Polícia Federal (SINIC)** e a Certidão Criminal/Auditoria Militar do **TJRN**.\n"
+            "  - **Alínea `j`:** Baixe aqui no painel o PDF oficial do **Ofício Circular nº 23/2026 da Polícia Científica/ITEP-RN** (que transcreve a **Portaria nº 013/2018-GDG-ITEP**) e mescle com a Certidão Negativa de Antecedentes Criminais do **TJRN**.\n"
             "- **Se você residiu em CE, PB ou PE:** Nesses três estados os Institutos de Identificação (**PEFOCE-CE**, **IPC-PB** e **IITB/SDS-PE**) continuam emitindo normalmente o atestado próprio — então você **deve obrigatoriamente** anexá-los!"
         ),
     },
@@ -115,7 +116,8 @@ FAQ_INVESTIGACAO_SOCIAL = [
         "resposta": (
             "As Polícias Militares estaduais (PMRN, PMCE, PMPB, PMPE) **não possuem banco de dados de antecedentes criminais de cidadãos civis**, pois sua competência disciplinar restringe-se aos militares estaduais.\n\n"
             "Para candidatos **civis**, a inexistência de crimes militares estaduais é comprovada oficialmente pela **Certidão Negativa da Justiça Militar Estadual (Vara da Auditoria Militar)** expedida gratuitamente pelo Tribunal de Justiça de cada estado "
-            "(TJRN via `Justiç@RN`, TJCE via `SIRECE`, TJPB via `CERTO` e TJPE via `Certidões Unificadas`), somada à **Declaração da Alínea `l`** (onde você declara não responder a inquérito policial militar).\n\n"
+            "(TJRN via `certidoes.tjrn.jus.br` / `Justiç@RN`, TJCE via `SIRECE`, TJPB via `CERTO` e TJPE via `Certidões Unificadas`), somada à **Declaração da Alínea `l`** (onde você declara não responder a inquérito policial militar).\n\n"
+            "**Blindagem extra opcional no RN:** Caso deseje também um documento nominal da própria **PMRN**, envie e-mail para `comandogeral@pm.rn.gov.br` anexando RG (frente e verso) e CPF utilizando o modelo pronto na aba **Gerador de Declarações → Requerimento PMRN (Alínea 'g')** — o Comando-Geral costuma responder com uma Certidão oficial via SEI.\n\n"
             "Já se você **é ou foi policial/bombeiro militar** (ou servidor da segurança no Ceará/Pernambuco), deve obrigatoriamente anexar também a certidão negativa disciplinar da respectiva Corregedoria (**DP/Corregedoria PMRN**, **CGD-CE**, **Corregedoria PMPB** ou **Corregedoria Geral SDS-PE**)."
         ),
     },
