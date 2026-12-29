@@ -61,6 +61,47 @@ def render_aba_guia_edital():
             st.checkbox("Celular desligado com todos os alarmes desativados antes de ingressar no prédio (Item 19.1.5)", key="ck_ed_7")
             st.checkbox("Descanso adequado na véspera (7h–8h de sono) sem álcool ou automedicação sedativa", key="ck_ed_8")
 
+    with st.expander("Conferência do Exame Toxicológico (Item 16.2)", expanded=True):
+        tx1, tx2 = st.columns([1.2, 1.8])
+        with tx1:
+            data_coleta = st.date_input(
+                "Data da coleta no laboratório:",
+                value=hoje,
+                format="DD/MM/YYYY",
+                key="psico_tox_coleta",
+            )
+            dias_ate_entrega = (DATA_APLICACAO_PSICO - data_coleta).days
+            if dias_ate_entrega < 0:
+                st.error(f"A data informada ({data_coleta.strftime('%d/%m/%Y')}) é posterior à entrega em 17/01/2027.")
+            elif dias_ate_entrega < 10:
+                st.warning(
+                    f"Coleta a {dias_ate_entrega} dia(s) da entrega (17/01/2027). "
+                    "O laudo costuma levar de 5 a 12 dias úteis — confirme o prazo de liberação com o laboratório."
+                )
+            elif dias_ate_entrega > 90:
+                st.warning(
+                    f"Coleta com {dias_ate_entrega} dias de antecedência de 17/01/2027. "
+                    "Confira no edital se o laudo permanece dentro da janela aceita na data da entrega."
+                )
+            else:
+                st.success(
+                    f"Margem de {dias_ate_entrega} dias até 17/01/2027. "
+                    "Verifique apenas se a janela mínima analisada é de 180 dias."
+                )
+        with tx2:
+            st.markdown(
+                """
+                <div style="font-size:0.83rem; color:#334155; line-height:1.55; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:0.75rem 0.95rem;">
+                    <strong>Pontos para conferir ao retirar o envelope no laboratório:</strong><br>
+                    1. Janela mínima de detecção de <strong>180 dias</strong> (cabelo, pelos ou unhas).<br>
+                    2. Acreditação <strong>ISO/IEC 17025</strong> impressa no corpo do laudo.<br>
+                    3. Cadeia de custódia completa com nome completo, CPF e data da coleta sem erro de digitação.<br>
+                    4. <strong>Envelope opaco lacrado</strong> (não abra o envelope antes da entrega na sala em 17/01/2027).
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
     st.markdown("##### Cronograma Oficial Retificado (Anexo III)")
     df_crono = pd.DataFrame([
         {

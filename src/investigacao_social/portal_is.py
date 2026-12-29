@@ -99,6 +99,8 @@ def render_portal_investigacao_social(secao_ativa: str = "checklist"):
             ):
                 if not ativo:
                     st.session_state["is_secao_ativa"] = sid
+                    st.session_state["_last_qp_secao_is"] = sid
+                    st.query_params["secao"] = sid
                     st.rerun()
             cor_barra = "#1d4ed8" if ativo else "transparent"
             st.markdown(

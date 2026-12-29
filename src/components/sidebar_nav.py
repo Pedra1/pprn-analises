@@ -43,6 +43,19 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
     secao_psico = st.session_state.setdefault("psico_secao_ativa", "baterias")
     secao_is = st.session_state.setdefault("is_secao_ativa", "checklist")
 
+    # Deep-link por ?secao=... na URL (sincronizado na primeira visita ou troca de link)
+    secao_qp = str(st.query_params.get("secao", "")).strip().lower()
+    ids_psico = {s[0] for s in SECOES_PSICO}
+    ids_is = {s[0] for s in SECOES_IS}
+    if em_psico and secao_qp in ids_psico and st.session_state.get("_last_qp_secao_psico") != secao_qp:
+        st.session_state["psico_secao_ativa"] = secao_qp
+        st.session_state["_last_qp_secao_psico"] = secao_qp
+        secao_psico = secao_qp
+    elif em_is and secao_qp in ids_is and st.session_state.get("_last_qp_secao_is") != secao_qp:
+        st.session_state["is_secao_ativa"] = secao_qp
+        st.session_state["_last_qp_secao_is"] = secao_qp
+        secao_is = secao_qp
+
     hoje = datetime.date.today()
     dias_prova = (DATA_APLICACAO_PSICO - hoje).days
     dias_conv = (DATA_CONVOCACAO_PSICO - hoje).days
@@ -74,6 +87,8 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
         ):
             if not em_resultados:
                 st.query_params["modulo"] = "resultados"
+                if "secao" in st.query_params:
+                    del st.query_params["secao"]
                 st.rerun()
 
         if st.button(
@@ -84,6 +99,9 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
         ):
             if not em_psico:
                 st.query_params["modulo"] = "psicotecnico"
+                if "inscricao" in st.query_params:
+                    del st.query_params["inscricao"]
+                st.query_params["secao"] = st.session_state.get("psico_secao_ativa", "baterias")
                 st.rerun()
 
         if st.button(
@@ -94,6 +112,9 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
         ):
             if not em_is:
                 st.query_params["modulo"] = "investigacao"
+                if "inscricao" in st.query_params:
+                    del st.query_params["inscricao"]
+                st.query_params["secao"] = st.session_state.get("is_secao_ativa", "checklist")
                 st.rerun()
 
         if em_psico:
@@ -110,6 +131,8 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
                 ):
                     if secao_psico != sec_id:
                         st.session_state["psico_secao_ativa"] = sec_id
+                        st.session_state["_last_qp_secao_psico"] = sec_id
+                        st.query_params["secao"] = sec_id
                         st.rerun()
 
             hist_len = len(st.session_state.get("psico_historico", []))
@@ -147,6 +170,8 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
                 ):
                     if secao_is != sec_id:
                         st.session_state["is_secao_ativa"] = sec_id
+                        st.session_state["_last_qp_secao_is"] = sec_id
+                        st.query_params["secao"] = sec_id
                         st.rerun()
 
             done_is = sum(1 for v in st.session_state.get("is_check_done", {}).values() if v)
@@ -186,18 +211,22 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
             if st.button("Checklist • Investigação Social", key="sb_jump_is_check", width="stretch"):
                 st.session_state["is_secao_ativa"] = "checklist"
                 st.query_params["modulo"] = "investigacao"
+                st.query_params["secao"] = "checklist"
                 st.rerun()
             if st.button("Guias RN, CE, PB e PE (IS)", key="sb_jump_is_ufs", width="stretch"):
                 st.session_state["is_secao_ativa"] = "estados"
                 st.query_params["modulo"] = "investigacao"
+                st.query_params["secao"] = "estados"
                 st.rerun()
             if st.button("Abrir Bateria Psicotécnica", key="sb_jump_bateria", width="stretch"):
                 st.session_state["psico_secao_ativa"] = "baterias"
                 st.query_params["modulo"] = "psicotecnico"
+                st.query_params["secao"] = "baterias"
                 st.rerun()
             if st.button("Catálogo de Testes Psico", key="sb_jump_catalogo", width="stretch"):
                 st.session_state["psico_secao_ativa"] = "catalogo"
                 st.query_params["modulo"] = "psicotecnico"
+                st.query_params["secao"] = "catalogo"
                 st.rerun()
 
     if em_is:

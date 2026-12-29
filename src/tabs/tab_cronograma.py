@@ -197,7 +197,7 @@ def render_tab_cronograma():
     dias_prox = info_crono["dias_proximo"]
     status_fase = info_crono["status_fase"]
 
-    st.subheader("📅 Cronograma Oficial de Execução do Concurso")
+    st.subheader("Cronograma Oficial de Execução do Concurso")
     st.caption("Tabela 2.1 – Policial Penal • Anexo III do Edital nº 002/2026 (Retificado pelo 1º Termo de Retificação em 17/11/2026 • SEAD/SEAP)")
 
     # Destaque em Tempo Real da Fase Atual

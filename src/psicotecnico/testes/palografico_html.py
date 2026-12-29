@@ -10,7 +10,7 @@ Estação do Teste Palográfico (Expressivo / Ritmo Psicomotor):
 
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
+from src.utils_ui import render_html_embed
 
 
 def calcular_metricas_ritmo(tempos: list[int]):
@@ -407,7 +407,7 @@ desenharModeloTopo();
 </body>
 </html>"""
 
-    components.html(html_fiscal, height=560, scrolling=False)
+    render_html_embed(html_fiscal, height=560, scrolling=False)
 
     st.markdown("**Calculadora de Produtividade & NOR (para folha em papel A4 com Lápis nº 2)**")
     cols_t = st.columns(5)

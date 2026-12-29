@@ -19,7 +19,7 @@ célula a célula e gravação automática no histórico do navegador (localStor
 
 import json
 import streamlit as st
-import streamlit.components.v1 as components
+from src.utils_ui import render_html_embed
 
 
 SUBTIPOS_ATENCAO_INFO = {
@@ -1108,7 +1108,7 @@ renderSheet();
 </html>"""
 
     html_app = html_template.replace("__CFG_JSON__", config_js)
-    components.html(html_app, height=695, scrolling=True)
+    render_html_embed(html_app, height=695, scrolling=True)
     render_barra_sincronizacao(
         key_prefix=key_prefix,
         tipo_esperado="ATENCAO",

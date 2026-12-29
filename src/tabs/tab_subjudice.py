@@ -13,8 +13,10 @@ from src.subjudice_logic import (
     construir_classificacao_combinada,
     simular_cenario_subjudice,
 )
+from src.utils_ui import safe_fragment
 
 
+@safe_fragment
 def render_tab_subjudice(df_base):
     """Renderiza a aba dedicada aos candidatos com convocação ou deferimento Sub Judice."""
 
@@ -563,9 +565,9 @@ def _render_classificacao_combinada(df_base):
     n_sj_amp = int((df_base["Is_Sub_Judice"].fillna(False) & (~df_base["Cota_Etnico_Racial"].fillna(False)) & (~df_base["Cota_PCD"].fillna(False))).sum())
 
     tab_comb_etn, tab_comb_pcd, tab_comb_amp = st.tabs([
-        f"🧑🏿 Cota Étnico-Racial + {n_sj_etn} Sub Judice",
-        f"♿ Cota PCD + {n_sj_pcd} Sub Judice",
-        f"🏛️ Ampla Concorrência + {n_sj_amp} Sub Judice",
+        f"Cota Étnico-Racial + {n_sj_etn} Sub Judice",
+        f"Cota PCD + {n_sj_pcd} Sub Judice",
+        f"Ampla Concorrência + {n_sj_amp} Sub Judice",
     ])
 
     with tab_comb_etn:

@@ -7,11 +7,13 @@ import pandas as pd
 import streamlit as st
 from src.config import TOTAL_AMPLA_FMT, TOTAL_CONVOCADOS_SUB_JUDICE, TOTAL_CONVOCADOS_TAF_OFICIAL
 from src.data_loader import normalizar_texto, carregar_bytes_excel
+from src.utils_ui import safe_fragment
 
 
+@safe_fragment
 def render_tab_listas(df_base):
     """Renderiza a aba de listas oficiais definitivas e downloads das relações."""
-    st.subheader("📋 Listas e Editais Oficiais da Banca • Convocação para o TAF (Atualizado em 20/12/2026)")
+    st.subheader("Listas e Editais Oficiais da Banca • Convocação para o TAF (Atualizado em 20/12/2026)")
 
     # Publicações Oficiais Mais Recentes (Dezembro de 2026)
     st.markdown(f"""<div class="card bg-primary-subtle border-start border-4 border-primary p-3 rounded-3 shadow-sm mb-3">

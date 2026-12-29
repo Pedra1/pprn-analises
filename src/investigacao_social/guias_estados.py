@@ -150,43 +150,43 @@ def render_secao_estados():
         unsafe_allow_html=True,
     )
 
-    t_rn, t_ce, t_pb, t_pe, t_comp = st.tabs([
-        "Rio Grande do Norte (RN)",
-        "Ceará (CE)",
-        "Paraíba (PB)",
-        "Pernambuco (PE)",
-        "Comparativo RN × CE × PB × PE",
-    ])
+    uf_qp = str(st.query_params.get("uf", "")).strip().upper()
+    mapa_tabs = [
+        ("RN", "Rio Grande do Norte (RN)"),
+        ("CE", "Ceará (CE)"),
+        ("PB", "Paraíba (PB)"),
+        ("PE", "Pernambuco (PE)"),
+        ("COMP", "Comparativo RN × CE × PB × PE"),
+    ]
+    if uf_qp in ("RN", "CE", "PB", "PE"):
+        mapa_tabs.sort(key=lambda item: 0 if item[0] == uf_qp else 1)
 
-    with t_rn:
-        _render_painel_uf("RN")
-    with t_ce:
-        _render_painel_uf("CE")
-    with t_pb:
-        _render_painel_uf("PB")
-    with t_pe:
-        _render_painel_uf("PE")
-    with t_comp:
-        st.markdown("##### Matriz Comparativa de Órgãos Emissores e Peculiaridades (RN, CE, PB e PE)")
-        st.dataframe(pd.DataFrame(QUADRO_COMPARATIVO_ESTADOS), width="stretch", hide_index=True)
+    tabs = st.tabs([lbl for _, lbl in mapa_tabs])
+    for tab_obj, (codigo, _) in zip(tabs, mapa_tabs):
+        with tab_obj:
+            if codigo != "COMP":
+                _render_painel_uf(codigo)
+                continue
+            st.markdown("##### Matriz Comparativa de Órgãos Emissores e Peculiaridades (RN, CE, PB e PE)")
+            st.dataframe(pd.DataFrame(QUADRO_COMPARATIVO_ESTADOS), width="stretch", hide_index=True)
 
-        st.markdown(
-            """
-            <div class="ws-panel" style="margin-top:0.75rem;">
-                <div class="ws-panel-header">
-                    <span class="ws-panel-title">Protocolo Prático quando o Site Online Bloqueia por Homônimo ou RG de Outra UF</span>
-                    <span class="ws-code">PLANO DE CONTINGÊNCIA</span>
+            st.markdown(
+                """
+                <div class="ws-panel" style="margin-top:0.75rem;">
+                    <div class="ws-panel-header">
+                        <span class="ws-panel-title">Protocolo Prático quando o Site Online Bloqueia por Homônimo ou RG de Outra UF</span>
+                        <span class="ws-code">PLANO DE CONTINGÊNCIA</span>
+                    </div>
+                    <div style="font-size:0.83rem; color:#334155; line-height:1.6;">
+                        <strong>1. Teste todas as emissões gratuitas imediatamente:</strong> Se o seu nome tiver homônimo em algum Tribunal de Justiça,
+                        a emissão automática é bloqueada e a certidão passa para conferência manual de servidor (prazo médio de 2 a 7 dias úteis).<br>
+                        <strong>2. Morou em CE, PB ou PE, mas seu RG foi emitido em outro estado:</strong> Os sistemas online da
+                        <strong>SSPDS/PEFOCE-CE</strong> e da <strong>SDS/IITB-PE</strong> validam o dígito da carteira local. Sem RG daquele estado,
+                        você precisará solicitar presencialmente (Vapt Vupt/PEFOCE no CE; Expresso Cidadão/IITB em PE; Casa da Cidadania/IPC na PB) ou via canal oficial de identificação criminal.<br>
+                        <strong>3. Morou em mais de uma cidade/estado nos últimos 5 anos:</strong> Como o formulário da banca Avalia disponibiliza um campo de upload PDF por alínea,
+                        <strong>unifique todas as certidões referentes àquela mesma alínea em um único arquivo PDF multipágina</strong>, na ordem cronológica das residências declaradas na Alínea <code>m</code>, garantindo que o PDF final abra sem senha.
+                    </div>
                 </div>
-                <div style="font-size:0.83rem; color:#334155; line-height:1.6;">
-                    <strong>1. Teste todas as emissões gratuitas imediatamente:</strong> Se o seu nome tiver homônimo em algum Tribunal de Justiça,
-                    a emissão automática é bloqueada e a certidão passa para conferência manual de servidor (prazo médio de 2 a 7 dias úteis).<br>
-                    <strong>2. Morou em CE, PB ou PE, mas seu RG foi emitido em outro estado:</strong> Os sistemas online da
-                    <strong>SSPDS/PEFOCE-CE</strong> e da <strong>SDS/IITB-PE</strong> validam o dígito da carteira local. Sem RG daquele estado,
-                    você precisará solicitar presencialmente (Vapt Vupt/PEFOCE no CE; Expresso Cidadão/IITB em PE; Casa da Cidadania/IPC na PB) ou via canal oficial de identificação criminal.<br>
-                    <strong>3. Morou em mais de uma cidade/estado nos últimos 5 anos:</strong> Como o formulário da banca Avalia disponibiliza um campo de upload PDF por alínea,
-                    <strong>unifique todas as certidões referentes àquela mesma alínea em um único arquivo PDF multipágina</strong>, na ordem cronológica das residências declaradas na Alínea <code>m</code>, garantindo que o PDF final abra sem senha.
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+                """,
+                unsafe_allow_html=True,
+            )

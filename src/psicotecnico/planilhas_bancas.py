@@ -11,7 +11,7 @@ e Mapeamento de Testes por Banca Examinadora:
 import random
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
+from src.utils_ui import render_html_embed
 
 
 PARAMETROS_TEMPOS_MEDIAS = [
@@ -405,7 +405,7 @@ buildTable();
 </script>
 </body>
 </html>"""
-    components.html(html_code, height=620, scrolling=False)
+    render_html_embed(html_code, height=620, scrolling=False)
 
 
 def render_secao_planilhas_bancas():

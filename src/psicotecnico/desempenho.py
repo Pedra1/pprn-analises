@@ -7,7 +7,7 @@ import json
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
+from src.utils_ui import render_html_embed
 
 
 def render_aba_desempenho():
@@ -185,7 +185,7 @@ render();
 </body>
 </html>"""
 
-    components.html(html_auto_dash, height=580, scrolling=True)
+    render_html_embed(html_auto_dash, height=580, scrolling=True)
 
     # Histórico adicional sincronizado na sessão Python (Baterias Sequenciais & Palográfico)
     hist = st.session_state.setdefault("psico_historico", [])

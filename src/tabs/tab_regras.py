@@ -31,7 +31,7 @@ from src.config import (
 
 def render_tab_regras():
     """Renderiza a aba de regras do edital, resultados definitivos e cortes do TAF."""
-    st.subheader("🎯 Regras Oficiais do Edital, Resultados Definitivos e Cortes do TAF (Atualizado em 20/12/2026)")
+    st.subheader("Regras Oficiais do Edital, Resultados Definitivos e Cortes do TAF (Atualizado em 20/12/2026)")
 
     st.markdown(f"""<div class="card bg-success-subtle border-start border-4 border-success p-3 rounded-3 shadow-sm mb-3">
     <div class="d-flex align-items-center gap-2 mb-1 fw-bold text-success-emphasis text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.04em;">
@@ -47,7 +47,7 @@ def render_tab_regras():
     </div>
     </div>""".replace(",", "."), unsafe_allow_html=True)
 
-    st.markdown("#### 📊 Estatísticas Definitivas da Heteroidentificação & Perícia PCD (Pós-Recursos)")
+    st.markdown("#### Estatísticas Definitivas da Heteroidentificação e Perícia PCD (Pós-Recursos)")
     st.caption("Dados oficiais consolidados a partir dos Anexos I, II e Único publicados em 04 de novembro de 2026:")
 
     col_h1, col_h2, col_h3, col_h4 = st.columns(4)

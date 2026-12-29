@@ -228,6 +228,81 @@ def render_secao_baterias():
             _executar_etapa_ativa(active_k)
             return
 
+    # Sugestão direta de próximo treino com base no histórico da sessão
+    hist_sessao = st.session_state.get("psico_historico", [])
+    with st.container(border=True):
+        if not hist_sessao:
+            sg1, sg2 = st.columns([3.2, 1.3], vertical_alignment="center")
+            with sg1:
+                st.markdown(
+                    """
+                    <div style="font-size:0.86rem; color:#0f172a; line-height:1.45;">
+                        <strong>Sugestão de treino rápido:</strong>
+                        comece pela <strong>BAT-03</strong> (18 min, 4 provas) para testar o ritmo de tela e cronômetro,
+                        ou avance direto para a <strong>BAT-01</strong> se quiser simular a sequência completa de sala.
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            with sg2:
+                if "expressa_diaria" in BATERIAS_PRESETS and st.button(
+                    "Iniciar BAT-03 (18 min)",
+                    key="btn_quick_start_bat03",
+                    type="primary",
+                    width="stretch",
+                ):
+                    preset_q = BATERIAS_PRESETS["expressa_diaria"]
+                    st.session_state["psico_bateria_padrao_ativa"] = {
+                        "nome": preset_q["nome"],
+                        "corte_percentil": preset_q["corte_percentil"],
+                        "etapas": [dict(e) for e in preset_q["etapas"]],
+                        "etapa_idx": 0,
+                        "resultados": [],
+                        "seed_base": random.randint(100000, 9999999),
+                    }
+                    st.rerun()
+        else:
+            eixos_alvo = [
+                ("CAPACIDADE ATENCIONAL", ("atencao", "concentrada"), "Atenção Concentrada (BPA-2)"),
+                ("INTELIGÊNCIA GERAL", ("raciocinio_nv", "g38"), "G-38 Matrizes Não-Verbais"),
+                ("MEMÓRIA", ("memoria", "mvr_faces"), "MVR Memória de Faces"),
+                ("PERSONALIDADE", ("personalidade", "ic_pprn"), "Inventário PPRN (Tabela 15.1)"),
+            ]
+            notas_por_eixo: dict[str, list[float]] = {}
+            for reg in hist_sessao:
+                cat = str(reg.get("categoria", "")).upper()
+                pct_val = float(reg.get("percentil", 0) or 0)
+                for nome_eixo, _, _ in eixos_alvo:
+                    if nome_eixo.split()[0] in cat:
+                        notas_por_eixo.setdefault(nome_eixo, []).append(pct_val)
+            nao_praticados = [e for e in eixos_alvo if e[0] not in notas_por_eixo]
+            if nao_praticados:
+                alvo_eixo, alvo_preset, alvo_label = nao_praticados[0]
+                motivo = f"eixo ainda não praticado nesta sessão ({alvo_eixo.title()})"
+            else:
+                alvo_eixo, alvo_preset, alvo_label = min(
+                    eixos_alvo,
+                    key=lambda e: sum(notas_por_eixo[e[0]]) / len(notas_por_eixo[e[0]]),
+                )
+                media_eixo = sum(notas_por_eixo[alvo_eixo]) / len(notas_por_eixo[alvo_eixo])
+                motivo = f"menor média até agora em {alvo_eixo.title()} (P{media_eixo:.0f})"
+            sg1, sg2 = st.columns([3.2, 1.3], vertical_alignment="center")
+            with sg1:
+                st.markdown(
+                    f"""
+                    <div style="font-size:0.86rem; color:#0f172a; line-height:1.45;">
+                        <strong>Próximo treino sugerido:</strong>
+                        {alvo_label} — {motivo}.
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            with sg2:
+                if st.button("Abrir no Catálogo", key="btn_quick_go_cat", width="stretch"):
+                    st.session_state["psico_catalogo_preset"] = alvo_preset
+                    st.session_state["psico_secao_ativa"] = "catalogo"
+                    st.rerun()
+
     modo = st.radio(
         "Modo de bateria:",
         options=["Baterias Estruturadas (Prontas para Iniciar)", "Montar Bateria Sob Medida"],

@@ -4,7 +4,7 @@ pareadas diretamente com os simuladores nativos cronometrados equivalentes da es
 """
 
 import streamlit as st
-import streamlit.components.v1 as components
+from src.utils_ui import render_html_embed
 
 
 WORDWALL_CATALOGO = [
@@ -252,7 +252,7 @@ def render_secao_wordwall():
                 <iframe src="{embed_u}" width="100%" height="560" style="border:0; background:#ffffff; display:block;" frameborder="0" allowfullscreen></iframe>
             </div>
             """
-            components.html(html_frame, height=605, scrolling=False)
+            render_html_embed(html_frame, height=605, scrolling=False)
         else:
             st.warning(
                 f"O link externo de **{item_sel['codigo']}** retornou erro 404 (atividade removida ou privada no Wordwall). "

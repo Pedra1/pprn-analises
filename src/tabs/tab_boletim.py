@@ -22,14 +22,23 @@ from src.config import (
     MEDIAS_DISCIPLINAS
 )
 from src.data_loader import normalizar_texto
+from src.utils_ui import safe_fragment
 
 
 def limpar_termo_busca():
     st.session_state["termo_busca_input"] = ""
+    if "inscricao" in st.query_params:
+        del st.query_params["inscricao"]
 
 
+@safe_fragment
 def render_tab_boletim(df_base, mapa_inscricoes):
     """Renderiza a aba de boletim individual com busca refinada e análise de desempenho."""
+    insc_qp = str(st.query_params.get("inscricao", "")).strip()
+    if insc_qp and not st.session_state.get("_insc_qp_applied"):
+        st.session_state["_insc_qp_applied"] = True
+        if not st.session_state.get("termo_busca_input"):
+            st.session_state["termo_busca_input"] = insc_qp
     st.markdown("""<div class="boletim-search-header no-print">
 <h3 class="search-title"><i class="bi bi-search"></i> Localize seu Desempenho e Resultado na Banca</h3>
 <p class="search-subtitle">Informe seu <strong>nome completo</strong> (ou parte dele) ou número de <strong>inscrição</strong> para abrir o boletim individual completo.</p>
@@ -341,12 +350,12 @@ Como candidato exclusivo de Ampla Concorrência, sua pontuação concorre direta
         st.markdown(header_print_html, unsafe_allow_html=True)
 
         # Barra de Ação de Impressão na Tela (oculta durante impressão)
-        action_bar_html = """<div class="no-print print-actions-bar">
-<div style="font-size: 0.88rem; color: #334155; font-weight: 500;">
-<span style="font-weight: 700; color: #0f172a;">📄 Boletim Oficial do Candidato</span> • Pronto para arquivamento ou apresentação.
+        action_bar_html = f"""<div class="no-print print-actions-bar">
+<div style="font-size: 0.86rem; color: #334155; font-weight: 500;">
+<span style="font-weight: 700; color: #0f172a;">Boletim Oficial do Candidato</span> • Link direto: <code style="font-size:0.78rem;">?modulo=resultados&amp;inscricao={inscricao}</code>
 </div>
 <button onclick="window.print()" class="btn-print-boletim" title="Salvar boletim completo em PDF ou imprimir sem menus do site">
-🖨️ Salvar em PDF / Imprimir <span style="font-size: 0.75rem; opacity: 0.85; margin-left: 4px; font-weight: 400;">(Ctrl + P)</span>
+Salvar em PDF / Imprimir <span style="font-size: 0.75rem; opacity: 0.85; margin-left: 4px; font-weight: 400;">(Ctrl + P)</span>
 </button>
 </div>"""
         st.html(action_bar_html, unsafe_allow_javascript=True)

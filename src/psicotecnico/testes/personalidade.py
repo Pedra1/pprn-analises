@@ -21,7 +21,7 @@ reproduzindo fielmente a mecânica psicométrica, digitação rápida em coluna 
 """
 
 import json
-import streamlit.components.v1 as components
+from src.utils_ui import render_html_embed
 
 from src.psicotecnico.testes.atencao_html import render_barra_sincronizacao
 
@@ -2070,7 +2070,7 @@ init();
 </html>"""
 
     html_app = html_template.replace("__CFG_JSON__", cfg_js)
-    components.html(html_app, height=690, scrolling=True)
+    render_html_embed(html_app, height=690, scrolling=True)
     render_barra_sincronizacao(
         key_prefix=key_prefix,
         tipo_esperado="PERSONALIDADE",

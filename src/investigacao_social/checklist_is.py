@@ -89,6 +89,15 @@ def render_secao_checklist():
     dias_fim = (DATA_FIM_ENVIO_IS - hoje).days
 
     st.session_state.setdefault("is_check_done", {})
+    if not st.session_state.get("is_check_hydrated"):
+        st.session_state["is_check_hydrated"] = True
+        qp_done = str(st.query_params.get("is_done", "")).strip()
+        if qp_done:
+            for raw_id in qp_done.split(","):
+                doc_id_qp = raw_id.strip()
+                if doc_id_qp:
+                    st.session_state["is_check_done"][doc_id_qp] = True
+                    st.session_state[f"ck_is_doc_{doc_id_qp}"] = True
 
     # Acesso rápido ao sistema oficial da banca Avalia e regras vitais de formato
     st.markdown(
@@ -372,3 +381,13 @@ def render_secao_checklist():
                         width="stretch",
                     )
             st.markdown('<div style="height:6px;"></div>', unsafe_allow_html=True)
+
+    # Sincroniza marcações com a URL (?is_done=...) para sobreviver a recarregamento/favoritos
+    marcados_ids = sorted(k for k, v in done_map.items() if v)
+    novo_qp_done = ",".join(marcados_ids)
+    atual_qp_done = str(st.query_params.get("is_done", ""))
+    if len(novo_qp_done) <= 1800 and novo_qp_done != atual_qp_done:
+        if novo_qp_done:
+            st.query_params["is_done"] = novo_qp_done
+        elif "is_done" in st.query_params:
+            del st.query_params["is_done"]

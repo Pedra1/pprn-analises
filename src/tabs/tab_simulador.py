@@ -7,10 +7,21 @@ import plotly.graph_objects as go
 import streamlit as st
 from src.data_loader import normalizar_texto
 from src.simulation import executar_simulacao_pos_bancas
+from src.utils_ui import safe_fragment
 
 
+@safe_fragment
 def render_tab_simulador(df_base, mapa_inscricoes):
     """Renderiza a aba de simuladores com projeção de CR em 4 anos e Monte Carlo de TAF/Recursos."""
+    df_sim_base = df_base
+    if "Status_TAF" in df_base.columns and (df_base["Status_TAF"].fillna("") == "APTO").any():
+        somente_aptos_taf = st.checkbox(
+            "Considerar apenas candidatos APTOS no TAF (resultado oficial integrado)",
+            value=False,
+            key="sim_filter_aptos_taf",
+        )
+        if somente_aptos_taf:
+            df_sim_base = df_base[df_base["Status_TAF"] == "APTO"].copy()
     st.markdown("""<div class="sim-banner">
     <span class="sim-badge"><i class="bi bi-sliders me-1"></i> SIMULADORES ESTRATÉGICOS • PPRN</span>
     <h2 class="hero-title mt-1 mb-2" style="font-size: 1.75rem;"><i class="bi bi-diagram-3-fill text-primary me-2"></i>Simulador de Convocação & Cenários do Concurso</h2>
@@ -20,12 +31,12 @@ def render_tab_simulador(df_base, mapa_inscricoes):
     </div>""", unsafe_allow_html=True)
 
     sim_subtab1, sim_subtab2 = st.tabs([
-        "🎯 Quantas Pessoas a Banca vai Chamar? (Validade de 4 Anos)",
-        "🏃‍♂️ Impacto dos Recursos & Reprovação no TAF"
+        "Projeção de Chamados (Validade de 4 Anos)",
+        "Impacto dos Recursos e Reprovação no TAF"
     ])
 
     with sim_subtab1:
-        st.markdown("#### 🎯 Projeção de Nomeações ao Longo da Validade (2+2 anos)")
+        st.markdown("#### Projeção de Nomeações ao Longo da Validade (2+2 anos)")
         st.caption("O edital prevê inicialmente **200 vagas imediatas**, mas historicamente concursos de segurança pública convocam turmas adicionais do Cadastro de Reserva.")
 
         col_sim_c1, col_sim_c2 = st.columns([1, 1])
@@ -221,7 +232,7 @@ Se o Estado chamar turmas extras até <strong>{total_necessario} convocados</str
             """, unsafe_allow_html=True)
 
         df_simulada, res_sim, novos_ampla, novos_etnico, novos_pcd = executar_simulacao_pos_bancas(
-            df_base,
+            df_sim_base,
             modo="real_bancas",
             taxa_reversao_etnico_pct=taxa_rev_etn,
             taxa_reversao_pcd_pct=taxa_rev_pcd,
@@ -229,7 +240,7 @@ Se o Estado chamar turmas extras até <strong>{total_necessario} convocados</str
         )
 
         st.write("---")
-        st.markdown("#### 📊 Impacto nas Vagas Imediatas e Linhas de Corte")
+        st.markdown("#### Impacto nas Vagas Imediatas e Linhas de Corte")
 
         sc1, sc2, sc3, sc4 = st.columns(4)
         with sc1:
@@ -299,12 +310,12 @@ Se o Estado chamar turmas extras até <strong>{total_necessario} convocados</str
         st.plotly_chart(fig_comp, width="stretch")
 
         # Detalhamento
-        st.markdown("#### 📋 Detalhamento dos Candidatos no Cenário Simulado")
+        st.markdown("#### Detalhamento dos Candidatos no Cenário Simulado")
         tab_sub1, tab_sub2, tab_sub3, tab_sub4 = st.tabs([
-            f"🏆 Entram nas Vagas da Geral ({len(novos_ampla)})",
-            f"🧑🏿 Entram nas Vagas da Cota ({len(novos_etnico)})",
-            f"♿ Entram nas Vagas PCD ({len(novos_pcd)})",
-            "🔍 Consultar Candidato na Simulação"
+            f"Vagas da Geral ({len(novos_ampla)})",
+            f"Vagas da Cota ({len(novos_etnico)})",
+            f"Vagas PCD ({len(novos_pcd)})",
+            "Consultar Candidato na Simulação"
         ])
 
         with tab_sub1:
