@@ -7,6 +7,7 @@ Gerador das 3 Declarações Obrigatórias (k, l, m) e Subaba de Orientações e 
 import datetime
 import streamlit as st
 
+from src.config import VISITANTES_UNICOS_TEXTO
 from src.investigacao_social.checklist_is import render_secao_checklist
 from src.investigacao_social.dados_is import DATA_FIM_ENVIO_IS, DATA_INICIO_ENVIO_IS
 from src.investigacao_social.declaracoes_is import render_secao_declaracoes
@@ -122,10 +123,10 @@ def render_portal_investigacao_social(secao_ativa: str = "checklist"):
         render_secao_checklist()
 
     st.markdown(
-        """
+        f"""
         <div class="ws-footer">
             <span><strong>PPRN • Central de Apoio à Investigação Social</strong> — Fonte: Item 17 do Edital nº 002/2026 (SEAD/SEAP-RN) e publicações oficiais do Instituto Avalia.</span>
-            <span>Confira sempre a autenticidade, legibilidade e ausência de senha em todos os PDFs na tela de protocolo da banca (Subitem 17.8).</span>
+            <span>{VISITANTES_UNICOS_TEXTO} • Confira sempre a autenticidade, legibilidade e ausência de senha em todos os PDFs (Subitem 17.8).</span>
         </div>
         """,
         unsafe_allow_html=True,

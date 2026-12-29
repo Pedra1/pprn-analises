@@ -4,6 +4,7 @@ Componente de Rodapé Institucional, Créditos e Acurácia Oficial.
 
 import streamlit as st
 from src.acuracia import obter_acuracia_site
+from src.config import VISITANTES_UNICOS_TEXTO
 
 
 def render_footer(metricas_acuracia=None):
@@ -32,7 +33,12 @@ def render_footer(metricas_acuracia=None):
             <span class="footer-sep">•</span>
             <span>Dados públicos oficiais e motor preditivo independente</span>
         </div>
-        <div>{badge_html}</div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span class="badge-pill-blue" style="margin-bottom:0;">
+                <i class="bi bi-people"></i> {VISITANTES_UNICOS_TEXTO}
+            </span>
+            {badge_html}
+        </div>
     </div>
     <div class="footer-bottom-row">
         Desenvolvido por <strong>Pedro Nildo</strong>

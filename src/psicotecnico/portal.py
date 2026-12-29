@@ -7,6 +7,7 @@ navbar lateral retrátil à esquerda da tela.
 import datetime
 import streamlit as st
 
+from src.config import VISITANTES_UNICOS_TEXTO
 from src.psicotecnico.bateria_engine import render_secao_baterias, render_secao_catalogo
 from src.psicotecnico.config_psico import DATA_APLICACAO_PSICO
 from src.psicotecnico.desempenho import render_aba_desempenho
@@ -89,10 +90,10 @@ def render_portal_psicotecnico(secao_ativa: str = "baterias"):
         render_secao_baterias()
 
     st.markdown(
-        """
+        f"""
         <div class="ws-footer">
             <span><strong>PPRN • Estação de Avaliação Psicológica</strong> — Plataforma gratuita e sem fins comerciais de apoio ao candidato.</span>
-            <span>Execução vetorial própria baseada nos paradigmas públicos da psicometria (Art. 8º, I e II, Lei nº 9.610/98).</span>
+            <span>{VISITANTES_UNICOS_TEXTO} • Execução vetorial própria baseada nos paradigmas públicos da psicometria (Art. 8º, I e II, Lei nº 9.610/98).</span>
         </div>
         """,
         unsafe_allow_html=True,
