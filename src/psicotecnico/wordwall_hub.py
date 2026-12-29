@@ -260,29 +260,26 @@ def render_secao_wordwall():
             )
 
     st.markdown("##### Índice Completo das 17 Atividades")
-    cols = st.columns(2)
-    for idx, it in enumerate(filtrados):
-        with cols[idx % 2]:
-            status_tag = (
-                '<span class="ws-code" style="background:#dcfce7;color:#14532d;">EMBED OK</span>'
-                if it.get("embed_url")
-                else '<span class="ws-code" style="background:#fee2e2;color:#991b1b;">USAR NATIVO</span>'
-            )
-            st.markdown(
-                f"""
-                <div class="ws-panel" style="padding:0.75rem 0.95rem; margin-bottom:0.55rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                        <div>
-                            <span class="ws-code">{it['codigo']}</span>
-                            <strong style="font-size:0.87rem; margin-left:6px; color:#0f172a;">{it['titulo']}</strong>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:6px;">
-                            {status_tag}
-                            <a href="{it['url']}" target="_blank" rel="noopener" style="font-size:0.76rem; font-weight:700; color:#2563eb; text-decoration:none;">↗</a>
-                        </div>
+    cards_html = []
+    for it in filtrados:
+        status_tag = (
+            '<span class="ws-code" style="background:#dcfce7;color:#14532d;">EMBED OK</span>'
+            if it.get("embed_url")
+            else '<span class="ws-code" style="background:#fee2e2;color:#991b1b;">USAR NATIVO</span>'
+        )
+        cards_html.append(
+            f"""<div class="ws-panel" style="padding:0.8rem 1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div>
+                        <span class="ws-code">{it['codigo']}</span>
+                        <strong style="font-size:0.87rem; margin-left:6px; color:#0f172a;">{it['titulo']}</strong>
                     </div>
-                    <div style="font-size:0.79rem; color:#475569; margin-top:4px;">{it['resumo']}</div>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        {status_tag}
+                        <a href="{it['url']}" target="_blank" rel="noopener" style="font-size:0.78rem; font-weight:700; color:#1d4ed8; text-decoration:none;">↗</a>
+                    </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                <div style="font-size:0.79rem; color:#475569; margin-top:5px; line-height:1.45;">{it['resumo']}</div>
+            </div>"""
+        )
+    st.markdown(f'<div class="ws-grid-2">{"".join(cards_html)}</div>', unsafe_allow_html=True)

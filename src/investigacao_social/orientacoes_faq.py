@@ -250,21 +250,18 @@ def render_secao_orientacoes():
 
     # As 6 Armadilhas que mais eliminam
     st.markdown("##### As 6 Armadilhas que Mais Eliminam Candidatos na Investigação Social")
-    cols_arm = st.columns(2)
-    for idx, (titulo, tag, texto) in enumerate(ARMADILHAS_CRITICAS_IS):
-        with cols_arm[idx % 2]:
-            st.markdown(
-                f"""
-                <div class="ws-panel" style="border-left: 4px solid #dc2626; min-height: 188px; padding: 0.85rem 1rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
-                        <strong style="font-size:0.9rem; color:#0f172a;">{titulo}</strong>
-                        <span class="ws-tag ws-tag-alert">{tag}</span>
-                    </div>
-                    <div style="font-size:0.81rem; color:#334155; line-height:1.52;">{texto}</div>
+    arm_html = []
+    for titulo, tag, texto in ARMADILHAS_CRITICAS_IS:
+        arm_html.append(
+            f"""<div class="ws-panel" style="border-left: 4px solid #dc2626; padding: 0.9rem 1.05rem;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                    <strong style="font-size:0.9rem; color:#0f172a;">{titulo}</strong>
+                    <span class="ws-tag ws-tag-alert">{tag}</span>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                <div style="font-size:0.81rem; color:#334155; line-height:1.52;">{texto}</div>
+            </div>"""
+        )
+    st.markdown(f'<div class="ws-grid-2">{"".join(arm_html)}</div>', unsafe_allow_html=True)
 
     # Central de Dúvidas Comuns (FAQ Interativo)
     st.markdown("##### Dúvidas Comuns dos Candidatos (FAQ Completo)")

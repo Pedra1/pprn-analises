@@ -237,49 +237,53 @@ def render_secao_baterias():
     )
 
     if modo.startswith("Baterias"):
-        cols = st.columns(2)
-        for idx, (pid, preset) in enumerate(BATERIAS_PRESETS.items()):
-            with cols[idx % 2]:
-                etapas_resumo = "".join(
-                    f"<div style='font-size:0.78rem;color:#334155;padding:2px 0;border-bottom:1px dashed #e2e8f0;'>"
-                    f"<code>{et['tempo_seg']//60}m{et['tempo_seg']%60:02d}s</code> — {et['titulo']}</div>"
-                    for et in preset["etapas"]
-                )
-                st.markdown(
-                    f"""
-                    <div class="ws-panel" style="min-height:280px;">
-                        <div class="ws-panel-header">
-                            <span class="ws-panel-title">{preset['nome']}</span>
-                            <span class="ws-code">{preset['codigo']}</span>
-                        </div>
-                        <div style="margin-bottom:6px;">
-                            <span class="ws-tag">{preset['tag']}</span>
-                            <span class="ws-tag">{preset['tempo_estimado']}</span>
-                            <span class="ws-tag">Corte P{preset['corte_percentil']}</span>
-                        </div>
-                        <p style="font-size:0.82rem; color:#475569; margin-bottom:8px; line-height:1.45;">{preset['descricao']}</p>
-                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:4px; padding:6px 9px; margin-bottom:6px;">
-                            {etapas_resumo}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-                if st.button(
-                    f"Iniciar {preset['codigo']} ({len(preset['etapas'])} provas)",
-                    key=f"btn_start_preset_{pid}",
-                    type="primary" if pid == "padrao_avalia" else "secondary",
-                    width="stretch",
-                ):
-                    st.session_state["psico_bateria_padrao_ativa"] = {
-                        "nome": preset["nome"],
-                        "corte_percentil": preset["corte_percentil"],
-                        "etapas": [dict(e) for e in preset["etapas"]],
-                        "etapa_idx": 0,
-                        "resultados": [],
-                        "seed_base": random.randint(100000, 9999999),
-                    }
-                    st.rerun()
+        preset_list = list(BATERIAS_PRESETS.items())
+        for row_start in range(0, len(preset_list), 2):
+            row_items = preset_list[row_start:row_start + 2]
+            cols = st.columns(2, gap="medium")
+            for col_idx, (pid, preset) in enumerate(row_items):
+                with cols[col_idx]:
+                    with st.container(border=True):
+                        etapas_resumo = "".join(
+                            f"<div class='eq-card-row'>"
+                            f"<code>{et['tempo_seg']//60}m{et['tempo_seg']%60:02d}s</code> — {et['titulo']}</div>"
+                            for et in preset["etapas"]
+                        )
+                        st.markdown(
+                            f"""
+                            <div class="eq-card-body">
+                                <div class="ws-panel-header">
+                                    <span class="ws-panel-title">{preset['nome']}</span>
+                                    <span class="ws-code">{preset['codigo']}</span>
+                                </div>
+                                <div style="margin-bottom:6px; display:flex; flex-wrap:wrap; gap:5px;">
+                                    <span class="ws-tag">{preset['tag']}</span>
+                                    <span class="ws-tag">{preset['tempo_estimado']}</span>
+                                    <span class="ws-tag">Corte P{preset['corte_percentil']}</span>
+                                </div>
+                                <p style="font-size:0.82rem; color:#475569; margin-bottom:10px; line-height:1.45;">{preset['descricao']}</p>
+                                <div class="eq-card-list">
+                                    {etapas_resumo}
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                        if st.button(
+                            f"Iniciar {preset['codigo']} ({len(preset['etapas'])} provas)",
+                            key=f"btn_start_preset_{pid}",
+                            type="primary" if pid == "padrao_avalia" else "secondary",
+                            width="stretch",
+                        ):
+                            st.session_state["psico_bateria_padrao_ativa"] = {
+                                "nome": preset["nome"],
+                                "corte_percentil": preset["corte_percentil"],
+                                "etapas": [dict(e) for e in preset["etapas"]],
+                                "etapa_idx": 0,
+                                "resultados": [],
+                                "seed_base": random.randint(100000, 9999999),
+                            }
+                            st.rerun()
         return
 
     # CONSTRUTOR LIVRE MULTI-PROVAS

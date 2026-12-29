@@ -502,57 +502,61 @@ def render_secao_planilhas_bancas():
             unsafe_allow_html=True,
         )
 
-        cols_b = st.columns(2)
-        for idx, b in enumerate(MAPEAMENTO_BANCAS):
-            with cols_b[idx % 2]:
-                st.markdown(
-                    f"""
-                    <div class="ws-panel" style="min-height:255px;">
-                        <div class="ws-panel-header">
-                            <span class="ws-panel-title">{b['banca']}</span>
-                        </div>
-                        <div style="font-size:0.76rem; color:#64748b; margin-bottom:6px;">
-                            <strong>Certames mapeados:</strong> {b['concursos']}
-                        </div>
-                        <div style="font-size:0.8rem; color:#1e293b; line-height:1.45; background:#f8fafc; border:1px solid #e2e8f0; border-radius:4px; padding:7px 9px;">
-                            <div><strong>Personalidade:</strong> {b['personalidade']}</div>
-                            <div style="margin-top:3px;"><strong>Raciocínio:</strong> {b['raciocinio']}</div>
-                            <div style="margin-top:3px;"><strong>Atenção & Memória:</strong> {b['atencao_memoria']}</div>
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-                if st.button(
-                    f"Simular Bateria • {b['banca'].split('(')[0].strip()} ({len(b['etapas_preset'])} provas)",
-                    key=f"btn_sim_banca_{b['id']}",
-                    type="primary" if idx == 0 else "secondary",
-                    width="stretch",
-                ):
-                    etapas = []
-                    for ordem, (tp, sub, tit, t_seg, q_it, comp) in enumerate(b["etapas_preset"], start=1):
-                        et = {
-                            "ordem": ordem,
-                            "tipo": tp,
-                            "subtipo": sub,
-                            "titulo": tit,
-                            "tempo_seg": t_seg,
-                            "qtd_itens": q_it,
-                            "permitir_anulacao": True,
-                            "competencia_edital": comp,
-                        }
-                        if tp == "memoria":
-                            tm = 60 if t_seg <= 180 else 120
-                            et["tempo_memo_seg"] = tm
-                            et["tempo_evoc_seg"] = max(60, t_seg - tm)
-                        etapas.append(et)
-                    st.session_state["psico_bateria_padrao_ativa"] = {
-                        "nome": b["banca"].split("(")[0].strip(),
-                        "corte_percentil": 30,
-                        "etapas": etapas,
-                        "etapa_idx": 0,
-                        "resultados": [],
-                        "seed_base": random.randint(100000, 9999999),
-                    }
-                    st.session_state["psico_secao_ativa"] = "baterias"
-                    st.rerun()
+        for row_start in range(0, len(MAPEAMENTO_BANCAS), 2):
+            row_items = MAPEAMENTO_BANCAS[row_start:row_start + 2]
+            cols_b = st.columns(2, gap="medium")
+            for col_idx, b in enumerate(row_items):
+                idx = row_start + col_idx
+                with cols_b[col_idx]:
+                    with st.container(border=True):
+                        st.markdown(
+                            f"""
+                            <div class="eq-card-body">
+                                <div class="ws-panel-header">
+                                    <span class="ws-panel-title">{b['banca']}</span>
+                                </div>
+                                <div style="font-size:0.76rem; color:#64748b; margin-bottom:8px;">
+                                    <strong>Certames mapeados:</strong> {b['concursos']}
+                                </div>
+                                <div class="eq-card-list" style="font-size:0.8rem; color:#1e293b; line-height:1.5;">
+                                    <div><strong>Personalidade:</strong> {b['personalidade']}</div>
+                                    <div style="margin-top:4px;"><strong>Raciocínio:</strong> {b['raciocinio']}</div>
+                                    <div style="margin-top:4px;"><strong>Atenção & Memória:</strong> {b['atencao_memoria']}</div>
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                        if st.button(
+                            f"Simular Bateria • {b['banca'].split('(')[0].strip()} ({len(b['etapas_preset'])} provas)",
+                            key=f"btn_sim_banca_{b['id']}",
+                            type="primary" if idx == 0 else "secondary",
+                            width="stretch",
+                        ):
+                            etapas = []
+                            for ordem, (tp, sub, tit, t_seg, q_it, comp) in enumerate(b["etapas_preset"], start=1):
+                                et = {
+                                    "ordem": ordem,
+                                    "tipo": tp,
+                                    "subtipo": sub,
+                                    "titulo": tit,
+                                    "tempo_seg": t_seg,
+                                    "qtd_itens": q_it,
+                                    "permitir_anulacao": True,
+                                    "competencia_edital": comp,
+                                }
+                                if tp == "memoria":
+                                    tm = 60 if t_seg <= 180 else 120
+                                    et["tempo_memo_seg"] = tm
+                                    et["tempo_evoc_seg"] = max(60, t_seg - tm)
+                                etapas.append(et)
+                            st.session_state["psico_bateria_padrao_ativa"] = {
+                                "nome": b["banca"].split("(")[0].strip(),
+                                "corte_percentil": 30,
+                                "etapas": etapas,
+                                "etapa_idx": 0,
+                                "resultados": [],
+                                "seed_base": random.randint(100000, 9999999),
+                            }
+                            st.session_state["psico_secao_ativa"] = "baterias"
+                            st.rerun()

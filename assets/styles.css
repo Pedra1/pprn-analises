@@ -1157,6 +1157,104 @@ button[data-testid="stSidebarCollapseButton"],
 }
 
 /* ==============================================================================
+   GRIDS DE ALTURA IGUAL & CARDS UNIFICADOS COM BOTÃO ALINHADO NA BASE
+   ============================================================================== */
+.ws-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 0.95rem;
+}
+
+.ws-grid-2 .ws-panel {
+    margin-bottom: 0 !important;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.eq-card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}
+
+.eq-card-list {
+    background: var(--pprn-surface-alt);
+    border: 1px solid var(--pprn-border);
+    border-radius: var(--pprn-radius-md);
+    padding: 0.5rem 0.7rem;
+}
+
+.eq-card-row {
+    font-size: 0.78rem;
+    color: var(--pprn-ink-soft) !important;
+    padding: 3.5px 0;
+    border-bottom: 1px dashed var(--pprn-border);
+    line-height: 1.4;
+}
+
+.eq-card-row:last-child {
+    border-bottom: none;
+}
+
+.eq-card-row code {
+    font-family: var(--pprn-mono);
+    font-size: 0.72rem;
+    color: var(--pprn-emerald-dark) !important;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 4px;
+    padding: 1px 5px;
+}
+
+/* Estica toda a cadeia flex de uma linha st.columns que contenha .eq-card-body */
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) {
+    align-items: stretch !important;
+    margin-bottom: 0.85rem !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) > [data-testid="stColumn"],
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) > [data-testid="column"] {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) [data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) [data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) [data-testid="stLayoutWrapper"],
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) [data-testid="stColumn"] > div,
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) [data-testid="column"] > div {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+}
+
+/* Card unificado com borda suave */
+[data-testid="stVerticalBlockBorderWrapper"]:has(.eq-card-body),
+[data-testid="stVerticalBlock"]:has(> .stElementContainer .eq-card-body) {
+    background: var(--pprn-surface) !important;
+    border-color: var(--pprn-border) !important;
+    border-radius: var(--pprn-radius-xl) !important;
+    box-shadow: var(--pprn-shadow-xs) !important;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"]:has(.eq-card-body) > div,
+[data-testid="stVerticalBlockBorderWrapper"]:has(.eq-card-body) [data-testid="stVerticalBlock"] {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+}
+
+/* Empurra o botão sempre para a base do card (alinhamento horizontal exato entre colunas) */
+[data-testid="stHorizontalBlock"]:has(.eq-card-body) .stElementContainer:has([data-testid="stButton"]) {
+    margin-top: auto !important;
+    padding-top: 0.7rem !important;
+}
+
+/* ==============================================================================
    CARD DO CANDIDATO, TAGS E BANNERS DE SIMULAÇÃO
    ============================================================================== */
 .candidate-card {
@@ -1430,6 +1528,10 @@ button[data-testid="stSidebarCollapseButton"],
     .kpi-grid-4 {
         grid-template-columns: 1fr;
         gap: 0.55rem;
+    }
+
+    .ws-grid-2 {
+        grid-template-columns: 1fr;
     }
 
     .stTabs [data-baseweb="tab-list"] {
