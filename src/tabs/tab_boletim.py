@@ -124,7 +124,7 @@ def render_tab_boletim(df_base, mapa_inscricoes):
 <div class="empty-icon-wrap"><i class="bi bi-person-vcard"></i></div>
 <h4 class="empty-title">Consulte seu Boletim Individual</h4>
 <p class="empty-subtitle">
-    Sincronizado com as convocações oficiais do TAF e editais Sub Judice até <strong>20/12/2026</strong>. Digite seu nome completo ou número de inscrição acima para acessar sua análise completa.
+    Sincronizado com o <strong>Resultado Preliminar do TAF (29/12/2026)</strong> e novas classificações pós-TAF (Sub Judice em tratamento separado). Digite seu nome completo ou número de inscrição acima para acessar sua análise completa.
 </p>
 <div class="empty-feature-grid">
     <div class="empty-feature-item">
@@ -439,29 +439,161 @@ Salvar em PDF / Imprimir <span style="font-size: 0.75rem; opacity: 0.85; margin-
         with c4:
             is_conv_oficial = bool(candidato_selecionado.get('Convocado_TAF_Oficial', False))
             mod_conv_val = str(candidato_selecionado.get('Modalidade_Convocacao_TAF', 'Não Convocado'))
+            status_taf_val = str(candidato_selecionado.get('Status_TAF', 'NAO_CONVOCADO')).upper()
             if is_sub_judice:
-                val_vagas = "Convocado TAF ⚖️"
+                val_vagas = f"TAF: {status_taf_val}" if status_taf_val != 'NAO_CONVOCADO' else "Convocado TAF"
                 color_vagas = "#4338ca"
-                sub_vagas = "⚖️ Sub Judice (Liminar)"
+                sub_vagas = "Sub Judice (análise separada)"
+            elif status_taf_val == 'APTO':
+                val_vagas = "APTO no TAF"
+                color_vagas = "#059669"
+                sub_vagas = f"Preliminar 29/12 • {mod_conv_val}"
+            elif status_taf_val == 'GESTANTE':
+                val_vagas = "GESTANTE (Art. 4º)"
+                color_vagas = "#0284c7"
+                sub_vagas = "TAF remarcado pós-gestação"
+            elif status_taf_val in ('INAPTO', 'AUSENTE'):
+                val_vagas = f"{status_taf_val} no TAF"
+                color_vagas = "#dc2626"
+                sub_vagas = "Recurso: 30 e 31/12/2026"
             elif is_conv_oficial:
-                val_vagas = "Convocado TAF 🏃"
-                color_vagas = "#198754"
-                sub_vagas = f"🎉 {mod_conv_val}"
+                val_vagas = "Convocado TAF"
+                color_vagas = "#059669"
+                sub_vagas = mod_conv_val
             else:
-                val_vagas = "Não Convocado ⚪"
-                color_vagas = "#6c757d"
+                val_vagas = "Não Convocado"
+                color_vagas = "#64748b"
                 sub_vagas = "Fora da linha de corte oficial"
             st.markdown(f"""<div class="stat-card">
-<div class="stat-label"><i class="bi bi-trophy text-warning me-1"></i> Situação Oficial TAF</div>
-<div class="stat-value" style="color: {color_vagas}; font-size: 1.35rem;">{val_vagas}</div>
-<div class="stat-sub text-secondary fw-bold">{sub_vagas}</div>
+<div class="stat-label"><i class="bi bi-trophy me-1"></i> Situação Oficial TAF</div>
+<div class="stat-value" style="color: {color_vagas} !important; font-size: 1.32rem !important;">{val_vagas}</div>
+<div class="stat-sub">{sub_vagas}</div>
 </div>""", unsafe_allow_html=True)
 
         st.write("")
 
-        # Projeção Preditiva pós-recursos e TAF (pré-computada)
-        with st.expander("🔮 Simulação de Desempenho nas Próximas Fases (TAF e Psicológico)", expanded=True):
-            st.caption("Cenário de projeção considerando as listas oficiais homologadas em 04/11 e atrito médio de 20% no TAF:")
+        # Bloco de destaque: Resultado Preliminar do TAF (29/12/2026) e Nova Classificação
+        sj_pdf_adapt = bool(candidato_selecionado.get('SJ_No_PDF_TAF', False))
+        ativo_pos_taf = bool(candidato_selecionado.get('Ativo_Pos_TAF', False))
+        if is_sub_judice:
+            cor_sj_st = "#059669" if status_taf_val == "APTO" else ("#dc2626" if status_taf_val in ("INAPTO", "AUSENTE") else "#4338ca")
+            st.markdown(f"""<div class="ws-panel" style="border-left: 4px solid #4338ca; background: #eef2ff; margin-bottom: 0.9rem;">
+<div class="ws-panel-header" style="border-bottom-color: #c7d2fe;">
+    <span class="ws-panel-title" style="color: #312e81 !important;">Resultado Preliminar do TAF (29/12/2026) — Tratamento Sub Judice</span>
+    <span class="ws-code" style="background:{cor_sj_st}; color:#ffffff !important;">{status_taf_val if status_taf_val != 'NAO_CONVOCADO' else 'SUB JUDICE'}</span>
+</div>
+<div style="font-size:0.86rem; color:#312e81; line-height:1.55;">
+    Candidato convocado por decisão judicial liminar. Sua classificação regular oficial permanece separada para preservar a ordem publicada pela banca.
+    Para visualizar sua <strong>posição combinada pós-TAF</strong> entre os candidatos ativos da sua modalidade, abra a aba <strong>Painel Sub Judice → Classificação Combinada</strong>.
+    {"<br><strong>Recurso administrativo:</strong> prazo de 30/12 (00h00) a 31/12/2026 (23h59) em avalia.org.br (vídeos de execução disponíveis no boletim do Avalia para inaptos)." if status_taf_val in ("INAPTO", "AUSENTE") else ""}
+</div>
+</div>""", unsafe_allow_html=True)
+        elif ativo_pos_taf:
+            pg_nova = candidato_selecionado.get('Pos_Geral_Pos_TAF')
+            gg_nova = candidato_selecionado.get('Ganho_Geral_Pos_TAF')
+            pe_nova = candidato_selecionado.get('Pos_Etnico_Pos_TAF')
+            ge_nova = candidato_selecionado.get('Ganho_Etnico_Pos_TAF')
+            pp_nova = candidato_selecionado.get('Pos_PCD_Pos_TAF')
+            gp_nova = candidato_selecionado.get('Ganho_PCD_Pos_TAF')
+            enq_vaga = str(candidato_selecionado.get('Modalidade_Vaga_Pos_TAF', 'Cadastro de Reserva Pós-TAF'))
+            em_vaga_imed = bool(candidato_selecionado.get('Vaga_Imediata_Pos_TAF', False))
+
+            nota_adapt_sj = (
+                "<div style='font-size:0.8rem; color:#4338ca; margin-top:8px;'>"
+                "<strong>Observação:</strong> Consta marcação <em>(Sub Judice)</em> no Anexo Único (adaptação/decisão de TAF), mantendo a classificação regular oficial preservada.</div>"
+                if sj_pdf_adapt else ""
+            )
+
+            badge_taf_cls = "badge-pill" if status_taf_val == "APTO" else "badge-pill-blue"
+            badge_taf_lbl = "APTO NO TAF • PRELIMINAR 29/12" if status_taf_val == "APTO" else "GESTANTE • TAF REMARCADO (ART. 4º)"
+
+            st.markdown(f"""<div class="ws-panel" style="border-left: 4px solid #059669; margin-bottom: 0.65rem;">
+<div class="ws-panel-header">
+    <span class="ws-panel-title">Nova Classificação Pós-TAF (Somente Regulares Ativos — 29/12/2026)</span>
+    <span class="{badge_taf_cls}" style="margin-bottom:0;">{badge_taf_lbl}</span>
+</div>
+<div style="font-size:0.83rem; color:#475569; line-height:1.45;">
+    Recalculada considerando apenas os <strong>1.590 candidatos regulares ativos</strong> (1.585 aptos + 5 gestantes), sem deslocamento por liminares Sub Judice.
+    {nota_adapt_sj}
+</div>
+</div>""", unsafe_allow_html=True)
+
+            pt1, pt2, pt3 = st.columns(3)
+            with pt1:
+                if pd.notna(pg_nova):
+                    pos_pre_taf = candidato_selecionado.get('Pos_Geral_Pre_TAF')
+                    pa_nova = candidato_selecionado.get('Pos_Ampla_Pos_TAF')
+                    ganho_g_txt = f"+{int(gg_nova)} no TAF" if int(gg_nova) > 0 else "0 no TAF"
+                    if pd.notna(pos_pre_taf) and int(pos_pre_taf) != pos_geral:
+                        sub_g = f"Pré-TAF: {int(pos_pre_taf)}º (Obj. {pos_geral}º) • Subiu {ganho_g_txt}"
+                    elif pd.notna(pos_pre_taf):
+                        sub_g = f"Pré-TAF: {int(pos_pre_taf)}º • Subiu {ganho_g_txt}"
+                    else:
+                        sub_g = f"Era {pos_geral}º • Subiu {ganho_g_txt}"
+                    if pd.notna(pa_nova) and nota_total >= 119:
+                        sub_g += f" • AC: {int(pa_nova)}º de 975"
+                    st.markdown(f"""<div class="stat-card kpi-accent-emerald">
+<div class="stat-label">Nova Posição Geral Pós-TAF</div>
+<div class="stat-value" style="color:#047857 !important;">{int(pg_nova)}º</div>
+<div class="stat-sub stat-sub-ok">{sub_g}</div>
+</div>""", unsafe_allow_html=True)
+            with pt2:
+                if pd.notna(pe_nova) and pd.notna(pp_nova):
+                    st.markdown(f"""<div class="stat-card kpi-accent-purple">
+<div class="stat-label">Novas Posições nas Cotas Pós-TAF</div>
+<div class="stat-value" style="font-size:1.25rem !important; color:#6d28d9 !important;">{int(pe_nova)}º Étn. • {int(pp_nova)}º PCD</div>
+<div class="stat-sub stat-sub-ok">Subiu +{int(ge_nova)} na Étnica (&ge;114) • +{int(gp_nova)} na PCD</div>
+</div>""", unsafe_allow_html=True)
+                elif pd.notna(pe_nova):
+                    pos_e_ant = candidato_selecionado.get('Nova_Pos_Lista_Etnico_Definitivo')
+                    ant_e_txt = f"Era {int(pos_e_ant)}º • " if pd.notna(pos_e_ant) else ""
+                    st.markdown(f"""<div class="stat-card kpi-accent-purple">
+<div class="stat-label">Nova Posição Cota Étnica Pós-TAF</div>
+<div class="stat-value" style="color:#6d28d9 !important;">{int(pe_nova)}º</div>
+<div class="stat-sub stat-sub-ok">{ant_e_txt}Subiu +{int(ge_nova)} no TAF (de 474 ativos &ge;114 pts)</div>
+</div>""", unsafe_allow_html=True)
+                elif pd.notna(pp_nova):
+                    pos_p_ant = candidato_selecionado.get('Nova_Pos_Lista_PCD_Definitivo')
+                    ant_p_txt = f"Era {int(pos_p_ant)}º • " if pd.notna(pos_p_ant) else ""
+                    extra_dual = " • Convocado pelo corte PCD (73 pts)" if (is_etnico and nota_total < 114) else ""
+                    st.markdown(f"""<div class="stat-card kpi-accent-emerald">
+<div class="stat-label">Nova Posição Cota PCD Pós-TAF</div>
+<div class="stat-value" style="color:#047857 !important;">{int(pp_nova)}º</div>
+<div class="stat-sub stat-sub-ok">{ant_p_txt}Subiu +{int(gp_nova)} no TAF (de 385 ativos){extra_dual}</div>
+</div>""", unsafe_allow_html=True)
+                else:
+                    st.markdown("""<div class="stat-card kpi-accent-blue">
+<div class="stat-label">Modalidade Pós-TAF</div>
+<div class="stat-value" style="font-size:1.25rem !important;">Ampla (AC)</div>
+<div class="stat-sub">975 regulares ativos habilitados (&ge;119 pts)</div>
+</div>""", unsafe_allow_html=True)
+            with pt3:
+                cor_v = "#047857" if em_vaga_imed else "#334155"
+                sub_v = "Dentro das 200 vagas imediatas atuais" if em_vaga_imed else "Aguarda nomeações do CR (4 anos)"
+                st.markdown(f"""<div class="stat-card {'kpi-accent-emerald' if em_vaga_imed else 'kpi-accent-blue'}">
+<div class="stat-label">Enquadramento (200 Vagas)</div>
+<div class="stat-value" style="font-size:1.08rem !important; color:{cor_v} !important;">{enq_vaga}</div>
+<div class="stat-sub">{sub_v}</div>
+</div>""", unsafe_allow_html=True)
+            st.write("")
+        elif status_taf_val in ("INAPTO", "AUSENTE"):
+            dica_video = (
+                " Os vídeos de execução dos exercícios estão disponíveis no <strong>Boletim de Desempenho do TAF</strong> em avalia.org.br (Art. 2º, parágrafo único)."
+                if status_taf_val == "INAPTO" else ""
+            )
+            st.markdown(f"""<div class="ws-panel" style="border-left: 4px solid #dc2626; background: #fef2f2; margin-bottom: 0.9rem;">
+<div class="ws-panel-header" style="border-bottom-color: #fecaca;">
+    <span class="ws-panel-title" style="color:#991b1b !important;">Resultado Preliminar do TAF (29/12/2026): {status_taf_val}</span>
+    <span class="ws-tag ws-tag-alert">RECURSO: 30 E 31/12/2026</span>
+</div>
+<div style="font-size:0.86rem; color:#7f1d1d; line-height:1.55;">
+    Prazo para recurso administrativo contra o resultado preliminar do TAF: <strong>00h00 de 30/12/2026 até 23h59 de 31/12/2026</strong> (horário de Brasília), exclusivamente em <code>www.avalia.org.br</code>.{dica_video}
+</div>
+</div>""", unsafe_allow_html=True)
+
+        # Projeção Preditiva legado pré-TAF (recolhida para não conflitar com o resultado real de 29/12)
+        with st.expander("Histórico: Projeção Preditiva Pré-TAF (Modelo de 04/11 — antes do resultado de 29/12)", expanded=False):
+            st.caption("Estimativa histórica calculada antes da divulgação do TAF de 29/12/2026 (atrito médio estimado de 20%). Consulte o quadro verde acima para a sua posição real pós-TAF.")
 
             col_sim1, col_sim2, col_sim3 = st.columns(3)
             with col_sim1:

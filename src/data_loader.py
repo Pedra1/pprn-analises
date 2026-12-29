@@ -60,6 +60,7 @@ def carregar_bytes_excel(caminho):
 
     # 2. Procurar em subpastas organizadas de dados (priorizando a publicação oficial mais recente)
     subpastas_candidatas = [
+        "Atualização 29 de dezembro",
         "Atualização 20 de dezembro",
         "Convocações subjudice",
         "Subjudices",

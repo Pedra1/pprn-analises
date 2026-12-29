@@ -11,5 +11,7 @@ psicoteste exemplos/
 novos materiais psico/
 Docs Investigação Social/
 Docs Investiga*/
+.pytest_cache/
+*.bak*
 
 

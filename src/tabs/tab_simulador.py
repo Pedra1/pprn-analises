@@ -13,15 +13,19 @@ from src.utils_ui import safe_fragment
 @safe_fragment
 def render_tab_simulador(df_base, mapa_inscricoes):
     """Renderiza a aba de simuladores com projeção de CR em 4 anos e Monte Carlo de TAF/Recursos."""
-    df_sim_base = df_base
-    if "Status_TAF" in df_base.columns and (df_base["Status_TAF"].fillna("") == "APTO").any():
-        somente_aptos_taf = st.checkbox(
+    usar_taf_real_opt = False
+    if "Ativo_Pos_TAF" in df_base.columns and df_base["Ativo_Pos_TAF"].fillna(False).any():
+        usar_taf_real_opt = st.checkbox(
+            "Usar resultado real Pós-TAF (29/12 • 1.590 Regulares Ativos — APTO + GESTANTE, sem Sub Judice)",
+            value=True,
+            key="sim_filter_aptos_taf",
+        )
+    elif "Status_TAF" in df_base.columns and (df_base["Status_TAF"].fillna("") == "APTO").any():
+        usar_taf_real_opt = st.checkbox(
             "Considerar apenas candidatos APTOS no TAF (resultado oficial integrado)",
             value=False,
             key="sim_filter_aptos_taf",
         )
-        if somente_aptos_taf:
-            df_sim_base = df_base[df_base["Status_TAF"] == "APTO"].copy()
     st.markdown("""<div class="sim-banner">
     <span class="sim-badge"><i class="bi bi-sliders me-1"></i> SIMULADORES ESTRATÉGICOS • PPRN</span>
     <h2 class="hero-title mt-1 mb-2" style="font-size: 1.75rem;"><i class="bi bi-diagram-3-fill text-primary me-2"></i>Simulador de Convocação & Cenários do Concurso</h2>
@@ -48,8 +52,12 @@ def render_tab_simulador(df_base, mapa_inscricoes):
             )
         with col_sim_c2:
             taxa_atrito = st.slider(
-                "Taxa Estimada de Desistências / Reprovações nas Fases (TAF, Psico, Médico, CFP e outros certames):",
-                min_value=0, max_value=40, value=15, step=5, format="%d%%",
+                (
+                    "Atrito adicional estimado nas próximas etapas (Psico, Toxicológico, IS, CFP e desistências):"
+                    if usar_taf_real_opt
+                    else "Taxa Estimada de Desistências / Reprovações nas Fases (TAF, Psico, Médico, CFP e outros certames):"
+                ),
+                min_value=0, max_value=40, value=10 if usar_taf_real_opt else 15, step=5, format="%d%%",
                 help="Percentual de candidatos que não chegam à posse devido a desistências ou inaptidões. Use 0% para um cálculo conservador direto da lista."
             )
 
@@ -133,32 +141,97 @@ def render_tab_simulador(df_base, mapa_inscricoes):
             pos_taf_val = cand_sim_pessoal.get('Posicao_Convocacao_TAF')
             txt_taf = f" • Classificação Oficial TAF: <strong>{int(pos_taf_val)}º Lugar</strong> (Anexo IV)" if pd.notna(pos_taf_val) else ""
 
-            if cand_sim_pessoal['Cota_Etnico_Racial'] and p_res_etn.startswith('DEFERIDO') and pd.notnull(pos_etn_def):
-                p_modalidade = "Cota Étnico-Racial (Oficial 04/11)"
-                p_pos = int(pos_etn_def)
-                p_alcance = alcance_etn
-                p_vagas_pct = 0.20
-                orig_txt = f" (Posição inicial: {int(pos_orig_etn)}º)" if pd.notna(pos_orig_etn) else ""
-                tipo_fila = f"na Cota Étnica Oficial{orig_txt}"
-            elif cand_sim_pessoal['Cota_PCD'] and p_res_pcd.startswith('DEFERIDO') and pd.notnull(pos_pcd_def):
-                p_modalidade = "Cota PCD (Oficial 04/11)"
-                p_pos = int(pos_pcd_def)
-                p_alcance = alcance_pcd
-                p_vagas_pct = 0.10
-                orig_txt = f" (Posição inicial: {int(pos_orig_pcd)}º)" if pd.notna(pos_orig_pcd) else ""
-                tipo_fila = f"na Cota PCD Oficial{orig_txt}"
+            p_is_sj = bool(cand_sim_pessoal.get('Is_Sub_Judice', False))
+            p_status_taf = str(cand_sim_pessoal.get('Status_TAF', 'NAO_CONVOCADO')).upper()
+            p_ativo_taf = bool(cand_sim_pessoal.get('Ativo_Pos_TAF', False))
+            p_nota = int(cand_sim_pessoal.get('Nota Objetiva', 0))
+
+            if usar_taf_real_opt and p_is_sj:
+                st.info(
+                    f"**{cand_sim_pessoal['Nome']}** está na condição **Sub Judice** (TAF 29/12: **{p_status_taf}**). "
+                    "Por determinação de transparência, os candidatos liminares são analisados separadamente na aba **Painel Sub Judice → Classificação Combinada**."
+                )
+            elif usar_taf_real_opt and not p_ativo_taf:
+                st.warning(
+                    f"**{cand_sim_pessoal['Nome']}** consta com status **{p_status_taf}** no TAF preliminar de 29/12/2026 "
+                    "e não compõe a fila regular ativa pós-TAF (desmarque a opção no topo para ver a simulação pré-TAF)."
+                )
+            elif usar_taf_real_opt:
+                pa_pos = cand_sim_pessoal.get('Pos_Ampla_Pos_TAF')
+                pe_pos = cand_sim_pessoal.get('Pos_Etnico_Pos_TAF')
+                pp_pos = cand_sim_pessoal.get('Pos_PCD_Pos_TAF')
+                pg_pos = cand_sim_pessoal.get('Pos_Geral_Pos_TAF')
+
+                if pd.notna(pe_pos) and p_nota >= 114:
+                    p_modalidade = "Cota Étnico-Racial Pós-TAF (29/12)"
+                    p_pos = int(pe_pos)
+                    p_alcance = alcance_etn
+                    p_vagas_pct = 0.20
+                    tipo_fila = "na Cota Étnica Pós-TAF (de 474 ativos ≥ 114 pts)"
+                elif pd.notna(pp_pos):
+                    p_modalidade = "Cota PCD Pós-TAF (29/12)"
+                    p_pos = int(pp_pos)
+                    p_alcance = alcance_pcd
+                    p_vagas_pct = 0.10
+                    tipo_fila = "na Cota PCD Pós-TAF (de 385 ativos)"
+                else:
+                    p_modalidade = "Ampla Concorrência Pós-TAF (29/12)"
+                    p_pos = int(pa_pos) if pd.notna(pa_pos) else int(pg_pos)
+                    p_alcance = alcance_ac
+                    p_vagas_pct = 0.70
+                    tipo_fila = "na Ampla Pós-TAF (de 975 ativos ≥ 119 pts)"
+
+                esta_dentro = p_pos <= p_alcance
+                total_necessario = int(round((p_pos * fator_atrito) / p_vagas_pct))
+                if esta_dentro:
+                    st.markdown(f"""<div class="card bg-success-subtle border-start border-4 border-success p-3 rounded-3 shadow-sm my-2">
+<div class="fw-bold text-success fs-5">
+<i class="bi bi-check-circle-fill me-1"></i> DENTRO DO CENÁRIO DE {total_convocados} CHAMADOS (BASE PÓS-TAF)
+</div>
+<div class="text-dark mt-1" style="font-size: 0.92rem; line-height: 1.55;">
+Candidato: <strong>{cand_sim_pessoal['Nome']}</strong> • Modalidade: <strong>{p_modalidade}</strong> • Status TAF: <strong>{p_status_taf}</strong><br>
+Posição real pós-TAF: <strong>{p_pos}º {tipo_fila}</strong> (Geral pós-TAF: {int(pg_pos)}º) | Alcance estimado: <strong>até o {p_alcance}º colocado</strong>.
+</div>
+</div>""", unsafe_allow_html=True)
+                else:
+                    diff_pos = p_pos - p_alcance
+                    st.markdown(f"""<div class="card bg-warning-subtle border-start border-4 border-warning p-3 rounded-3 shadow-sm my-2">
+<div class="fw-bold text-warning-emphasis fs-5">
+<i class="bi bi-clock-history me-1"></i> Fora por {diff_pos} posições neste cenário de {total_convocados} chamados (base pós-TAF)
+</div>
+<div class="text-dark mt-1" style="font-size: 0.92rem; line-height: 1.55;">
+Candidato: <strong>{cand_sim_pessoal['Nome']}</strong> • Modalidade: <strong>{p_modalidade}</strong> • Status TAF: <strong>{p_status_taf}</strong><br>
+Posição real pós-TAF: <strong>{p_pos}º {tipo_fila}</strong> (Geral pós-TAF: {int(pg_pos)}º | Alcance atual: até o {p_alcance}º).<br>
+Com esse atrito adicional, seriam necessários cerca de <strong>{total_necessario} convocados</strong> nos 4 anos de validade.
+</div>
+</div>""", unsafe_allow_html=True)
             else:
-                p_modalidade = "Ampla Concorrência"
-                p_pos = p_pos_geral
-                p_alcance = alcance_ac
-                p_vagas_pct = 0.70
-                tipo_fila = "na Ampla (Geral)"
+                if cand_sim_pessoal['Cota_Etnico_Racial'] and p_res_etn.startswith('DEFERIDO') and pd.notnull(pos_etn_def):
+                    p_modalidade = "Cota Étnico-Racial (Oficial 04/11)"
+                    p_pos = int(pos_etn_def)
+                    p_alcance = alcance_etn
+                    p_vagas_pct = 0.20
+                    orig_txt = f" (Posição inicial: {int(pos_orig_etn)}º)" if pd.notna(pos_orig_etn) else ""
+                    tipo_fila = f"na Cota Étnica Oficial{orig_txt}"
+                elif cand_sim_pessoal['Cota_PCD'] and p_res_pcd.startswith('DEFERIDO') and pd.notnull(pos_pcd_def):
+                    p_modalidade = "Cota PCD (Oficial 04/11)"
+                    p_pos = int(pos_pcd_def)
+                    p_alcance = alcance_pcd
+                    p_vagas_pct = 0.10
+                    orig_txt = f" (Posição inicial: {int(pos_orig_pcd)}º)" if pd.notna(pos_orig_pcd) else ""
+                    tipo_fila = f"na Cota PCD Oficial{orig_txt}"
+                else:
+                    p_modalidade = "Ampla Concorrência"
+                    p_pos = p_pos_geral
+                    p_alcance = alcance_ac
+                    p_vagas_pct = 0.70
+                    tipo_fila = "na Ampla (Geral)"
 
-            esta_dentro = p_pos <= p_alcance
-            total_necessario = int(round((p_pos * fator_atrito) / p_vagas_pct))
+                esta_dentro = p_pos <= p_alcance
+                total_necessario = int(round((p_pos * fator_atrito) / p_vagas_pct))
 
-            if esta_dentro:
-                st.markdown(f"""<div class="card bg-success-subtle border-start border-4 border-success p-3 rounded-3 shadow-sm my-2">
+                if esta_dentro:
+                    st.markdown(f"""<div class="card bg-success-subtle border-start border-4 border-success p-3 rounded-3 shadow-sm my-2">
 <div class="fw-bold text-success fs-5">
 <i class="bi bi-check-circle-fill me-1"></i> PARABÉNS! VOCÊ SERIA CONVOCADO(A) NESTE CENÁRIO!
 </div>
@@ -167,9 +240,9 @@ Candidato: <strong>{cand_sim_pessoal['Nome']}</strong> • Modalidade: <strong>{
 Sua posição oficial: <strong>{p_pos}º {tipo_fila}</strong> (Geral: {p_pos_geral}º) | Alcance máximo estimado: <strong>até o {p_alcance}º colocado</strong>.
 </div>
 </div>""", unsafe_allow_html=True)
-            else:
-                diff_pos = p_pos - p_alcance
-                st.markdown(f"""<div class="card bg-warning-subtle border-start border-4 border-warning p-3 rounded-3 shadow-sm my-2">
+                else:
+                    diff_pos = p_pos - p_alcance
+                    st.markdown(f"""<div class="card bg-warning-subtle border-start border-4 border-warning p-3 rounded-3 shadow-sm my-2">
 <div class="fw-bold text-warning-emphasis fs-5">
 <i class="bi bi-clock-history me-1"></i> Fora por {diff_pos} posições neste cenário de {total_convocados} chamados
 </div>
@@ -218,25 +291,30 @@ Se o Estado chamar turmas extras até <strong>{total_necessario} convocados</str
 
         with col_ctrl2:
             taxa_taf = st.slider(
-                "Taxa Estimada de Reprovação / Abstenção no TAF (19-20/Dez):",
-                min_value=0, max_value=45, value=20, step=1, format="%d%%",
-                help="Atrito médio nos testes físicos (barra fixa, corrida, abdominal flexão)."
+                (
+                    "Atrito adicional estimado nas próximas fases (Psico, Toxicológico, IS e CFP):"
+                    if usar_taf_real_opt
+                    else "Taxa Estimada de Reprovação / Abstenção no TAF (19-20/Dez):"
+                ),
+                min_value=0, max_value=45, value=0 if usar_taf_real_opt else 20, step=1, format="%d%%",
+                help="Em 0% com a base real Pós-TAF marcada, exibe exatamente a fila atual dos 1.590 regulares ativos (29/12)."
             )
             st.markdown(f"""
             <div class="card bg-light border p-3 rounded-3 mt-1" style="font-size: 0.85rem; line-height: 1.45;">
-            <div class="fw-bold text-dark mb-1"><i class="bi bi-pin-angle-fill text-primary me-1"></i> Resumo dos Parâmetros Oficiais (17/11):</div>
-            • Cotistas Étnico-Raciais Deferidos: <strong>3.586</strong> (pós-recursos)<br>
-            • Cotistas PCD Deferidos: <strong>534</strong> (100% deferidos)<br>
-            • Atrito Previsto no TAF: <strong>{taxa_taf}%</strong> de inaptidão/abstenção
+            <div class="fw-bold text-dark mb-1"><i class="bi bi-pin-angle-fill text-primary me-1"></i> Resumo dos Parâmetros ({'Pós-TAF 29/12' if usar_taf_real_opt else 'Pré-TAF 17/11'}):</div>
+            • Regulares Ativos Pós-TAF: <strong>{'1.590 (1.585 aptos + 5 gestantes)' if usar_taf_real_opt else 'Simulado'}</strong><br>
+            • Sub Judice liminares: <strong>Separados no Painel Sub Judice</strong><br>
+            • Atrito adicional simulado: <strong>{taxa_taf}%</strong>
             </div>
             """, unsafe_allow_html=True)
 
         df_simulada, res_sim, novos_ampla, novos_etnico, novos_pcd = executar_simulacao_pos_bancas(
-            df_sim_base,
+            df_base,
             modo="real_bancas",
             taxa_reversao_etnico_pct=taxa_rev_etn,
             taxa_reversao_pcd_pct=taxa_rev_pcd,
-            taxa_taf_pct=taxa_taf
+            taxa_taf_pct=taxa_taf,
+            usar_taf_real=usar_taf_real_opt,
         )
 
         st.write("---")

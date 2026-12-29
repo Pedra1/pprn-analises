@@ -31,21 +31,32 @@ from src.config import (
 
 def render_tab_regras():
     """Renderiza a aba de regras do edital, resultados definitivos e cortes do TAF."""
-    st.subheader("Regras Oficiais do Edital, Resultados Definitivos e Cortes do TAF (Atualizado em 20/12/2026)")
+    st.subheader("Regras Oficiais do Edital, Resultados Definitivos e Resultado Preliminar do TAF (29/12/2026)")
 
     st.markdown(f"""<div class="card bg-success-subtle border-start border-4 border-success p-3 rounded-3 shadow-sm mb-3">
     <div class="d-flex align-items-center gap-2 mb-1 fw-bold text-success-emphasis text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.04em;">
-        <i class="bi bi-patch-check-fill text-success fs-5"></i> RESULTADOS DAS BANCAS DE COTAS &amp; CONVOCAÇÃO DO TAF (ATUALIZADO EM 20/12/2026)
+        <i class="bi bi-patch-check-fill text-success fs-5"></i> RESULTADO PRELIMINAR DO TAF (29/12/2026) E REGRAS OFICIAIS
     </div>
     <div style="font-size: 0.93rem; color: #0f5132; line-height: 1.6;">
-        Sincronizado com as publicações oficiais do <strong>Instituto Avalia</strong> e da <strong>SEAD/SEAP</strong> até <strong>20 de dezembro de 2026</strong>:<br>
-        • <strong>Recursos Deferidos:</strong> Foram acolhidos <strong>{RECURSOS_ETNICO_PROVIDOS} recursos</strong> na Cota Étnico-Racial e <strong>{RECURSOS_PCD_PROVIDOS} recursos</strong> na Perícia PCD, totalizando <strong>383 candidatos reclassificados</strong>.<br>
-        • <strong>Convocação Oficial para o TAF:</strong> Confirmada a convocação de <strong>{TOTAL_CONVOCADOS_TAF_OFICIAL:,} candidatos</strong> (Anexo I republicado em 17/11/2026).<br>
-        • <strong>Cumprimento Liminar (Sub Judice):</strong> Consolidados todos os editais liminares de 18/11 a 20/12/2026, somando <strong>{TOTAL_CONVOCADOS_SUB_JUDICE} candidatos Sub Judice</strong> convocados ao TAF, totalizando <strong>{TOTAL_CONVOCADOS_TAF_TOTAL:,} convocados ao todo</strong>.<br>
-        • <strong>Data Oficial do TAF:</strong> Realizado em <strong>19 e 20 de dezembro de 2026</strong> (resultado preliminar previsto para <strong>29/12/2026</strong>).<br>
-        • <strong>Atestados Médicos (Item 14.4 "c"):</strong> Validade retificada para atestados emitidos a partir de <strong>15 de outubro de 2026</strong>.
+        Sincronizado com o <strong>Edital de Resultado Preliminar do TAF</strong> e seu Anexo Único publicados em <strong>29 de dezembro de 2026</strong>:<br>
+        • <strong>Total avaliado no Anexo Único:</strong> <strong>{TOTAL_CONVOCADOS_TAF_TOTAL:,} candidatos</strong> (1.745 APTO, 5 GESTANTE, 132 INAPTO e 189 AUSENTE).<br>
+        • <strong>Regulares ativos pós-TAF:</strong> <strong>1.590 candidatos</strong> (957 AC • 248 reserva ÉT-R / 474 total cota &ge;114 pts • 385 PCD, incluindo 59 duplos cotistas Étnico+PCD &lt;114 pts).<br>
+        • <strong>Sub Judice liminares (separados):</strong> <strong>188 avaliados</strong> (160 APTO, 17 INAPTO e 11 AUSENTE — sem deslocar a fila regular).<br>
+        • <strong>Recursos contra o TAF (Art. 3º):</strong> de <strong>30/12 (00h00) até 31/12/2026 (23h59)</strong> em avalia.org.br, com acesso aos vídeos de execução para inaptos.<br>
+        • <strong>Gestantes (Art. 4º):</strong> 5 candidatas com direito a nova data do TAF entre 72 e 90 dias após o término da gestação (mediante comunicação à banca).
     </div>
     </div>""".replace(",", "."), unsafe_allow_html=True)
+
+    st.markdown("#### Quadro Resumo do Resultado Preliminar do TAF (29/12/2026)")
+    df_taf_resumo = pd.DataFrame([
+        {"Grupo": "Ampla Concorrência (AC — Regular)", "Avaliados": 1074, "APTO": 954, "GESTANTE": 3, "INAPTO": 27, "AUSENTE": 90, "Ativos": 957, "% Eliminação": "10,9%"},
+        {"Grupo": "Reserva Étnico-Racial (ÉT-R — Regular)", "Avaliados": 276, "APTO": 248, "GESTANTE": 0, "INAPTO": 11, "AUSENTE": 17, "Ativos": 248, "% Eliminação": "10,1%"},
+        {"Grupo": "Cota PCD (Regular)", "Avaliados": 533, "APTO": 383, "GESTANTE": 2, "INAPTO": 77, "AUSENTE": 71, "Ativos": 385, "% Eliminação": "27,8%"},
+        {"Grupo": "Subtotal Regulares", "Avaliados": 1883, "APTO": 1585, "GESTANTE": 5, "INAPTO": 115, "AUSENTE": 178, "Ativos": 1590, "% Eliminação": "15,6%"},
+        {"Grupo": "Sub Judice Liminares (Separado)", "Avaliados": 188, "APTO": 160, "GESTANTE": 0, "INAPTO": 17, "AUSENTE": 11, "Ativos": 160, "% Eliminação": "14,9%"},
+        {"Grupo": "Total Geral (Anexo Único)", "Avaliados": 2071, "APTO": 1745, "GESTANTE": 5, "INAPTO": 132, "AUSENTE": 189, "Ativos": 1750, "% Eliminação": "15,5%"},
+    ])
+    st.dataframe(df_taf_resumo, width="stretch", hide_index=True)
 
     st.markdown("#### Estatísticas Definitivas da Heteroidentificação e Perícia PCD (Pós-Recursos)")
     st.caption("Dados oficiais consolidados a partir dos Anexos I, II e Único publicados em 04 de novembro de 2026:")

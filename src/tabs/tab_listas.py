@@ -12,17 +12,132 @@ from src.utils_ui import safe_fragment
 
 @safe_fragment
 def render_tab_listas(df_base):
-    """Renderiza a aba de listas oficiais definitivas e downloads das relações."""
-    st.subheader("Listas e Editais Oficiais da Banca • Convocação para o TAF (Atualizado em 20/12/2026)")
+    """Renderiza a aba de listas oficiais definitivas, novas classificações pós-TAF e downloads."""
+    st.subheader("Listas e Editais Oficiais • Resultado Preliminar do TAF (29/12/2026)")
 
-    # Publicações Oficiais Mais Recentes (Dezembro de 2026)
+    # Bloco principal: Publicações e Classificações Pós-TAF (29/12/2026)
+    st.markdown(f"""<div class="ws-panel" style="border-left: 4px solid #059669;">
+    <div class="ws-panel-header">
+        <span class="ws-panel-title">Resultado Preliminar do TAF (29/12/2026) — Novas Classificações (Somente Regulares Ativos)</span>
+        <span class="ws-tag ws-tag-dark">RECURSO: 30 E 31/12</span>
+    </div>
+    <div style="font-size:0.86rem; color:#334155; line-height:1.55;">
+        Listas recalculadas considerando apenas os <strong>1.590 candidatos regulares ativos</strong> (1.585 aptos + 5 gestantes com TAF remarcado pelo Art. 4º).
+        Os <strong>{TOTAL_CONVOCADOS_SUB_JUDICE} candidatos Sub Judice liminares</strong> permanecem em lista separada na aba <strong>Painel Sub Judice</strong>.
+    </div>
+    </div>""", unsafe_allow_html=True)
+
+    c_taf1, c_taf2 = st.columns(2)
+    with c_taf1:
+        b_ed_taf = carregar_bytes_excel("Edital de resultado preliminar do TAF.pdf")
+        if b_ed_taf:
+            st.download_button(
+                "Baixar Edital Resultado Preliminar do TAF (29/12 • PDF)",
+                data=b_ed_taf,
+                file_name="Edital_Resultado_Preliminar_TAF_29-12-2026.pdf",
+                mime="application/pdf",
+                type="primary",
+                width="stretch",
+            )
+    with c_taf2:
+        b_anx_taf = carregar_bytes_excel("ANEXO ÚNICO - EDITAL DE RESULTADO PRELIMINAR DO TESTE DE APTIDÃO FÍSICA.pdf")
+        if b_anx_taf:
+            st.download_button(
+                "Baixar Anexo Único — 2.071 Avaliados (29/12 • PDF)",
+                data=b_anx_taf,
+                file_name="ANEXO_UNICO_RESULTADO_PRELIMINAR_TAF_29-12-2026.pdf",
+                mime="application/pdf",
+                width="stretch",
+            )
+
+    if "Pos_Geral_Pos_TAF" in df_base.columns:
+        t_pg, t_pe, t_pp = st.tabs([
+            "Geral Pós-TAF (1.590)",
+            "Cota Étnica Pós-TAF (474)",
+            "Cota PCD Pós-TAF (385)",
+        ])
+
+        def _render_tabela_pos_taf(df_src, col_nova, col_ant, col_ganho, fname_xlsx, key_sfx, label_ant="Pos. Anterior", incluir_obj=False):
+            busca = st.text_input(
+                "Localizar por nome ou inscrição:",
+                placeholder="Digite nome ou inscrição...",
+                key=f"listas_taf_busca_{key_sfx}",
+            )
+            df_v = df_src.dropna(subset=[col_nova]).sort_values(col_nova).copy()
+            if busca.strip():
+                nq = normalizar_texto(busca)
+                df_v = df_v[
+                    df_v["Nome_Busca"].str.contains(nq, regex=False, na=False)
+                    | df_v["Inscrição_Str"].str.contains(nq, regex=False, na=False)
+                ]
+            dados_tab = {
+                "Pos. Pós-TAF": df_v[col_nova].astype(int),
+                label_ant: df_v[col_ant].astype(int),
+                "Subiu (TAF)": df_v[col_ganho].apply(lambda x: f"+{int(x)}" if int(x) > 0 else "0"),
+            }
+            if incluir_obj:
+                dados_tab["Pos. Objetiva"] = df_v["Posição_Geral"].astype(int)
+            dados_tab.update({
+                "Nome": df_v["Nome"],
+                "Inscrição": df_v["Inscrição"].astype(str),
+                "Nota": df_v["Nota Objetiva"].astype(int),
+                "Status TAF": df_v["Status_TAF"],
+                "Enquadramento (200 vagas)": df_v["Modalidade_Vaga_Pos_TAF"],
+            })
+            df_show = pd.DataFrame(dados_tab)
+            col_cfg = {
+                "Pos. Pós-TAF": st.column_config.NumberColumn("Pos. Pós-TAF", format="%dº"),
+                label_ant: st.column_config.NumberColumn(label_ant, format="%dº"),
+                "Nota": st.column_config.NumberColumn("Nota", format="%d pts"),
+            }
+            if incluir_obj:
+                col_cfg["Pos. Objetiva"] = st.column_config.NumberColumn("Pos. Objetiva", format="%dº")
+            st.dataframe(
+                df_show,
+                width="stretch",
+                hide_index=True,
+                height=380,
+                column_config=col_cfg,
+            )
+            b_xlsx = carregar_bytes_excel(fname_xlsx)
+            if b_xlsx:
+                st.download_button(
+                    f"Baixar Planilha Completa ({fname_xlsx})",
+                    data=b_xlsx,
+                    file_name=fname_xlsx,
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    width="stretch",
+                    key=f"dl_taf_{key_sfx}",
+                )
+
+        with t_pg:
+            col_pre_geral = "Pos_Geral_Pre_TAF" if "Pos_Geral_Pre_TAF" in df_base.columns else "Posição_Geral"
+            _render_tabela_pos_taf(
+                df_base, "Pos_Geral_Pos_TAF", col_pre_geral, "Ganho_Geral_Pos_TAF",
+                "Classificacao_Pos_TAF_Geral_Regulares_29_12.xlsx", "geral",
+                label_ant="Pos. Pré-TAF (1.884)", incluir_obj=True,
+            )
+        with t_pe:
+            _render_tabela_pos_taf(
+                df_base, "Pos_Etnico_Pos_TAF", "Nova_Pos_Lista_Etnico_Definitivo", "Ganho_Etnico_Pos_TAF",
+                "Classificacao_Pos_TAF_Cota_Etnica_29_12.xlsx", "etnico",
+            )
+        with t_pp:
+            _render_tabela_pos_taf(
+                df_base, "Pos_PCD_Pos_TAF", "Nova_Pos_Lista_PCD_Definitivo", "Ganho_PCD_Pos_TAF",
+                "Classificacao_Pos_TAF_Cota_PCD_29_12.xlsx", "pcd",
+            )
+
+    st.write("")
+
+    # Publicações Oficiais Anteriores (Dezembro de 2026)
     st.markdown(f"""<div class="card bg-primary-subtle border-start border-4 border-primary p-3 rounded-3 shadow-sm mb-3">
     <div class="d-flex align-items-center gap-2 mb-1 fw-bold text-primary text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.04em;">
-        <i class="bi bi-file-earmark-pdf-fill fs-5"></i> PUBLICAÇÕES OFICIAIS MAIS RECENTES (ATÉ 20 DE DEZEMBRO DE 2026)
+        <i class="bi bi-file-earmark-pdf-fill fs-5"></i> PUBLICAÇÕES OFICIAIS ANTERIORES (ATÉ 20 DE DEZEMBRO DE 2026)
     </div>
     <div style="font-size: 0.92rem; color: #084298; line-height: 1.55;">
-        Sincronizado com o portal oficial do <strong>Instituto Avalia</strong>: <strong>Nota Técnica dos Locais do TAF (11/12)</strong>,
-        <strong>Resultado Definitivo das Adaptações ao TAF Pós-Recursos (14/12)</strong> e todos os <strong>Editais de Cumprimento Liminar até 20/12/2026 ({TOTAL_CONVOCADOS_SUB_JUDICE} convocados Sub Judice)</strong>.
+        Arquivo de referência do <strong>Instituto Avalia</strong>: <strong>Nota Técnica dos Locais do TAF (11/12)</strong>,
+        <strong>Resultado Definitivo das Adaptações ao TAF Pós-Recursos (14/12)</strong> e <strong>Editais de Cumprimento Liminar</strong>.
     </div>
     </div>""", unsafe_allow_html=True)
 

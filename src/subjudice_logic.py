@@ -33,16 +33,19 @@ def _classificar_condicao_subjudice(row):
 
 
 @st.cache_data(show_spinner=False)
-def construir_classificacao_combinada(_df_base, modalidade="etnico", escopo_etnico="taf"):
+def construir_classificacao_combinada(_df_base, modalidade="etnico", escopo_etnico="taf", apenas_ativos_taf=False):
     """
     Constrói a classificação combinada (somente cotistas convocados ao TAF + Sub Judice) para a aba Sub Judice.
 
     Parâmetros:
         _df_base: DataFrame base imutável (não é modificado).
-        modalidade: 'etnico' ou 'pcd'.
+        modalidade: 'etnico', 'pcd' ou 'ampla'.
         escopo_etnico:
-            - 'taf': Todos os cotistas étnicos aptos convocados ao TAF (605) + 21 Sub Judice (626).
-            - 'reserva_taf': Cotistas convocados na reserva ÉT-R do TAF (276) + 21 Sub Judice (297).
+            - 'taf': Todos os cotistas étnicos aptos convocados ao TAF + Sub Judice.
+            - 'reserva_taf': Cotistas convocados na reserva ÉT-R do TAF (114–118 pts) + Sub Judice.
+        apenas_ativos_taf:
+            - False: Lista combinada pré-TAF (todos os convocados).
+            - True: Apenas candidatos ativos pós-TAF (APTO + GESTANTE), recalculando ganho de posições.
     """
     if modalidade == "ampla":
         mascara = (
@@ -70,11 +73,24 @@ def construir_classificacao_combinada(_df_base, modalidade="etnico", escopo_etni
             mascara = (
                 _df_base["Cota_Etnico_Apta_Definitivo"].fillna(False)
                 & _df_base["Convocado_TAF_Oficial"].fillna(False)
+                & (_df_base["Nota Objetiva"] >= 114)
             ) | is_sj_etn
         col_pos_oficial = "Nova_Pos_Lista_Etnico_Definitivo"
 
     df_comb = _df_base[mascara].sort_values(by="Posição_Geral", ascending=True).copy()
+    df_comb["Class_Combinada_Pre_TAF"] = np.arange(1, len(df_comb) + 1)
+    if "Status_TAF" not in df_comb.columns:
+        df_comb["Status_TAF"] = "NAO_CONVOCADO"
+    if "Ativo_Pos_TAF" not in df_comb.columns:
+        df_comb["Ativo_Pos_TAF"] = df_comb["Status_TAF"].isin(["APTO", "GESTANTE"])
+
+    if apenas_ativos_taf:
+        df_comb = df_comb[df_comb["Ativo_Pos_TAF"].fillna(False)].copy()
+
     df_comb["Class_Combinada"] = np.arange(1, len(df_comb) + 1)
+    df_comb["Ganho_Combinado_TAF"] = (
+        df_comb["Class_Combinada_Pre_TAF"].astype(int) - df_comb["Class_Combinada"].astype(int)
+    )
     df_comb["Is_Sub_Judice"] = df_comb["Is_Sub_Judice"].fillna(False).astype(bool)
 
     # Quantos Sub Judice estão estritamente acima de cada candidato nesta lista
@@ -120,6 +136,8 @@ def construir_classificacao_combinada(_df_base, modalidade="etnico", escopo_etni
         "total": int(len(df_comb)),
         "total_sub_judice": int(df_comb["Is_Sub_Judice"].sum()),
         "total_regulares": int((~df_comb["Is_Sub_Judice"]).sum()),
+        "n_ativos": int(df_comb["Ativo_Pos_TAF"].fillna(False).sum()),
+        "n_sj_ativos": int((df_comb["Is_Sub_Judice"] & df_comb["Ativo_Pos_TAF"].fillna(False)).sum()),
         "maior_nota": int(df_comb["Nota Objetiva"].max()) if len(df_comb) else 0,
         "menor_nota_sj": int(df_comb.loc[df_comb["Is_Sub_Judice"], "Nota Objetiva"].min())
         if df_comb["Is_Sub_Judice"].any()

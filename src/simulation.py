@@ -16,9 +16,20 @@ def executar_simulacao_pos_bancas(
     taxa_taf_pct=20,
     sim_taxa_hetero_pct=48,
     sim_taxa_pcd_pct=28,
-    regra_inaptos='migrar_ampla'
+    regra_inaptos='migrar_ampla',
+    usar_taf_real=False
 ):
     df_sim = _df_base.copy()
+    is_sj = (
+        df_sim["Is_Sub_Judice"].fillna(False).astype(bool)
+        if "Is_Sub_Judice" in df_sim.columns
+        else pd.Series(False, index=df_sim.index)
+    )
+    usar_base_taf_real = bool(
+        usar_taf_real
+        and ("Ativo_Pos_TAF" in df_sim.columns)
+        and df_sim["Ativo_Pos_TAF"].fillna(False).any()
+    )
 
     if modo == "real_bancas":
         rng_rev_etnico = np.random.RandomState(42)
@@ -66,45 +77,77 @@ def executar_simulacao_pos_bancas(
     df_sim['Pos_PCD_Sim'] = np.nan
     df_sim.loc[idx_pcd_aptos, 'Pos_PCD_Sim'] = range(1, len(idx_pcd_aptos) + 1)
 
-    cand_960 = df_sim.iloc[959]
-    corte_ampla_taf = int(cand_960['Nota Objetiva'])
-    convocados_ampla_taf = df_sim['Nota Objetiva'] >= corte_ampla_taf
+    if usar_base_taf_real:
+        modalidades_reg = {
+            "Ampla Concorrência (AC)",
+            "Cota Étnico-Racial (ÉT-R)",
+            "Cota PCD (PCD)",
+        }
+        is_reg_conv = df_sim["Modalidade_Convocacao_TAF"].isin(modalidades_reg) & (~is_sj)
+        df_sim["Convocado_TAF_Sim"] = is_reg_conv
+        total_convocados_taf = int(df_sim["Convocado_TAF_Sim"].sum())
 
-    cotistas_fora_ampla = df_sim[df_sim['Cota_Etnico_Sim'] & (~convocados_ampla_taf)]
-    if len(cotistas_fora_ampla) >= 240:
-        cand_240_cota = cotistas_fora_ampla.iloc[239]
-        corte_etnico_taf = int(cand_240_cota['Nota Objetiva'])
-        convocados_etnico_reserva = cotistas_fora_ampla['Nota Objetiva'] >= corte_etnico_taf
-        idx_etnico_reserva = cotistas_fora_ampla[convocados_etnico_reserva].index
+        corte_ampla_taf = 119
+        corte_etnico_taf = 114
+
+        ativos_reais = is_reg_conv & df_sim["Ativo_Pos_TAF"].fillna(False)
+        if taxa_taf_pct > 0:
+            rng_taf = np.random.RandomState(777)
+            scores_taf = pd.Series(rng_taf.rand(len(df_sim)), index=df_sim.index)
+            atrito_extra = ativos_reais & (scores_taf < (taxa_taf_pct / 100.0))
+        else:
+            atrito_extra = pd.Series(False, index=df_sim.index)
+
+        reprovados_taf = is_reg_conv & ((~ativos_reais) | atrito_extra)
+        total_reprovados_taf = int(reprovados_taf.sum())
+
+        df_sim["Status_TAF_Sim"] = "Não Convocado"
+        df_sim.loc[is_reg_conv & ativos_reais & (~atrito_extra), "Status_TAF_Sim"] = "Apto no TAF"
+        df_sim.loc[reprovados_taf, "Status_TAF_Sim"] = "Reprovado / Ausente no TAF"
     else:
-        corte_etnico_taf = int(cotistas_fora_ampla['Nota Objetiva'].min()) if len(cotistas_fora_ampla) > 0 else 73
-        idx_etnico_reserva = cotistas_fora_ampla.index
+        cand_960 = df_sim.iloc[959]
+        corte_ampla_taf = int(cand_960['Nota Objetiva'])
+        convocados_ampla_taf = df_sim['Nota Objetiva'] >= corte_ampla_taf
 
-    idx_pcd_taf = df_sim[df_sim['Cota_PCD_Sim']].index
+        cotistas_fora_ampla = df_sim[df_sim['Cota_Etnico_Sim'] & (~convocados_ampla_taf)]
+        if len(cotistas_fora_ampla) >= 240:
+            cand_240_cota = cotistas_fora_ampla.iloc[239]
+            corte_etnico_taf = int(cand_240_cota['Nota Objetiva'])
+            convocados_etnico_reserva = cotistas_fora_ampla['Nota Objetiva'] >= corte_etnico_taf
+            idx_etnico_reserva = cotistas_fora_ampla[convocados_etnico_reserva].index
+        else:
+            corte_etnico_taf = int(cotistas_fora_ampla['Nota Objetiva'].min()) if len(cotistas_fora_ampla) > 0 else 73
+            idx_etnico_reserva = cotistas_fora_ampla.index
 
-    df_sim['Convocado_TAF_Sim'] = False
-    df_sim.loc[df_sim[convocados_ampla_taf].index, 'Convocado_TAF_Sim'] = True
-    df_sim.loc[idx_etnico_reserva, 'Convocado_TAF_Sim'] = True
-    df_sim.loc[idx_pcd_taf, 'Convocado_TAF_Sim'] = True
+        idx_pcd_taf = df_sim[df_sim['Cota_PCD_Sim']].index
 
-    total_convocados_taf = int(df_sim['Convocado_TAF_Sim'].sum())
+        df_sim['Convocado_TAF_Sim'] = False
+        df_sim.loc[df_sim[convocados_ampla_taf].index, 'Convocado_TAF_Sim'] = True
+        df_sim.loc[idx_etnico_reserva, 'Convocado_TAF_Sim'] = True
+        df_sim.loc[idx_pcd_taf, 'Convocado_TAF_Sim'] = True
 
-    rng_taf = np.random.RandomState(777)
-    scores_taf = pd.Series(rng_taf.rand(len(df_sim)), index=df_sim.index)
-    reprovados_taf = df_sim['Convocado_TAF_Sim'] & (scores_taf < (taxa_taf_pct / 100.0))
-    total_reprovados_taf = int(reprovados_taf.sum())
+        total_convocados_taf = int(df_sim['Convocado_TAF_Sim'].sum())
 
-    df_sim['Status_TAF_Sim'] = 'Não Convocado'
-    df_sim.loc[df_sim['Convocado_TAF_Sim'], 'Status_TAF_Sim'] = 'Apto no TAF'
-    df_sim.loc[reprovados_taf, 'Status_TAF_Sim'] = 'Reprovado / Ausente no TAF'
+        rng_taf = np.random.RandomState(777)
+        scores_taf = pd.Series(rng_taf.rand(len(df_sim)), index=df_sim.index)
+        reprovados_taf = df_sim['Convocado_TAF_Sim'] & (scores_taf < (taxa_taf_pct / 100.0))
+        total_reprovados_taf = int(reprovados_taf.sum())
 
-    aptos_taf = df_sim[df_sim['Status_TAF_Sim'] == 'Apto no TAF'].copy()
+        df_sim['Status_TAF_Sim'] = 'Não Convocado'
+        df_sim.loc[df_sim['Convocado_TAF_Sim'], 'Status_TAF_Sim'] = 'Apto no TAF'
+        df_sim.loc[reprovados_taf, 'Status_TAF_Sim'] = 'Reprovado / Ausente no TAF'
+
+    aptos_taf = df_sim[df_sim['Status_TAF_Sim'] == 'Apto no TAF'].sort_values(by='Posição_Geral', ascending=True).copy()
     aptos_taf['Pos_Final_Geral_Aptos'] = range(1, len(aptos_taf) + 1)
 
     vagas_ampla = aptos_taf.head(140)
     idx_vagas_ampla = vagas_ampla.index
 
-    aptos_etnico_fora_ampla = aptos_taf[aptos_taf['Cota_Etnico_Sim'] & (~aptos_taf.index.isin(idx_vagas_ampla))]
+    aptos_etnico_fora_ampla = aptos_taf[
+        aptos_taf['Cota_Etnico_Sim']
+        & (aptos_taf['Nota Objetiva'] >= corte_etnico_taf)
+        & (~aptos_taf.index.isin(idx_vagas_ampla))
+    ]
     vagas_etnico = aptos_etnico_fora_ampla.head(40)
     idx_vagas_etnico = vagas_etnico.index
 

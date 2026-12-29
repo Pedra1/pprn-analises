@@ -8,6 +8,13 @@ import io
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from src.config import (
+    TAF_SJ_APTOS,
+    TAF_SJ_AUSENTES,
+    TAF_SJ_AVALIADOS,
+    TAF_SJ_FORA_BASE_OBJETIVA,
+    TAF_SJ_INAPTOS,
+)
 from src.data_loader import normalizar_texto, carregar_bytes_excel
 from src.subjudice_logic import (
     construir_classificacao_combinada,
@@ -48,40 +55,35 @@ def render_tab_subjudice(df_base):
     df_sub = df_base[df_base.get('Is_Sub_Judice', False)].sort_values(by='Posição_Geral').copy()
     total_sub = len(df_sub)
 
-    # 3. Estatísticas dos Casos Sub Judice no Concurso PPRN
+    # 3. Estatísticas dos Casos Sub Judice no Concurso PPRN (Atualizado com TAF de 29/12/2026)
     c_s1, c_s2, c_s3, c_s4 = st.columns(4)
     with c_s1:
         st.markdown(f"""<div class="stat-card">
-        <div class="stat-label"><i class="bi bi-person-lines-fill text-primary me-1"></i> Total Sub Judice</div>
-        <div class="stat-value" style="color: #4338ca;">{total_sub}</div>
-        <div class="stat-sub">Cumprimento de liminares</div>
+        <div class="stat-label"><i class="bi bi-person-lines-fill text-primary me-1"></i> Total Sub Judice (TAF 29/12)</div>
+        <div class="stat-value" style="color: #4338ca;">{TAF_SJ_AVALIADOS}</div>
+        <div class="stat-sub">{total_sub} na base + {len(TAF_SJ_FORA_BASE_OBJETIVA)} fora da objetiva</div>
         </div>""", unsafe_allow_html=True)
 
     with c_s2:
-        total_etn_sub = sum(df_sub['Modalidade_Concorrencia'].str.contains('Preto|Pardo|Cota', case=False, na=False))
         st.markdown(f"""<div class="stat-card">
-        <div class="stat-label"><i class="bi bi-person-fill-check me-1" style="color: #6f42c1;"></i> Cota Étnico-Racial</div>
-        <div class="stat-value" style="color: #6f42c1;">{total_etn_sub}</div>
-        <div class="stat-sub">Convocados liminarmente</div>
+        <div class="stat-label"><i class="bi bi-check-circle-fill text-success me-1"></i> Sub Judice APTOS no TAF</div>
+        <div class="stat-value text-success">{TAF_SJ_APTOS}</div>
+        <div class="stat-sub">Resultado preliminar 29/12</div>
         </div>""", unsafe_allow_html=True)
 
     with c_s3:
-        total_pcd_sub = sum(df_sub['Modalidade_Concorrencia'].str.contains('PCD', case=False, na=False))
         st.markdown(f"""<div class="stat-card">
-        <div class="stat-label"><i class="bi bi-universal-access text-success me-1"></i> Cota PCD</div>
-        <div class="stat-value text-success">{total_pcd_sub}</div>
-        <div class="stat-sub">Convocados liminarmente</div>
+        <div class="stat-label"><i class="bi bi-x-circle-fill text-danger me-1"></i> Inaptos / Ausentes (TAF)</div>
+        <div class="stat-value text-danger">{TAF_SJ_INAPTOS + TAF_SJ_AUSENTES}</div>
+        <div class="stat-sub">{TAF_SJ_INAPTOS} inaptos • {TAF_SJ_AUSENTES} ausentes</div>
         </div>""", unsafe_allow_html=True)
 
     with c_s4:
-        total_amp_sub = sum(
-            (~df_sub['Cota_Etnico_Racial'].fillna(False)) & (~df_sub['Cota_PCD'].fillna(False))
-        )
         total_adapt_sj = int(df_base.get('Adaptacao_TAF_Sub_Judice', pd.Series(False, index=df_base.index)).fillna(False).sum())
         st.markdown(f"""<div class="stat-card">
-        <div class="stat-label"><i class="bi bi-check2-all text-primary me-1"></i> Ampla &amp; Adaptações</div>
-        <div class="stat-value text-primary">{total_amp_sub} + {total_adapt_sj}</div>
-        <div class="stat-sub">{total_amp_sub} Ampla SJ • {total_adapt_sj} Adaptações TAF SJ</div>
+        <div class="stat-label"><i class="bi bi-universal-access text-primary me-1"></i> Adaptações TAF (Regulares)</div>
+        <div class="stat-value text-primary">{total_adapt_sj}</div>
+        <div class="stat-sub">Mantidos na lista oficial regular</div>
         </div>""", unsafe_allow_html=True)
 
     st.write("")
@@ -177,16 +179,21 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
 </div>
 </div>""", unsafe_allow_html=True)
 
-    # 6. Tabela Interativa de Todos os Candidatos Sub Judice (Atualizado até 20/12/2026)
-    st.markdown(f"### 📋 Relação Oficial dos {total_sub} Candidatos Convocados Sub Judice no Concurso PPRN")
-    st.caption("Consolidado a partir de todos os Editais de Cumprimento Liminar publicados pela SEAD/RN entre 18/11/2026 e 20/12/2026 (9 editais oficiais):")
+    # 6. Tabela Interativa de Todos os Candidatos Sub Judice (Atualizado com TAF de 29/12/2026)
+    st.markdown(f"### Relação dos {total_sub} Candidatos Sub Judice na Base Objetiva (+{len(TAF_SJ_FORA_BASE_OBJETIVA)} fora da base = {TAF_SJ_AVALIADOS} no TAF)")
+    st.caption(
+        f"Consolidado dos Editais de Cumprimento Liminar até 29/12/2026 — Resultado preliminar do TAF: "
+        f"{TAF_SJ_APTOS} APTO, {TAF_SJ_INAPTOS} INAPTO e {TAF_SJ_AUSENTES} AUSENTE (incluindo os 2 fora da lista objetiva original)."
+    )
 
     # Busca rápida na tabela
-    c_f1, c_f2 = st.columns([2, 1])
+    c_f1, c_f2, c_f3_st = st.columns([1.8, 1.1, 1.0])
     with c_f1:
         busca_sub = st.text_input("Filtrar candidatos sub judice por nome, inscrição ou processo:", placeholder="Digite o nome ou número do processo...")
     with c_f2:
         filtro_modalidade = st.selectbox("Filtrar por modalidade:", ["Todas as modalidades", "Cota Preto/Pardo", "Cota PCD", "Ampla Concorrência"])
+    with c_f3_st:
+        filtro_taf_sj = st.selectbox("Status TAF (29/12):", ["Todos", "APTO", "INAPTO", "AUSENTE"])
 
     df_view_sub = df_sub.copy()
 
@@ -196,6 +203,9 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
         df_view_sub = df_view_sub[df_view_sub['Modalidade_Concorrencia'].str.contains('PCD', case=False, na=False)]
     elif filtro_modalidade == "Ampla Concorrência":
         df_view_sub = df_view_sub[(~df_view_sub['Cota_Etnico_Racial'].fillna(False)) & (~df_view_sub['Cota_PCD'].fillna(False))]
+
+    if filtro_taf_sj != "Todos" and "Status_TAF" in df_view_sub.columns:
+        df_view_sub = df_view_sub[df_view_sub['Status_TAF'] == filtro_taf_sj]
 
     if busca_sub.strip():
         norm_s = normalizar_texto(busca_sub)
@@ -211,10 +221,10 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
         'Inscrição',
         'Nota Objetiva',
         'Modalidade_Concorrencia',
+        'Status_TAF',
         'Data_Edital_Sub_Judice',
         'Processo_Sub_Judice',
         'Tipo_Sub_Judice',
-        'Status_Oficial_TAF'
     ]
 
     st.dataframe(
@@ -223,15 +233,18 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
             'Inscrição': 'Inscrição',
             'Nota Objetiva': 'Nota',
             'Modalidade_Concorrencia': 'Modalidade',
+            'Status_TAF': 'Status TAF (29/12)',
             'Data_Edital_Sub_Judice': 'Edital',
             'Processo_Sub_Judice': 'Nº do Processo Judicial (TJRN)',
             'Tipo_Sub_Judice': 'Objeto da Decisão',
-            'Status_Oficial_TAF': 'Situação Oficial'
         }),
         width="stretch",
         hide_index=True,
         height=420
     )
+
+    extras_txt = ", ".join(f"{n} (insc. {i} — {s})" for n, i, s in TAF_SJ_FORA_BASE_OBJETIVA)
+    st.caption(f"Sub Judice listados no Anexo Único do TAF (29/12/2026) sem correspondência na base objetiva de 18.945: {extras_txt}.")
 
     if 'Adaptacao_TAF_Sub_Judice' in df_base.columns:
         df_adapt = df_base[df_base['Adaptacao_TAF_Sub_Judice'].fillna(False)].sort_values('Posição_Geral')
@@ -256,30 +269,30 @@ A participação de um candidato sob a condição de *sub judice* decorre de uma
 
     with c_dw1:
         st.markdown(f"""<div class="fw-bold text-primary mb-1" style="font-size: 1rem;">
-📥 Baixar Documentos Oficiais em PDF & Excel
+Baixar Documentos Oficiais em PDF &amp; Excel
 </div>
 <div style="font-size: 0.88rem; color: #475569; margin-bottom: 12px;">
-Baixe as publicações oficiais da SEAD/RN e a planilha atualizada com os {total_sub} candidatos (até 20/12/2026):
+Baixe o Anexo Único do TAF (29/12/2026) e a planilha consolidada com os {TAF_SJ_AVALIADOS} candidatos Sub Judice liminares:
 </div>""", unsafe_allow_html=True)
 
         col_b1, col_b2 = st.columns(2)
         with col_b1:
-            bytes_sub_rep = carregar_bytes_excel("REPUBLICAÇÃO - EDITAL DE CUMPRIMENTO LIMINAR – CONVOCAÇÃO PARA O TESTE DE APTIDÃO FÍSICA.pdf")
-            if bytes_sub_rep:
+            bytes_anx_29 = carregar_bytes_excel("ANEXO ÚNICO - EDITAL DE RESULTADO PRELIMINAR DO TESTE DE APTIDÃO FÍSICA.pdf")
+            if bytes_anx_29:
                 st.download_button(
-                    "📄 Convocação TAF (PDF)",
-                    data=bytes_sub_rep,
-                    file_name="REPUBLICAÇÃO - EDITAL DE CUMPRIMENTO LIMINAR – CONVOCAÇÃO PARA O TESTE DE APTIDÃO FÍSICA.pdf",
+                    "Anexo Único TAF 29/12 (PDF)",
+                    data=bytes_anx_29,
+                    file_name="ANEXO_UNICO_RESULTADO_PRELIMINAR_TAF_29-12-2026.pdf",
                     mime="application/pdf",
                     width="stretch"
                 )
         with col_b2:
-            bytes_sub_xl = carregar_bytes_excel("RELAÇÃO OFICIAL - CANDIDATOS CONVOCADOS SUB JUDICE.xlsx")
+            bytes_sub_xl = carregar_bytes_excel("Resultado_TAF_Sub_Judice_29_12.xlsx")
             if bytes_sub_xl:
                 st.download_button(
-                    "📊 Planilha Completa (Excel)",
+                    "Planilha Sub Judice TAF (Excel)",
                     data=bytes_sub_xl,
-                    file_name="RELAÇÃO OFICIAL - CANDIDATOS CONVOCADOS SUB JUDICE.xlsx",
+                    file_name="Resultado_TAF_Sub_Judice_29_12.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     width="stretch"
                 )
@@ -367,13 +380,24 @@ def _gerar_excel_combinado(df_export):
 
 def _render_painel_cota_combinada(df_base, modalidade, key_prefix):
     """Renderiza a tabela classificatória unindo os Sub Judice aos cotistas regulares respectivos."""
+    recorte_taf_label = st.radio(
+        "Recorte do Resultado Preliminar do TAF (29/12/2026):",
+        [
+            "Somente Ativos Pós-TAF (APTO + GESTANTE)",
+            "Todos os Convocados ao TAF (Pré-TAF)",
+        ],
+        horizontal=True,
+        key=f"sj_taf_recorte_{key_prefix}",
+    )
+    apenas_ativos = "Somente Ativos" in recorte_taf_label
+
     escopo = "taf"
     if modalidade == "etnico":
         escopo_label = st.radio(
             "Recorte dos cotistas étnico-raciais convocados ao TAF para unir aos Sub Judice:",
             [
-                "🏃 Todos os Cotistas Étnicos Convocados ao TAF + Sub Judice",
-                "🎯 Apenas Reserva ÉT-R do TAF (114–118 pts) + Sub Judice",
+                "Todos os Cotistas Étnicos Convocados ao TAF + Sub Judice",
+                "Apenas Reserva ÉT-R do TAF (114–118 pts) + Sub Judice",
             ],
             horizontal=True,
             key=f"sj_escopo_{key_prefix}",
@@ -381,16 +405,21 @@ def _render_painel_cota_combinada(df_base, modalidade, key_prefix):
         escopo = "reserva_taf" if "Apenas Reserva ÉT-R" in escopo_label else "taf"
     elif modalidade == "ampla":
         st.caption(
-            "Na Ampla Concorrência, os 1.074 convocados regulares (≥ 119 pts) são reunidos aos candidatos "
+            "Na Ampla Concorrência, os convocados regulares (≥ 119 pts) são reunidos aos candidatos "
             "da Ampla Concorrência convocados ao TAF por decisão liminar."
         )
     else:
         st.caption(
-            "Na Cota PCD, todos os 534 candidatos deferidos na perícia médica foram convocados ao TAF; "
-            "unidos aos candidatos PCD Sub Judice."
+            "Na Cota PCD, todos os candidatos deferidos na perícia médica convocados ao TAF são "
+            "reunidos aos candidatos PCD Sub Judice."
         )
 
-    df_comb, resumo = construir_classificacao_combinada(df_base, modalidade=modalidade, escopo_etnico=escopo)
+    df_comb, resumo = construir_classificacao_combinada(
+        df_base,
+        modalidade=modalidade,
+        escopo_etnico=escopo,
+        apenas_ativos_taf=apenas_ativos,
+    )
 
     c1, c2, c3, c4 = st.columns(4)
     with c1:
@@ -483,11 +512,13 @@ def _render_painel_cota_combinada(df_base, modalidade, key_prefix):
 
     df_exibir = pd.DataFrame(index=df_filtrado.index)
     df_exibir["Class. Combinada"] = df_filtrado["Class_Combinada"].astype(int)
+    df_exibir["Subiu (TAF)"] = df_filtrado["Ganho_Combinado_TAF"].apply(lambda v: f"+{int(v)}" if int(v) > 0 else "0")
     df_exibir["Pos. Geral"] = df_filtrado["Posição_Geral"].astype(int)
     df_exibir["Pos. Oficial Cota (04/11)"] = df_filtrado["Pos_Oficial_Display"]
     df_exibir["Nome"] = df_filtrado["Nome"]
     df_exibir["Inscrição"] = df_filtrado["Inscrição"].astype(str)
     df_exibir["Nota"] = df_filtrado["Nota Objetiva"].astype(int)
+    df_exibir["Status TAF"] = df_filtrado["Status_TAF"].astype(str)
     df_exibir["Condição / Vínculo"] = df_filtrado["Condicao_Lista"]
     df_exibir["Impacto (Simulação)"] = df_filtrado["Impacto_Display"]
     df_exibir["Processo TJRN"] = (
@@ -519,25 +550,29 @@ def _render_painel_cota_combinada(df_base, modalidade, key_prefix):
 
     col_dl1, col_dl2 = st.columns([1, 2])
     with col_dl1:
+        sufixo_taf = "pos_taf" if apenas_ativos else "pre_taf"
         df_export = pd.DataFrame({
             "Classificacao_Combinada": df_comb["Class_Combinada"].astype(int),
+            "Classificacao_Combinada_Pre_TAF": df_comb["Class_Combinada_Pre_TAF"].astype(int),
+            "Posicoes_Subidas_TAF": df_comb["Ganho_Combinado_TAF"].astype(int),
             "Classificacao_Geral": df_comb["Posição_Geral"].astype(int),
             "Posicao_Oficial_Cota_04_11": df_comb["Pos_Oficial_Display"],
             "Nome": df_comb["Nome"],
             "Inscricao": df_comb["Inscrição"].astype(str),
             "Nota_Objetiva": df_comb["Nota Objetiva"].astype(int),
+            "Status_TAF_29_12": df_comb["Status_TAF"].astype(str),
             "Sub_Judice": df_comb["Is_Sub_Judice"].map({True: "SIM", False: "NÃO"}),
             "Condicao_Vinculo": df_comb["Condicao_Lista"],
             "Impacto_Simulacao": df_comb["Impacto_Display"],
             "Processo_TJRN": df_comb["Processo_Sub_Judice"].fillna("").astype(str),
         })
         st.download_button(
-            "📥 Baixar Classificação Combinada (.xlsx)",
+            "Baixar Classificação Combinada (.xlsx)",
             data=_gerar_excel_combinado(df_export),
-            file_name=f"classificacao_combinada_subjudice_{modalidade}_{escopo}.xlsx",
+            file_name=f"classificacao_combinada_subjudice_{modalidade}_{escopo}_{sufixo_taf}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             width="stretch",
-            key=f"sj_comb_dl_{key_prefix}_{escopo}",
+            key=f"sj_comb_dl_{key_prefix}_{escopo}_{sufixo_taf}",
         )
     with col_dl2:
         st.caption(

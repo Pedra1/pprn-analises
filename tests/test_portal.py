@@ -18,6 +18,7 @@ from src.investigacao_social.pdf_tools_is import (
     gerar_pdf_documento_is,
     mesclar_pdfs_bytes,
 )
+from src.simulation import executar_simulacao_pos_bancas
 from src.subjudice_logic import construir_classificacao_combinada
 from src.tabs.tab_subjudice import _gerar_excel_combinado
 
@@ -61,19 +62,26 @@ def test_excel_subjudice_respeita_recorte():
     df_base = dados[0] if isinstance(dados, tuple) else dados
 
     esperados = [
-        ("etnico", "taf", 776, 596),
-        ("etnico", "reserva_taf", 447, 330),
+        ("etnico", "taf", False, 702, 579),
+        ("etnico", "taf", True, 625, 521),
+        ("etnico", "reserva_taf", False, 454, 331),
+        ("etnico", "reserva_taf", True, 399, 295),
     ]
-    for mod, esc, total_esp, pos_ellen in esperados:
-        res_comb = construir_classificacao_combinada(df_base, modalidade=mod, escopo_etnico=esc)
+    for mod, esc, ativo, total_esp, pos_ellen in esperados:
+        res_comb = construir_classificacao_combinada(
+            df_base, modalidade=mod, escopo_etnico=esc, apenas_ativos_taf=ativo
+        )
         df_comb = res_comb[0] if isinstance(res_comb, tuple) else res_comb
         df_export = pd.DataFrame({
             "Classificacao_Combinada": df_comb["Class_Combinada"].astype(int),
+            "Classificacao_Combinada_Pre_TAF": df_comb["Class_Combinada_Pre_TAF"].astype(int),
+            "Posicoes_Subidas_TAF": df_comb["Ganho_Combinado_TAF"].astype(int),
             "Classificacao_Geral": df_comb["Posição_Geral"].astype(int),
             "Posicao_Oficial_Cota_04_11": df_comb["Pos_Oficial_Display"],
             "Nome": df_comb["Nome"],
             "Inscricao": df_comb["Inscrição"].astype(str),
             "Nota_Objetiva": df_comb["Nota Objetiva"].astype(int),
+            "Status_TAF_29_12": df_comb["Status_TAF"].astype(str),
             "Sub_Judice": df_comb["Is_Sub_Judice"].map({True: "SIM", False: "NÃO"}),
             "Condicao_Vinculo": df_comb["Condicao_Lista"],
             "Impacto_Simulacao": df_comb["Impacto_Display"],
@@ -85,6 +93,58 @@ def test_excel_subjudice_respeita_recorte():
         ellen = df_lido[df_lido["Inscricao"].astype(str) == "2320032301"]
         assert not ellen.empty
         assert int(ellen["Classificacao_Combinada"].iloc[0]) == pos_ellen
+
+
+def test_ranking_pos_taf_regulares_e_separacao_subjudice():
+    df_base = carregar_dados()
+    assert "Pos_Geral_Pos_TAF" in df_base.columns
+    assert "Pos_Geral_Pre_TAF" in df_base.columns
+    assert "Status_TAF" in df_base.columns
+
+    # Regulares ativos: exatamente 1.590, numerados 1..1590 sem lacunas e ganho real no TAF [0, 294]
+    reg_ativos = df_base.dropna(subset=["Pos_Geral_Pos_TAF"]).sort_values("Pos_Geral_Pos_TAF")
+    assert len(reg_ativos) == 1590
+    assert list(reg_ativos["Pos_Geral_Pos_TAF"].astype(int)) == list(range(1, 1591))
+    assert reg_ativos["Ganho_Geral_Pos_TAF"].between(0, 294).all()
+
+    # Ampla habilitada (>= 119 pts): 975 ativos, ganho [0, 120]
+    amp_ativos = df_base.dropna(subset=["Pos_Ampla_Pos_TAF"])
+    assert len(amp_ativos) == 975
+    assert amp_ativos["Ganho_Ampla_Pos_TAF"].between(0, 120).all()
+
+    # Nenhum Sub Judice liminar pode ocupar a classificação regular
+    sj = df_base[df_base["Is_Sub_Judice"].fillna(False)]
+    assert len(sj) == 186
+    assert sj["Pos_Geral_Pos_TAF"].isna().all()
+    assert int((sj["Status_TAF"] == "APTO").sum()) == 158  # +2 fora da lista objetiva = 160
+
+    # Cota Étnica pós-TAF: apenas >= 114 pts (474 ativos de 524 pré-TAF), ganho [0, 50]
+    etn_ativos = df_base.dropna(subset=["Pos_Etnico_Pos_TAF"])
+    assert len(etn_ativos) == 474
+    assert (etn_ativos["Nota Objetiva"] >= 114).all()
+    assert etn_ativos["Ganho_Etnico_Pos_TAF"].between(0, 50).all()
+
+    # Cota PCD pós-TAF: 385 ativos, ganho [0, 149]
+    pcd_ativos = df_base.dropna(subset=["Pos_PCD_Pos_TAF"])
+    assert len(pcd_ativos) == 385
+    assert pcd_ativos["Ganho_PCD_Pos_TAF"].between(0, 149).all()
+
+    assert int((df_base["Status_TAF"] == "GESTANTE").sum()) == 5
+    assert int(df_base["Vaga_Imediata_Pos_TAF"].sum()) == 200
+
+    # Simulador em modo real pós-TAF com 0% de atrito adicional bate 100% com a fila real
+    _, res_real, _, _, _ = executar_simulacao_pos_bancas(
+        df_base,
+        modo="real_bancas",
+        taxa_reversao_etnico_pct=0,
+        taxa_reversao_pcd_pct=0,
+        taxa_taf_pct=0,
+        usar_taf_real=True,
+    )
+    assert res_real["total_aptos_taf"] == 1590
+    assert res_real["ultimo_ampla_orig"] == 149
+    assert res_real["ultimo_etnico_orig"] == 67
+    assert res_real["ultimo_pcd_orig"] == 25
 
 
 def test_pdf_tools_geracao_auditoria_e_mesclagem():
