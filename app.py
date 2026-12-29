@@ -83,13 +83,13 @@ else:
 
     # 9. Navegação Principal em Abas Enxutas e Otimizadas para Mobile
     tab_busca, tab_simuladores, tab_listas, tab_regras, tab_subjudice, tab_cronograma, tab_sobre = st.tabs([
-        "🔍 Meu Boletim",
-        "🔮 Simuladores",
-        "📋 Listas Oficiais",
-        "🎯 Regras & Cortes",
-        "⚖️ Painel Sub Judice",
-        "📅 Cronograma",
-        "ℹ️ Sobre o Portal",
+        "Meu Boletim",
+        "Simuladores",
+        "Listas Oficiais",
+        "Regras & Cortes",
+        "Painel Sub Judice",
+        "Cronograma",
+        "Sobre o Portal",
     ])
 
     with tab_busca:

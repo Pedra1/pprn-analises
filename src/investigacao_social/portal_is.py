@@ -91,9 +91,8 @@ def render_portal_investigacao_social(secao_ativa: str = "checklist"):
     for col, (sid, slabel) in zip(nav_cols, botoes_sub):
         with col:
             ativo = secao_ativa == sid
-            lbl_btn = f"▸ {slabel}" if ativo else slabel
             if st.button(
-                lbl_btn,
+                slabel,
                 key=f"top_is_nav_{sid}",
                 type="primary" if ativo else "secondary",
                 width="stretch",
@@ -101,9 +100,9 @@ def render_portal_investigacao_social(secao_ativa: str = "checklist"):
                 if not ativo:
                     st.session_state["is_secao_ativa"] = sid
                     st.rerun()
-            cor_barra = "#0f172a" if ativo else "#e2e8f0"
+            cor_barra = "#1d4ed8" if ativo else "transparent"
             st.markdown(
-                f'<div style="height:4px; border-radius:2px; background:{cor_barra}; margin-top:-6px; margin-bottom:6px;"></div>',
+                f'<div style="height:3px; border-radius:2px; background:{cor_barra}; margin-top:-6px; margin-bottom:6px;"></div>',
                 unsafe_allow_html=True,
             )
 

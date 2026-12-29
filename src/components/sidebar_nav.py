@@ -53,8 +53,13 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
         st.markdown(
             """
             <div class="sb-brand">
-                <div class="sb-kicker">CONCURSO PPRN • EDITAL 002/2026</div>
-                <div class="sb-title">Plataforma do Candidato</div>
+                <div class="sb-brand-row">
+                    <span class="sb-brand-icon"><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <div class="sb-kicker">CONCURSO PPRN • 002/2026</div>
+                        <div class="sb-title">Portal do Candidato</div>
+                    </div>
+                </div>
             </div>
             <div class="sb-group-label">MÓDULO ATIVO</div>
             """,
@@ -145,6 +150,8 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
                         st.rerun()
 
             done_is = sum(1 for v in st.session_state.get("is_check_done", {}).values() if v)
+            total_is_ref = max(len(st.session_state.get("is_check_done", {})), 22)
+            pct_is = min(100, int(round((done_is / total_is_ref) * 100))) if total_is_ref else 0
             str_is_ini = f"{dias_is_ini} dias" if dias_is_ini > 0 else "Aberta"
             str_is_fim = f"{dias_is_fim} dias" if dias_is_fim >= 0 else "Encerrado"
 
@@ -156,6 +163,9 @@ def render_sidebar_nav(modulo_ativo: str) -> str:
                     <div class="sb-meta-row"><span>Prazo final (28/01)</span><strong>{str_is_fim}</strong></div>
                     <div class="sb-meta-row"><span>Resultado Prelim.</span><strong>02/03/2027</strong></div>
                     <div class="sb-meta-row"><span>Itens marcados</span><strong>{done_is} prontos</strong></div>
+                    <div class="sb-progress-track">
+                        <div class="sb-progress-fill" style="width: {pct_is}%;"></div>
+                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True,

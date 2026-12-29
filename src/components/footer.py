@@ -16,27 +16,28 @@ def render_footer(metricas_acuracia=None):
     data_ref = metricas_acuracia.get("data_referencia", "")
 
     if status == "oficial_calculado":
-        badge_html = f"""<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill" style="font-size: 0.85rem;">
-            <i class="bi bi-check-circle-fill me-1"></i> Acurácia Oficial: <strong>{acuracia_fmt}</strong> (18.769 acertos em 18.945 candidatos • Confirmada em 17/11)
+        badge_html = f"""<span class="badge-pill" style="margin-bottom:0;">
+            <i class="bi bi-check-circle-fill"></i> Acurácia Oficial: <strong>{acuracia_fmt}</strong> (18.769/18.945 • Confirmada em 17/11)
         </span>"""
     else:
-        badge_html = """<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1 rounded-pill" style="font-size: 0.85rem;">
-            <i class="bi bi-hourglass-split me-1"></i> Acurácia Prévia: <strong>98,3%</strong> • Aguardando Listas de 04/11
+        badge_html = """<span class="badge-pill-amber" style="margin-bottom:0;">
+            <i class="bi bi-hourglass-split"></i> Acurácia Prévia: <strong>98,3%</strong> • Aguardando Listas de 04/11
         </span>"""
 
     st.markdown(f"""<div class="footer-container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
-        <div>
-            <i class="bi bi-shield-fill-check text-primary me-1"></i> 
-            <strong>Portal de Resultados PPRN</strong> • Dados oficiais e motor preditivo independente.
+    <div class="footer-top-row">
+        <div class="footer-brand">
+            <i class="bi bi-shield-fill-check"></i>
+            <strong>Portal de Resultados PPRN</strong>
+            <span class="footer-sep">•</span>
+            <span>Dados públicos oficiais e motor preditivo independente</span>
         </div>
-        <div>
-            {badge_html}
-        </div>
+        <div>{badge_html}</div>
     </div>
-    <div class="text-secondary" style="font-size: 0.9rem;">
-        Desenvolvido com dedicação por <strong class="text-dark">Pedro Nildo</strong> • 
-        Instagram do Criador: <a href="https://instagram.com/pedronildu" target="_blank" class="fw-bold text-primary text-decoration-none"><i class="bi bi-instagram text-danger me-1"></i>@pedronildu</a>
+    <div class="footer-bottom-row">
+        Desenvolvido por <strong>Pedro Nildo</strong>
+        <span class="footer-sep">•</span>
+        <a href="https://instagram.com/pedronildu" target="_blank" class="footer-link"><i class="bi bi-instagram"></i> @pedronildu</a>
     </div>
-    </div>""", unsafe_allow_html=True)
+</div>""", unsafe_allow_html=True)
 

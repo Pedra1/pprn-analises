@@ -31,23 +31,23 @@ def limpar_termo_busca():
 def render_tab_boletim(df_base, mapa_inscricoes):
     """Renderiza a aba de boletim individual com busca refinada e análise de desempenho."""
     st.markdown("""<div class="boletim-search-header no-print">
-<h3 style="margin-top: 0; font-size: 1.35rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem;">🔍 Localize seu Desempenho e seu Resultado na Banca</h3>
-<p style="color: #64748b; font-size: 0.95rem; margin-bottom: 0.75rem;">Digite seu <strong>Nome Completo</strong> (ou parte dele) ou seu número de <strong>Inscrição</strong> para conferir seu boletim individual completo:</p>
+<h3 class="search-title"><i class="bi bi-search"></i> Localize seu Desempenho e Resultado na Banca</h3>
+<p class="search-subtitle">Informe seu <strong>nome completo</strong> (ou parte dele) ou número de <strong>inscrição</strong> para abrir o boletim individual completo.</p>
 </div>""", unsafe_allow_html=True)
 
-    col_search, col_action = st.columns([3, 1])
+    col_search, col_action = st.columns([3.4, 1])
     with col_search:
         termo_busca = st.text_input(
             "Buscar por Nome ou Inscrição",
-            placeholder="Digite seu nome completo ou número de inscrição...",
+            placeholder="Ex.: Maria Silva ou 2320001234...",
             label_visibility="collapsed",
             key="termo_busca_input"
         )
     with col_action:
         if termo_busca.strip():
-            st.button("✖️ Limpar Busca", width="stretch", on_click=limpar_termo_busca)
+            st.button("Limpar busca", width="stretch", on_click=limpar_termo_busca)
         else:
-            st.caption("💡 Busca flexível (ignora maiúsculas e acentos)")
+            st.markdown('<div class="search-hint"><i class="bi bi-info-circle"></i> Ignora acentos e maiúsculas</div>', unsafe_allow_html=True)
 
     candidato_selecionado = None
 
@@ -111,14 +111,26 @@ def render_tab_boletim(df_base, mapa_inscricoes):
                         candidato_selecionado = df_base.iloc[idx_geral]
     else:
         # Estado Inicial: Nenhuma busca realizada ainda
-        st.markdown("""<div class="card border shadow-sm p-4 text-center my-3 rounded-3 empty-search-card no-print" style="background: #ffffff;">
-<div class="my-2">
-    <i class="bi bi-person-badge text-primary" style="font-size: 3rem;"></i>
-</div>
-<h4 class="fw-bold text-dark mb-2">Consulte seu Boletim Individual • Convocação Oficial do TAF (Republicada em 17/11/2026)</h4>
-<p class="text-secondary mx-auto mb-0" style="max-width: 620px; font-size: 0.95rem; line-height: 1.6;">
-    Digite seu <strong>Nome Completo</strong> ou número de <strong>Inscrição</strong> no campo de busca acima para visualizar seu boletim oficial com nota objetiva, parecer da banca de cotas e projeção de convocação.
+        st.markdown("""<div class="empty-search-card no-print">
+<div class="empty-icon-wrap"><i class="bi bi-person-vcard"></i></div>
+<h4 class="empty-title">Consulte seu Boletim Individual</h4>
+<p class="empty-subtitle">
+    Sincronizado com as convocações oficiais do TAF e editais Sub Judice até <strong>20/12/2026</strong>. Digite seu nome completo ou número de inscrição acima para acessar sua análise completa.
 </p>
+<div class="empty-feature-grid">
+    <div class="empty-feature-item">
+        <i class="bi bi-bar-chart-line"></i>
+        <span><strong>Desempenho por Disciplina</strong><br><small>Comparativo direto com a média geral</small></span>
+    </div>
+    <div class="empty-feature-item">
+        <i class="bi bi-patch-check"></i>
+        <span><strong>Parecer das Bancas e TAF</strong><br><small>Cotas, recursos e status Sub Judice</small></span>
+    </div>
+    <div class="empty-feature-item">
+        <i class="bi bi-file-earmark-pdf"></i>
+        <span><strong>Exportação em PDF A4</strong><br><small>Layout limpo pronto para impressão</small></span>
+    </div>
+</div>
 </div>""", unsafe_allow_html=True)
 
     # Exibição do Perfil do Candidato
