@@ -21,6 +21,7 @@ from src.investigacao_social.pdf_tools_is import (
 from src.simulation import executar_simulacao_pos_bancas
 from src.subjudice_logic import construir_classificacao_combinada
 from src.tabs.tab_subjudice import _gerar_excel_combinado
+from src.tabs.tab_vagas_chamadas import _gerar_excel_chamadas, calcular_fila_chamadas
 
 
 def test_apptest_modulos_principais_sem_erro():
@@ -207,3 +208,46 @@ def test_auditoria_foto():
     info_big = auditar_foto_bytes("foto_grande.jpg", padded)
     assert info_big["valido"] is False
     assert any("1.024 KB" in a for a in info_big["alertas"])
+
+
+def test_aba_vagas_imediatas_e_fila_chamadas():
+    df_base = carregar_dados()
+    df_fila, df_cortes, resumo = calcular_fila_chamadas(
+        df_base, incluir_gestantes=True, alternancia_pcd="edital"
+    )
+
+    assert resumo["total_ativos"] == 1590
+    assert resumo["total_cr"] == 1390
+    assert resumo["etn_absorvidos_200"] == 24
+    assert resumo["pcd_absorvidos_200"] == 2
+    assert resumo["corte_ac_200"] == 128
+    assert resumo["corte_etn_200"] == 125
+    assert resumo["corte_pcd_200"] == 118
+
+    # Valida integridade das 200 vagas imediatas (140 AC + 40 ÉT-R + 20 PcD)
+    df_200 = df_fila[df_fila["Faixa"] == "200 Vagas Imediatas"]
+    assert len(df_200) == 200
+    assert int((df_200["Lista_Cod"] == "AC").sum()) == 140
+    assert int((df_200["Lista_Cod"] == "ETN").sum()) == 40
+    assert int((df_200["Lista_Cod"] == "PCD").sum()) == 20
+
+    # Valida posição auditada de Pedro Nildo (36º de 40 na Cota Étnico-Racial)
+    pedro = df_fila[df_fila["Inscrição_Str"] == "2320000136"].iloc[0]
+    assert pedro["Faixa"] == "200 Vagas Imediatas"
+    assert pedro["Lista_Cod"] == "ETN"
+    assert int(pedro["Pos_Na_Lista"]) == 36
+
+    # Valida intercalação do CR (203/208 ÉT-R, 204/214 PcD pelo Subitem 6.1.1)
+    assert df_fila[df_fila["Chamada_Global"] == 203].iloc[0]["Lista_Cod"] == "ETN"
+    assert df_fila[df_fila["Chamada_Global"] == 204].iloc[0]["Lista_Cod"] == "PCD"
+    assert df_fila[df_fila["Chamada_Global"] == 208].iloc[0]["Lista_Cod"] == "ETN"
+
+    # Valida exportação Excel multi-aba
+    xlsx_bytes = _gerar_excel_chamadas(df_fila, df_cortes)
+    xl = pd.ExcelFile(io.BytesIO(xlsx_bytes))
+    assert set(xl.sheet_names) == {
+        "Vagas_Imediatas_200",
+        "Cadastro_Reserva_201+",
+        "Cortes_por_Cenario",
+    }
+    assert len(pd.read_excel(io.BytesIO(xlsx_bytes), sheet_name="Vagas_Imediatas_200")) == 200
