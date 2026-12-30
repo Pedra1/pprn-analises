@@ -319,7 +319,7 @@ def render_tab_vagas_chamadas(df_base: pd.DataFrame, mapa_inscricoes: dict):
     with col_s:
         termo = st.text_input(
             "Buscar candidato na fila de chamadas",
-            placeholder="Ex.: Pedro Nildo ou 2320000136...",
+            placeholder="Ex.: Maria Silva ou 2320001234...",
             label_visibility="collapsed",
             key="vagas_busca_input",
         )
