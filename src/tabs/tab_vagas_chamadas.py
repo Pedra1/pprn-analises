@@ -296,8 +296,17 @@ def render_tab_vagas_chamadas(df_base: pd.DataFrame, mapa_inscricoes: dict):
                 if v == "edital"
                 else "Bloco alternativo (posições 5, 15, 25...)"
             ),
+            help=(
+                "Define em qual posição de cada bloco de 10 chamadas do Cadastro de Reserva (a partir da 201ª) "
+                "entra a vaga reservada de 10% para PcD. Não altera as 200 vagas imediatas."
+            ),
             horizontal=True,
             key="vagas_alternancia_pcd",
+        )
+        st.caption(
+            "Define apenas a posição da vaga PcD (10%) a cada 10 chamados do Cadastro de Reserva (201+): "
+            "pelo **Edital (Subitem 6.1.1)** é a 4ª vaga do bloco (`204, 214, 224...`); o modo alternativo usa a 5ª (`205, 215, 225...`, adotado em outras simulações). "
+            "**Não altera as 200 vagas imediatas.**"
         )
 
     df_fila, df_cortes, resumo = calcular_fila_chamadas(
